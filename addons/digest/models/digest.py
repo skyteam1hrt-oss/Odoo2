@@ -8,7 +8,7 @@ from dateutil.relativedelta import relativedelta
 from markupsafe import Markup
 from werkzeug.urls import url_encode
 
-from odoo import api, fields, models, tools, _
+from odoo import api, fields, models, modules, tools, _
 from odoo.addons.base.models.ir_mail_server import MailDeliveryException
 from odoo.exceptions import AccessError
 from odoo.fields import Domain
@@ -16,6 +16,9 @@ from odoo.tools.float_utils import float_round
 from odoo.tools.urls import urljoin as url_join
 
 _logger = logging.getLogger(__name__)
+
+ODOO_ICONS_CDN_URL = 'https://download.odoocdn.com/icons'
+OVERRIDDEN_ICON_BY_MODULE = {'base': '/base/static/description/settings.png'}
 
 
 class DigestDigest(models.Model):
@@ -156,6 +159,16 @@ class DigestDigest(models.Model):
                 digest.periodicity = digest._get_next_periodicity()[0]
             digest.next_run_date = digest._get_next_run_date()
 
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'message': _('Digest sent!'),
+                'type': 'info',
+                'sticky': False,
+            }
+        }
+
     def _action_send_to_user(self, user, tips_count=1, consume_tips=True, force_send=False):
         unsubscribe_token = self._get_unsubscribe_token(user.id)
 
@@ -227,7 +240,7 @@ class DigestDigest(models.Model):
     def action_launch_test_wizard(self):
         self.ensure_one()
         return {
-            'context': dict(self.env.context, default_digest_id=self.id),
+            'context': dict(self.env.context, default_digest_id=self.id, dialog_size='medium'),
             'name': _('Test Digest'),
             'res_model': 'digest.test',
             'target': 'new',
@@ -273,10 +286,30 @@ class DigestDigest(models.Model):
             'kpi_col3':  { ... },
         }, { ... }] """
         self.ensure_one()
-        digest_fields = self._get_kpi_fields()
+        all_digest_fields = self._get_all_kpi_fields()
+        kpi_settings = self._get_kpi_custom_settings()
+        kpi_settings_module = kpi_settings['kpi_module']
+        kpi_settings_sequence = kpi_settings['kpi_sequence']
+        kpi_settings_is_cross_company = kpi_settings['is_cross_company']
+        if wrong_fields := (kpi_settings_is_cross_company | set(kpi_settings_module.keys())) - set(all_digest_fields):
+            _logger.warning('Invalid field (%s) in kpi custom settings.', ', '.join(wrong_fields))
+
+        digest_fields = [field_name for field_name in all_digest_fields if self[field_name]]
+        module_by_digest_field = {field_name: self._fields[field_name]._module for field_name in digest_fields}
+        module_by_digest_field.update(kpi_settings_module)
+        icon_by_digest_field = {
+            field_name: f"{ODOO_ICONS_CDN_URL}{OVERRIDDEN_ICON_BY_MODULE.get(module_name)
+                                               or modules.module.get_module_icon(module_name)}"
+            for field_name, module_name in module_by_digest_field.items()
+        }
+        # Sort by kpi sequence defined in _get_kpi_custom_settings (and then by module name if not defined)
+        digest_fields = sorted(digest_fields, key=lambda field_name: (kpi_settings_sequence.get(field_name, 10000000),
+                                                                      module_by_digest_field.get(field_name)))
         invalid_fields = []
         kpis = [
             dict(kpi_name=field_name,
+                 kpi_icon=icon_by_digest_field[field_name],
+                 kpi_is_cross_company=field_name in kpi_settings_is_cross_company,
                  kpi_fullname=self.env['ir.model.fields']._get(self._name, field_name).field_description,
                  kpi_action=False,
                  kpi_col1=dict(),
@@ -347,7 +380,10 @@ class DigestDigest(models.Model):
           concatenated with /odoo/action-{action}
         :rtype: dict
         """
-        return {}
+        return {
+            'kpi_res_users_connected': f"base.action_res_users?menu_id={self.env.ref('base.menu_administration').id}",
+            'kpi_mail_message_total': f"mail.action_discuss?menu_id={self.env.ref('mail.menu_root_discuss').id}",
+        }
 
     def _compute_preferences(self, company, user):
         """ Give an optional text for preferences, like a shortcut for configuration.
@@ -445,10 +481,58 @@ class DigestDigest(models.Model):
             company = digest.company_id or self.env.company
             digest[digest_kpi_field] = values_per_company.get(company.id, 0)
 
-    def _get_kpi_fields(self):
+    def _calculate_cross_company_kpi(self, model, digest_kpi_field, date_field='create_date',
+                                     additional_domain=None, sum_field=None):
+        """ Similar to _calculate_company_based_kpi but independent of the company. """
+        start, end, _ = self._get_kpi_compute_parameters()
+
+        base_domain = Domain([
+            (date_field, '>=', start),
+            (date_field, '<', end),
+        ])
+
+        if additional_domain:
+            base_domain &= Domain(additional_domain)
+
+        value = self.env[model]._read_group(
+            domain=base_domain,
+            aggregates=[f'{sum_field}:sum'] if sum_field else ['__count'],
+        )[0][0] or 0
+
+        for digest in self:
+            digest[digest_kpi_field] = value
+
+    @api.model
+    def _get_all_kpi_fields(self):
         return [field_name for field_name, field in self._fields.items()
-                if field.type == 'boolean' and field_name.startswith(('kpi_', 'x_kpi_', 'x_studio_kpi_')) and self[field_name]
-               ]
+                if field.type == 'boolean' and field_name.startswith(('kpi_', 'x_kpi_', 'x_studio_kpi_'))]
+
+    @api.model
+    def _get_kpi_custom_settings(self):
+        """Allow to override kpi default settings (module and is_cross_company).
+
+        Under the kpi_module key (dict), you can override the kpi module (by default where it is defined).
+        The module is used to display the module icon next to the kpi.
+        For example, if you want a kpi defined in stock_account use the stock or account module icon.
+
+        Under the kpi_sequence key (dict), you can define the kpi order (field name -> sequence number).
+
+        Under the is_cross_company key (set), add kpi that are cross company (considered as by company if not there).
+
+        :rtype: dict[str, dict]
+        :return: dict of custom settings (see example below)
+        """
+        return {
+            'kpi_module': {
+                'kpi_mail_message_total': 'mail',
+                'kpi_res_users_connected': 'base',
+            },
+            'kpi_sequence': {
+                'kpi_mail_message_total': 15500,
+                'kpi_res_users_connected': 15505,
+            },
+            'is_cross_company': {'kpi_mail_message_total'}
+        }
 
     def _get_margin_value(self, value, previous_value=0.0):
         margin = 0.0
