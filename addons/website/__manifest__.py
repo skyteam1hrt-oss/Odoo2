@@ -310,10 +310,15 @@
             'website/static/tests/redirect_field_tests.js',
         ],
         'web.assets_unit_tests': [
+<<<<<<< 14007016beda6bbf4eef8f13b0e1bd5431d9abd6
             'web/static/src/legacy/js/public/minimal_dom.js',
             'website/static/tests/core/**/*',
             'website/static/tests/helpers.js',
             'website/static/tests/interactions/**/*',
+||||||| 5e65eea9d77abcecd1962dc1020651a9872c35c0
+=======
+            'website/static/tests/page_url_field.test.js',
+>>>>>>> 3034a0eb88873a17d0a64bd93682bd44ee3ee98a
             'website/static/tests/website_html_editor.test.js',
         ],
         'web.assets_unit_tests_setup': [
