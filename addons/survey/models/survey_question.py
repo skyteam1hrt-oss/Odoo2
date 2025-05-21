@@ -85,16 +85,21 @@ class SurveyQuestion(models.Model):
     # question specific
     page_id = fields.Many2one('survey.question', string='Page', compute="_compute_page_id", store=True)
     question_type = fields.Selection([
-        ('simple_choice', 'Multiple choice: only one answer'),
-        ('multiple_choice', 'Multiple choice: multiple answers allowed'),
-        ('text_box', 'Multiple Lines Text Box'),
-        ('char_box', 'Single Line Text Box'),
-        ('numerical_box', 'Numerical Value'),
+        ('simple_choice', 'Choice-based'),
+        ('multiple_choice', 'Choice-based: multiple answers allowed'),
+        ('text_box', 'Long Text'),
+        ('char_box', 'Short Text'),
+        ('numerical_box', 'Number'),
         ('scale', 'Scale'),
         ('date', 'Date'),
         ('datetime', 'Datetime'),
         ('matrix', 'Matrix')], string='Question Type',
         compute='_compute_question_type', readonly=False, store=True)
+    is_multiple_choice = fields.Boolean(
+        string="Multiple Selection",
+        compute='_compute_is_multiple_choice',
+        inverse='_inverse_is_multiple_choice'
+    )
     is_scored_question = fields.Boolean(
         'Scored', compute='_compute_is_scored_question',
         readonly=False, store=True, copy=True,
@@ -287,6 +292,18 @@ class SurveyQuestion(models.Model):
         pages = self.filtered(lambda question: question.is_page)
         pages.question_type = False
         (self - pages).filtered(lambda question: not question.question_type).question_type = 'simple_choice'
+
+    @api.depends('question_type')
+    def _compute_is_multiple_choice(self):
+        for question in self:
+            question.is_multiple_choice = question.question_type == 'multiple_choice'
+
+    def _inverse_is_multiple_choice(self):
+        for question in self:
+            if question.is_multiple_choice:
+                question.question_type = 'multiple_choice'
+            elif question.question_type == 'multiple_choice':
+                question.question_type = 'simple_choice'
 
     @api.depends('survey_id.question_and_page_ids.is_page', 'survey_id.question_and_page_ids.sequence')
     def _compute_question_ids(self):
