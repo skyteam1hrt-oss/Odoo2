@@ -3,25 +3,47 @@
 from markupsafe import Markup
 
 from odoo import _, fields, models
+from lxml import etree
 
 
 class PaymentTransaction(models.Model):
     _inherit = "payment.transaction"
 
     is_donation = fields.Boolean(string="Is donation")
+    extra_fields = fields.Json(string="Extra fields")
 
     def _post_process(self):
         super()._post_process()
+        current_website = self.env['website'].get_current_website()
+        view = self.env['ir.ui.view'].search([
+            ('name', '=', 'website_payment.payment_form'),
+            ('website_id', '=', current_website.id)
+        ], limit=1)
+        field_names = ['company_id', 'partner_id', 'partner_name', 'partner_country_id', 'partner_email']
+        if view:
+            # Parse the QWeb HTML
+            html_tree = etree.HTML(view.arch)
+            # Find all elements with class 's_website_form_fields'
+            form_fields = html_tree.xpath("//input[contains(@class, 's_website_form_input')] | //select[contains(@class, 's_website_form_input')] | //textarea[contains(@class, 's_website_form_input')]")
+            # Extract the names of fields or any relevant attributes
+            field_names += [field.get('name') for field in form_fields if field.get('name')]
+            field_names = list(dict.fromkeys(field_names))
+
         for donation_tx in self.filtered(lambda tx: tx.state == 'done' and tx.is_donation):
             donation_tx._send_donation_email()
             msg = [_('Payment received from donation with following details:')]
-            for field in ['company_id', 'partner_id', 'partner_name', 'partner_country_id', 'partner_email']:
-                field_name = donation_tx._fields[field].string
-                value = donation_tx[field]
-                if value:
+            for field in field_names:
+                value, label = None, field
+                if field in donation_tx._fields:
+                    label = donation_tx._fields[field].string
+                    value = donation_tx[field]
                     if hasattr(value, 'name'):
                         value = value.name
-                    msg.append(Markup('<br/>- %s: %s') % (field_name, value))
+                elif donation_tx.extra_fields and field in donation_tx.extra_fields:
+                    value = donation_tx.extra_fields[field]
+                if value:
+                    msg.append(Markup('<br/>- %s: %s') % (label, value))
+
             donation_tx.payment_id._message_log(body=Markup().join(msg))
 
     def _send_donation_email(self, is_internal_notification=False, comment=None, recipient_email=None):
