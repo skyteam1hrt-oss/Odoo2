@@ -812,6 +812,7 @@ class TestAPI(ThreadRecipients):
         new_partners = self.env['res.partner'].search([('email_normalized', 'in', test_emails)], order='id ASC')
         self.assertEqual(len(new_partners), 3, 'Find or create should have created 3 partners, one / email')
         new_to, new_cc_0, new_cc_1 = new_partners
+
         for recipient, expected in zip(recipients, [
             {  # partner first: author of message
                 'create_values': {},
