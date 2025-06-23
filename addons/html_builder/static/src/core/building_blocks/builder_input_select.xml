@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="html_builder.BuilderInputSelect" t-inherit="html_builder.BuilderSelect">
+    <xpath expr="//button" position="replace">
+        <t t-component="customInputComponent"
+            t-props="customInputProps"
+            t-on-click="onClick"
+            t-on-keydown="onInputKeydown"
+        />
+    </xpath>
+</t>
+
+</templates>
