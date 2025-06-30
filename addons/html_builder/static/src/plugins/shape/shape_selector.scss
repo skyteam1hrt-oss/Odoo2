@@ -61,9 +61,12 @@
     .o-hb-bg-shape-btn {
         grid-column: span 2;
         padding: 0;
-
+        
         button, div {
             height: 50px;
+        }
+        .o_we_shape {
+            background-color: rgba(27, 27, 27, 0.2);
         }
     }
 
