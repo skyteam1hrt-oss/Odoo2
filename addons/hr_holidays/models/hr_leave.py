@@ -14,10 +14,10 @@ from odoo.addons.resource.models.utils import HOURS_PER_DAY
 from odoo import api, fields, models
 from odoo.addons.base.models.res_partner import _tz_get
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tools.date_utils import float_to_time
+from odoo.tools.date_utils import float_to_time, localized
 from odoo.fields import Command, Date, Domain
 from odoo.tools.float_utils import float_round, float_compare
-from odoo.tools.intervals import Intervals
+from odoo.tools.intervals import Intervals, intervals_duration
 from odoo.tools.misc import clean_context, format_date
 from odoo.tools.translate import _
 
@@ -581,32 +581,72 @@ class HrLeave(models.Model):
             (date_from, date_to, include_public_holidays_in_duration, calendar): employees._get_work_days_data_batch(date_from, date_to, compute_leaves=not include_public_holidays_in_duration, domain=domain, calendar=calendar)
             for (date_from, date_to, include_public_holidays_in_duration, calendar), employees in employees_by_dates_calendar.items()
         }
+        work_intervals_mapped = {
+            (date_from, date_to, calendar): calendar._work_intervals_batch(localized(date_from), localized(date_to), compute_leaves=False)[False]
+            for (date_from, date_to, _, calendar), employees in employees_by_dates_calendar.items()
+            if calendar
+        }
+        public_holidays = self.env['resource.calendar.leaves'].search([
+            ('resource_id', '=', False),
+            ('company_id', '=', self.env.companies.ids)
+        ])
         for leave in self:
             calendar = resource_calendar or leave.resource_calendar_id
             if not leave.date_from or not leave.date_to or (not calendar and not leave.employee_id):
                 result[leave.id] = (0, 0)
+                continue
+            if leave.holiday_status_id.count_days_as == 'calendar' and calendar:
+                include_public = leave.holiday_status_id.include_public_holidays_in_duration
+                is_full_day = leave.leave_type_request_unit == 'day'
+                company = leave.company_id
+                if is_full_day:
+                    if include_public:
+                        days = (leave.date_to.date() - leave.date_from.date()).days + 1
+                    else:
+                        filtered_public_holiday = public_holidays.filtered(lambda h:
+                            h.date_from < leave.date_to and
+                            h.date_to > leave.date_from and
+                            (h.calendar_id == calendar or not h.calendar_id) and
+                            h.company_id == company
+                        )
+                        days = ceil(leave._subtract_public_holidays(filtered_public_holiday) / 24)
+                else:
+                    # Partial Day Leave
+                    work_days_data = work_days_data_mapped[leave.date_from, leave.date_to, include_public, calendar][leave.employee_id.id]
+                    hours, days = work_days_data['hours'], work_days_data['days']
+                    # Identify working & public holidays days
+                    calendar_intervals = work_intervals_mapped[leave.date_from, leave.date_to, calendar]
+                    working_dates = {interval[0].date() for interval in calendar_intervals}
+
+                    all_dates = {
+                        leave.date_from.date() + timedelta(days=i)
+                        for i in range((leave.date_to.date() - leave.date_from.date()).days + 1)
+                    }
+                    weekend_dates = all_dates - working_dates
+
+                    if weekend_dates:
+                        if leave.date_from.date() in weekend_dates:
+                            days += 0.5 if leave.request_date_from_period == 'pm' else 1
+                            weekend_dates.remove(leave.date_from.date())
+                        if leave.date_to.date() in weekend_dates:
+                            days += 1 if leave.request_date_to_period == 'pm' else 0.5
+                            weekend_dates.remove(leave.date_to.date())
+                        days += len(weekend_dates)
+
+                result[leave.id] = (days, days * calendar.hours_per_day)
                 continue
             hours, days = (0, 0)
             if leave.employee_id:
                 # For flexible employees, if it's a single day leave, we force it to the real duration since the virtual intervals might not match reality on that day, especially for custom hours
                 # sudo as is_flexible is on version model and employee does not have access to it.
                 if leave.employee_id.sudo().is_flexible and leave.date_to.date() == leave.date_from.date():
-                    public_holidays = self.env['resource.calendar.leaves'].search([
-                        ('resource_id', '=', False),
-                        ('date_from', '<', leave.date_to),
-                        ('date_to', '>', leave.date_from),
-                        ('calendar_id', 'in', [False, calendar.id]),
-                        ('company_id', '=', leave.company_id.id)
-                    ])
-                    if public_holidays:
-                        public_holidays_intervals = Intervals([(ph.date_from, ph.date_to, ph) for ph in public_holidays])
-                        leave_intervals = Intervals([(leave.date_from, leave.date_to, leave)])
-                        real_leave_intervals = leave_intervals - public_holidays_intervals
-                        hours = 0
-                        for start, stop, meta in real_leave_intervals:
-                            hours += (stop - start).total_seconds() / 3600
-                    else:
-                        hours = (leave.date_to - leave.date_from).total_seconds() / 3600
+                    filtered_public_holidays = public_holidays.filtered(lambda h:
+                        h.date_from < leave.date_to and
+                        h.date_to > leave.date_from and
+                        (h.calendar_id == calendar or not h.calendar_id) and
+                        h.company_id == leave.company_id
+                    )
+                    hours = leave._subtract_public_holidays(filtered_public_holidays)
                     if not leave.request_unit_hours and not public_holidays:
                         days = 1 if not leave.request_unit_half else 0.5
                     else:
@@ -1075,6 +1115,15 @@ class HrLeave(models.Model):
                 ),
                 partner_ids=notify_partner_ids)
 
+    def _subtract_public_holidays(self, public_holidays):
+        """Subtract public holiday intervals from leave and return hours."""
+        self.ensure_one()
+        public_holidays_intervals = Intervals([])
+        if public_holidays:
+            public_holidays_intervals = Intervals([(ph.date_from, ph.date_to, ph) for ph in public_holidays])
+        leave_intervals = Intervals([(self.date_from, self.date_to, self)])
+        real_leave_intervals = leave_intervals - public_holidays_intervals
+        return intervals_duration(real_leave_intervals, 'hours')
 
     def _prepare_holidays_meeting_values(self):
         result = defaultdict(list)
