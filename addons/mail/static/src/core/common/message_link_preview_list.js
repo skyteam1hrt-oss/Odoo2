@@ -11,4 +11,8 @@ export class MessageLinkPreviewList extends Component {
     static template = "mail.MessageLinkPreviewList";
     static props = ["messageLinkPreviews"];
     static components = { LinkPreview };
+
+    get isCompactMode() {
+        return this.props.messageLinkPreviews.length > 1;
+    }
 }
