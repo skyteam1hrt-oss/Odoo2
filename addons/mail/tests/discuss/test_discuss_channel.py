@@ -96,6 +96,7 @@ class TestChannelInternals(MailCommon, HttpCase):
                                         "create_date": fields.Datetime.to_string(message.create_date),
                                         "date": "2020-03-22 10:42:06",
                                         "default_subject": "Group",
+                                        'forwarded_from_id': False,
                                         "id": message.id,
                                         "incoming_email_cc": False,
                                         "incoming_email_to": False,
