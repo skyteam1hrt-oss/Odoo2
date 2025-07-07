@@ -14,9 +14,8 @@
                             <span class="placeholder col-2 offset-7 rounded"/>
                             <span class="placeholder mt-3 col-6 rounded"/>
                         </div>
-                        <div class="row mt-4">
-                            <span class="placeholder col-12 rounded" style="height: 250px;"/>
-                        </div>
+                        <t t-set="css_classes" t-value="'mt-4'"/>
+                        <t t-call="website.s_dynamic_holder_template" />
                     </section>
                     <section t-attf-class="{{is_single_record and 'd-none' or 'justify-content-between d-flex'}} s_dynamic_snippet_title oe_unremovable oe_unmovable flex-column flex-md-row mb-lg-0 pb-3 pb-md-0 s_col_no_resize">
                         <div>
@@ -26,6 +25,9 @@
                         <div t-if="main_page_url">
                             <a title="See All" t-att-href="main_page_url">See all<span class="fa fa-long-arrow-right ms-2"/></a>
                         </div>
+                    </section>
+                    <section class="s_dynamic_content_holder d-none px-4 placeholder-glow col">
+                        <t t-call="website.s_dynamic_holder_template" />
                     </section>
                     <section t-attf-class="s_dynamic_snippet_content oe_unremovable oe_unmovable o_not_editable col s_col_no_resize #{content_classes}">
                         <div class="css_non_editable_mode_hidden">
@@ -44,6 +46,11 @@
     <template id="s_dynamic_snippet" name="Dynamic Snippet">
         <t t-call="website.s_dynamic_snippet_template"
             snippet_name.f="s_dynamic_snippet"/>
+    </template>
+    <template id="website.s_dynamic_holder_template" name="Dynamic Snippet Holder">
+        <div t-attf-class="row {{css_classes}}">
+            <span class="placeholder col-12 rounded" style="height: 250px;"/>
+        </div>
     </template>
 
 <asset id="website.s_dynamic_snippet_000_scss" name="Dynamic snippet 000 SCSS">
