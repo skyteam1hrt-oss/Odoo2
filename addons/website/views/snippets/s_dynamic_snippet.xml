@@ -27,6 +27,11 @@
                             <a title="See All" t-att-href="main_page_url">See all<span class="fa fa-long-arrow-right ms-2"/></a>
                         </div>
                     </section>
+                    <section class="s_dynamic_content_holder d-none px-4 placeholder-glow col">
+                        <div t-attf-class="row">
+                            <span class="placeholder col-12 rounded" style="height: 250px;"/>
+                        </div>
+                    </section>
                     <section t-attf-class="s_dynamic_snippet_content oe_unremovable oe_unmovable o_not_editable col s_col_no_resize #{content_classes}">
                         <div class="css_non_editable_mode_hidden">
                             <div class="missing_option_warning alert alert-info fade show d-none d-print-none rounded-0">
@@ -41,11 +46,11 @@
             </div>
         </section>
     </template>
+
     <template id="s_dynamic_snippet" name="Dynamic Snippet">
         <t t-call="website.s_dynamic_snippet_template"
             snippet_name.f="s_dynamic_snippet"/>
     </template>
-
 <asset id="website.s_dynamic_snippet_000_scss" name="Dynamic snippet 000 SCSS">
     <bundle>web.assets_frontend</bundle>
     <path>website/static/src/snippets/s_dynamic_snippet/000.scss</path>

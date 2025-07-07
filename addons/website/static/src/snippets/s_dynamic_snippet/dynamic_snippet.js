@@ -165,7 +165,28 @@ export class DynamicSnippet extends Interaction {
     renderContent() {
         const templateAreaEl = this.el.querySelector(".dynamic_snippet_template");
         this.services["public.interactions"].stopInteractions(templateAreaEl);
-        templateAreaEl.replaceChildren(this.renderedContentNode);
+        const newInner = this.renderedContentNode.querySelector(".carousel-inner");
+        const oldInner = templateAreaEl.querySelector(".carousel-inner");
+        if (newInner && oldInner) {
+            const oldSlides = [...oldInner.children];
+            if (this.getScrollMode() === "single") {
+                const newData = [...newInner.children].slice(oldSlides.length);
+                const referenceNode = oldSlides[4];
+                newData.forEach((el) => oldInner.insertBefore(el, referenceNode));
+            } else {
+                const activeIndex = oldSlides.findIndex((slide) =>
+                    slide.classList.contains("active")
+                );
+                oldInner.replaceChildren(...newInner.children);
+                const newSlides = [...oldInner.children];
+                if (activeIndex >= 0 && newSlides[activeIndex]) {
+                    newSlides.forEach((slide) => slide.classList.remove("active"));
+                    newSlides[activeIndex].classList.add("active");
+                }
+            }
+        } else {
+            templateAreaEl.replaceChildren(this.renderedContentNode);
+        }
         this.el.classList.remove("o_dynamic_snippet_empty");
         // TODO this is probably not the only public widget which creates DOM
         // which should be attached to another public widget. Maybe a generic
