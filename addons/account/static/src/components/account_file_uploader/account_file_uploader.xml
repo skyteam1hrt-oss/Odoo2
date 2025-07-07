@@ -18,7 +18,7 @@
     </t>
 
     <t t-name="account.JournalUploadLink">
-        <a t-att-class="props.btnClass" href="#" t-out="props.linkText" draggable="false"/>
+        <button t-att-class="props.btnClass" t-out="props.linkText" draggable="false"/>
     </t>
 
 </templates>
