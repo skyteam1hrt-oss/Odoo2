@@ -156,6 +156,10 @@ export function renderField(field, resetId = false) {
     template.content.querySelectorAll("[data-name]").forEach((el) => {
         el.dataset.name = getQuotesEncodedName(el.dataset.name);
     });
+    template.content.firstElementChild.classList.toggle(
+        "s_website_form_copy_email",
+        !!field.formCopyEmail
+    );
     return template.content.firstElementChild;
 }
 
@@ -284,6 +288,7 @@ export function setActiveProperties(fieldEl, field) {
     field.modelRequired = classList.contains("s_website_form_model_required");
     field.hidden = classList.contains("s_website_form_field_hidden");
     field.formatInfo = getFieldFormat(fieldEl);
+    field.formCopyEmail = classList.contains("s_website_form_copy_email");
 }
 
 /**
