@@ -2,14 +2,14 @@ import { expect, test } from "@odoo/hoot";
 import { waitFor } from "@odoo/hoot-dom";
 import { contains } from "@web/../tests/web_test_helpers";
 import { defineWebsiteModels, setupWebsiteBuilder } from "./website_helpers";
-import { testImg, testImgSrc, testGifImg, testGifImgSrc } from "./image_test_helpers";
+import { testImgEl, testImgSrc, testGifImg, testGifImgSrc } from "./image_test_helpers";
 
 defineWebsiteModels();
 
 test("the image should show its size", async () => {
     const { waitSidebarUpdated } = await setupWebsiteBuilder(`
         <div class="test-options-target">
-            ${testImg}
+            ${testImgEl}
         </div>
     `);
     await contains(":iframe .test-options-target img").click();
