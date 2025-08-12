@@ -1036,7 +1036,7 @@ class Website(models.Model):
         Returns:
             str: The aspect ratio as a string (e.g., '16_9', '4_3', '1_1')
         """
-        classes = self.shop_opt_products_design_classes or ''
+        classes = (self.shop_opt_products_design_classes or '').split()
         ratio_mapping = {
             'o_wsale_products_opt_thumb_16_9': '16_9',
             'o_wsale_products_opt_thumb_4_3': '4_3',
