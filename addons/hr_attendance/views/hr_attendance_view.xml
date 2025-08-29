@@ -75,6 +75,15 @@
                         invisible="not overtime_status"/>
                 </header>
                 <sheet>
+                    <div class="alert alert-warning w-100 d-flex align-items-center gap-1" role="alert" invisible="not no_existing_location or not geo_fence_enabled">
+                        <span>The check-in location is not in any of the existing location</span>
+                    </div>
+                    <div class="alert alert-warning w-100 d-flex align-items-center gap-1" role="alert" invisible="not more_than_one_location or not geo_fence_enabled">
+                        <span>The check-in location is a part of more than one work location, Make sure that the correct one is selected</span>
+                    </div>
+                    <div class="alert alert-warning w-100 d-flex align-items-center gap-1" role="alert" invisible="not outside_geo_fence or not geo_fence_enabled">
+                        <span>Employee's Work Location does not match the usual work loction specified on the employee record</span>
+                    </div>
                     <group>
                         <group colspan="2">
                             <group col="1" name="group_employee">
@@ -146,6 +155,14 @@
                                 </group>
                             </group>
                             <group invisible="in_mode == 'manual' or not device_tracking_enabled">
+                                <label for="location_distance" invisible="no_existing_location or not geo_fence_enabled or not attendance_loc_id"/>
+                                <div class="o_row" invisible="no_existing_location or not geo_fence_enabled or not attendance_loc_id">
+                                    <span>
+                                        <field name="location_distance"/>
+                                    </span>m
+                                </div>
+                                <field name="attendance_location" invisible="not no_existing_location or not geo_fence_enabled"/>
+                                <field name="attendance_loc_id" readonly="not more_than_one_location" options='{"no_create": True}' required="more_than_one_location" invisible="not geo_fence_enabled or no_existing_location or not attendance_loc_id"/>
                                 <field name="in_location"/>
                                 <label for="in_latitude" string="GPS Coordinates"/>
                                 <div>
@@ -278,6 +295,8 @@
                         domain="['|', ('worked_hours', '&gt;=', 16), '&amp;', ('check_out', '=', False), ('check_in', '&lt;=', '-1d')]"/>
                 <filter string="Automatically Checked-Out" name="auto_check"
                         domain="[('out_mode', '=', 'auto_check_out')]"/>
+                <filter string="Out Of Location" name="flagged_attendances" domain="['|', ('outside_geo_fence', '=', True), ('no_existing_location', '=', True)]"/>
+                <filter string="Conflicting Locations" name="conflicting_attendances" domain="[('more_than_one_location', '=', True)]"/>
                 <separator/>
                 <filter string="Date" name="check_in_filter" date="check_in"/>
                 <separator/>
@@ -494,5 +513,7 @@
     <menuitem id="menu_hr_attendance_configuration" name="Configuration" parent="menu_hr_attendance_root" sequence="99" groups="hr_attendance.group_hr_attendance_manager"/>
 
     <menuitem id="menu_hr_attendance_onboarding" name="Onboarding" action="action_try_kiosk" parent="menu_hr_attendance_configuration" sequence="100"/>
+
+    <menuitem id="menu_hr_attendance_work_location" name="Locations" action="hr.hr_work_location_action" parent="menu_hr_attendance_configuration" sequence="100"/>
 
 </odoo>

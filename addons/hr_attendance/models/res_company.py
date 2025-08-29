@@ -2,7 +2,7 @@
 
 import uuid
 
-from odoo import fields, models, api
+from odoo import api, fields, models
 from odoo.fields import Domain
 from odoo.tools.urls import urljoin as url_join
 
@@ -38,7 +38,14 @@ class ResCompany(models.Model):
     auto_check_out = fields.Boolean(string="Automatic Check Out", default=False)
     auto_check_out_tolerance = fields.Float(default=2, export_string_translation=False)
     absence_management = fields.Boolean(string="Absence Management", default=False)
+    geo_fence_attendance = fields.Boolean(string="Geo Fence Attendance")
     attendance_device_tracking = fields.Boolean(string="Device & Location Tracking", default=True)
+
+    @api.constrains('attendance_device_tracking', 'geo_fence_attendance')
+    def _check_tracking_dependency(self):
+        for rec in self:
+            if not rec.attendance_device_tracking and rec.geo_fence_attendance:
+                rec.geo_fence_attendance = False
 
     @api.depends("attendance_kiosk_key")
     def _compute_attendance_kiosk_url(self):
