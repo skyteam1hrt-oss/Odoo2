@@ -1,4 +1,5 @@
 import { patch } from "@web/core/utils/patch";
+import { session } from "@web/session";
 import { WebsiteSlidesCourseJoinLink } from "@website_slides/interactions/slides_course_join";
 
 patch(WebsiteSlidesCourseJoinLink.prototype, {
@@ -9,7 +10,7 @@ patch(WebsiteSlidesCourseJoinLink.prototype, {
      * @override
      */
     async onJoinClick() {
-        if (this.channel.enroll === "payment" && !this.user.public) {
+        if (this.channel.enroll === "payment" && !session.is_public) {
             await this.waitFor(this.slidesService.beforeJoin());
             this.services.cart.add(
                 {

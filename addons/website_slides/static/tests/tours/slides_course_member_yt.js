@@ -2,7 +2,7 @@ import { registerWebsitePreviewTour } from "@website/js/tours/tour_utils";
 
 /**
  * Global use case:
- * an user (either employee, website restricted editor or portal) joins a public
+ * a user (either employee, website restricted editor or portal) joins a public
  *  course;
  * they have access to the full course content when they are a member of the
  *  course;

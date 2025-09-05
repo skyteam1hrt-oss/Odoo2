@@ -1,5 +1,5 @@
-import { Component, onMounted, useState, useRef, onWillDestroy } from "@odoo/owl";
-import { useService } from "@web/core/utils/hooks";
+import { Component, useEffect, useState, useRef } from "@odoo/owl";
+import { useAutofocus, useService } from "@web/core/utils/hooks";
 import { rpc } from "@web/core/network/rpc";
 import { _t } from "@web/core/l10n/translation";
 
@@ -20,8 +20,7 @@ export class WebsiteSlidesCourseQuizQuestionForm extends Component {
             answerLines: [],
             error: null,
         });
-        this.update = this.props.update;
-        if (this.update) {
+        if (this.props.update) {
             this.question = this.props.question;
             for (const answer of this.question.answers) {
                 this.state.answerLines.push({
@@ -41,20 +40,23 @@ export class WebsiteSlidesCourseQuizQuestionForm extends Component {
             ];
         }
 
-        this.inputRef = useRef("input");
+        this.inputRef = useAutofocus({ refName: "input" });
         this.formRef = useRef("form");
         this.sequenceRef = useRef("sequence");
 
-        this.bindedOnQuestionsReordered = this.onQuestionsReordered.bind(this);
-        this.bus.addEventListener("questions_reordered", this.bindedOnQuestionsReordered);
-
-        onMounted(() => {
-            this.inputRef.el.focus();
-        });
-
-        onWillDestroy(() => {
-            this.bus.removeEventListener("questions_reordered", this.bindedOnQuestionsReordered);
-        });
+        useEffect(
+            (update) => {
+                if (!update) {
+                    return;
+                }
+                const questionsReorderHandler = this.onQuestionsReordered.bind(this);
+                this.bus.addEventListener("questions_reordered", questionsReorderHandler);
+                return () => {
+                    this.bus.removeEventListener("questions_reordered", questionsReorderHandler);
+                };
+            },
+            () => [this.props.update]
+        );
     }
 
     onQuestionsReordered() {
@@ -106,7 +108,7 @@ export class WebsiteSlidesCourseQuizQuestionForm extends Component {
      * Removes an answer line. Can't remove the last answer line.
      */
     onRemoveAnswerLineClick(answer) {
-        this.state.answerLines = this.state.answerLines.filter((value) => value.id != answer.id);
+        this.state.answerLines = this.state.answerLines.filter((value) => value.id !== answer.id);
     }
 
     onRemoveAnswerLineCommentClick(event, answer) {
@@ -124,9 +126,6 @@ export class WebsiteSlidesCourseQuizQuestionForm extends Component {
             const renderedQuestion = await rpc("/slides/slide/quiz/question_add_or_update", values);
             if (typeof renderedQuestion === "object" && renderedQuestion.error) {
                 this.state.error = renderedQuestion.error;
-            } else if (this.update) {
-                this.state.error = null;
-                this.props.onSave(renderedQuestion);
             } else {
                 this.state.error = null;
                 this.props.onSave(renderedQuestion);
@@ -157,16 +156,15 @@ export class WebsiteSlidesCourseQuizQuestionForm extends Component {
         let sequence = 1;
         for (const answerEl of formEl.querySelectorAll(".o_wslides_js_quiz_answer")) {
             const value = answerEl.querySelector(".o_wslides_js_quiz_answer_value").value;
-            if (value.trim() !== "") {
-                const answer = {
+            if (value.trim()) {
+                answers.push({
                     sequence: sequence++,
                     text_value: value,
                     is_correct: answerEl.querySelector("input[type=radio]").checked,
                     comment: answerEl
                         .querySelector(".o_wslides_js_quiz_answer_comment input[type=text]")
                         .value.trim(),
-                };
-                answers.push(answer);
+                });
             }
         }
         return {

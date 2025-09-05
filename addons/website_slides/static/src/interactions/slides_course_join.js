@@ -2,7 +2,8 @@ import { Interaction } from "@web/public/interaction";
 import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
 import { redirect } from "@web/core/utils/urls";
-import { SlidesCourseJoinPopup } from "@website_slides/js/components/course_join_popup";
+import { SlidesCourseJoinPopup } from "@website_slides/js/public/components/course_join_popup/course_join_popup";
+import { session } from "@web/session";
 
 export class WebsiteSlidesCourseJoinLink extends Interaction {
     static selector = ".o_wslides_js_course_join_link";
@@ -24,11 +25,7 @@ export class WebsiteSlidesCourseJoinLink extends Interaction {
             invitePreview: !!data.invitePreview,
             isMemberOrInvited: !!data.isMemberOrInvited,
         });
-        this.slidesService.setUser({
-            isPartnerWithoutUser: !!data.isPartnerWithoutUser,
-        });
         this.joinAfterQuiz = data.joinAfterQuiz;
-        this.user = this.slidesService.data.user;
         this.channel = this.slidesService.data.channel;
     }
 
@@ -40,16 +37,15 @@ export class WebsiteSlidesCourseJoinLink extends Interaction {
             this.channel.invitePreview ||
             (this.channel.enroll === "invite" && this.channel.isMemberOrInvited)
         ) {
-            this.joinChannel(this.channel.id);
-            return;
+            return this.joinChannel(this.channel.id);
         }
 
         if (this.channel.enroll !== "invite") {
-            if (this.user.public && this.joinAfterQuiz) {
+            if (session.is_public && this.joinAfterQuiz) {
                 await this.waitFor(this.slidesService.beforeJoin());
                 this.redirectToLogin();
             } else if (!this.channel.isMember) {
-                this.joinChannel(this.channel.id);
+                return this.joinChannel(this.channel.id);
             }
         }
     }
@@ -86,7 +82,7 @@ export class WebsiteSlidesCourseJoinLink extends Interaction {
                     invitePreview: this.channel.invitePreview,
                     inviteHash: this.channel.inviteHash,
                     invitePartnerId: this.channel.invitePartnerId,
-                    isPartnerWithoutUser: this.user.isPartnerWithoutUser,
+                    isPartnerWithoutUser: !!this.el.dataset.isPartnerWithoutUser,
                 });
             } else if (data.error === "join_done") {
                 this.popover.add(this.el, SlidesCourseJoinPopup, {

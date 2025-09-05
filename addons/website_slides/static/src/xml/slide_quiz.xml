@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="slide.slide.quiz">
-        <div class="o_wslides_fs_quiz_container o_wslides_wrap h-100 w-100 overflow-auto pb-5">
+        <div class="o_wslides_js_quiz_container o_wslides_wrap h-100 w-100 overflow-auto pb-5">
             <div class="container">
                 <div t-if="quiz.descriptionSafe" t-out="quiz.descriptionSafe" class="mt-3" />
                 <div t-foreach="quiz.questions" t-as="question" t-key="question_index"
@@ -51,7 +51,7 @@
                 <div class="o_wslides_join_course alert alert-info d-flex align-items-center justify-content-between">
                     <div t-if="channel.enroll == 'invite' and !channel.isMemberOrInvited">
                         <b>This course is private.
-                            <span t-if="user.public">
+                            <span t-if="isPublicUser">
                                 Please
                                 <a t-att-href="'/web/login?redirect=' + redirectURL" class="fw-bold">
                                     sign in
@@ -77,7 +77,7 @@
                     <div t-else="" class="w-100">
                         <b class="h5 mb-0 o_wslides_quiz_join_course_message">
                             <span t-if="channel.enroll == 'public' or (channel.isMemberOrInvited and channel.enroll == 'invite')">
-                                <t t-if="user.public">
+                                <t t-if="isPublicUser">
                                     Sign in and join the course to verify your answers!
                                 </t>
                                 <t t-else="">
@@ -93,7 +93,7 @@
                         <div class="o_wslides_join_course_widget float-end"/>
                     </div>
                 </div>
-                <span t-if="user.public &amp;&amp; user.signupAllowed" class="d-block mt-2">
+                <span t-if="isPublicUser &amp;&amp; signupAllowed" class="d-block mt-2">
                     <span>Don't have an account?</span>
                     <a class="fw-bold" t-att-href="'/web/signup?redirect=' + redirectURL">Sign Up!</a>
                 </span>
