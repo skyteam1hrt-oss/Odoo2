@@ -8,6 +8,10 @@ const { DateTime } = luxon;
 
 export class FormEdit extends Interaction {
     static selector = ".s_website_form form, form.s_website_form"; // !compatibility
+    dynamicContent = {
+        ".o_other_input": { "t-att-class": () => ({ "d-none": false }) },
+    };
+
     start() {
         // We do not initialize the datetime picker in edit mode but want the dates to be formatted.
         for (const el of this.el.querySelectorAll(".s_website_form_input.datetimepicker-input")) {
@@ -33,6 +37,12 @@ export class FormEdit extends Interaction {
                 (dataForValuesFieldEl) =>
                     dataForValuesFieldEl && dataForValuesFieldEl.name !== "email_to"
             );
+    }
+
+    destroy() {
+        this.el
+            .querySelectorAll(".o_other_input")
+            .forEach((input) => input.classList.add("d-none"));
     }
 }
 
