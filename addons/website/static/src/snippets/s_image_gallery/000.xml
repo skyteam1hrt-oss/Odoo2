@@ -42,6 +42,16 @@
         </div>
     </t>
 
+    <!-- This template is used to display an iframe video inside the image
+     gallery slideshow -->
+    <t t-name="website.gallery.media_iframe_video">
+        <div class="d-block media_iframe_video" data-o-main-image="true" t-attf-data-oe-expression="#{src}">
+            <div class="css_editable_mode_display"></div>
+            <div class="media_iframe_video_size"></div>
+            <iframe t-attf-src="#{src}" frameborder="0" allowfullscreen="allowfullscreen"></iframe>
+        </div>;
+    </t>
+
     <!--
         ========================================================================
         Gallery Slideshow LightBox

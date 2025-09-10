@@ -93,7 +93,7 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
                 let min = Infinity;
                 let smallestColEl;
                 for (const colEl of cols) {
-                    const imgEls = colEl.querySelectorAll("img");
+                    const imgEls = colEl.querySelectorAll("img, .media_iframe_video");
                     const lastImgRect = imgEls.length && imgEls[imgEls.length - 1].getBoundingClientRect();
                     const height = lastImgRect ? Math.round(lastImgRect.top + lastImgRect.height) : 0;
                     if (height < min) {
@@ -163,18 +163,22 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
     _slideshow() {
         const imageEls = this._getItemsGallery();
         const imgHolderEls = this._getImgHolderEls();
-        const images = Array.from(imageEls).map((img) => ({
-            // Use getAttribute to get the attribute value otherwise .src
-            // returns the absolute url.
-            src: img.getAttribute('src'),
-            // TODO: remove me in master. This is not needed anymore as the
-            // images of the rendered `website.gallery.slideshow` are replaced
-            // by the elements of `imgHolderEls`.
-            alt: img.getAttribute('alt'),
-        }));
+        const elements = imageEls.map((img) => {
+            const isVideo = img.classList.contains("media_iframe_video");
+            return {
+                // Use getAttribute to get the attribute value otherwise .src
+                // returns the absolute url.
+                src: isVideo ? img.dataset.oeExpression : img.getAttribute("src"),
+                // TODO: remove me in master. This is not needed anymore as the
+                // images of the rendered `website.gallery.slideshow` are replaced
+                // by the elements of `imgHolderEls`.
+                alt: img.getAttribute("alt"),
+                isVideo: isVideo,
+            };
+        });
         var currentInterval = this.$target.find('.carousel:first').attr('data-bs-interval');
         var params = {
-            images: images,
+            images: elements,
             index: 0,
             title: "",
             interval: currentInterval || 0,
@@ -183,11 +187,26 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
             // This is not needed anymore as the images of the rendered
             // `website.gallery.slideshow` are replaced by the elements of
             // `imgHolderEls`.
-            attrClass: imageEls.length > 0 ? imageEls[0].className : '',
             attrStyle: imageEls.length > 0 ? imageEls[0].style.cssText : '',
         },
         $slideshow = $(renderToElement('website.gallery.slideshow', params));
-        const imgSlideshowEls = $slideshow[0].querySelectorAll("img[data-o-main-image]");
+        const videoEls = elements.filter((el) => el.isVideo);
+        for (const element of videoEls) {
+            const videoEl = $slideshow[0].querySelector(`img[src='${element.src}']`);
+            const videoContainerEl = renderToElement("website.gallery.media_iframe_video", {
+                src: element.src,
+            });
+            videoEl.insertAdjacentElement("afterend", videoContainerEl);
+            videoEl.remove();
+
+            // Indicators: Replace backgroundImage styling with thumbnail URL
+            this._extractThumbnailUrl(element.src).then((thumbnailUrl) => {
+                $slideshow[0].querySelector(
+                    `.carousel-indicators li[style="background-image: url(${element.src})"]`
+                ).style.backgroundImage = `url(${thumbnailUrl})`;
+            });
+        }
+        const imgSlideshowEls = $slideshow[0].querySelectorAll("[data-o-main-image]");
         imgSlideshowEls.forEach((imgSlideshowEl, index) => {
             // Replace the template image by the original one. This is needed in
             // order to keep the characteristics of the image such as the
@@ -197,8 +216,12 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
             imgSlideshowEl.remove();
         });
         this._replaceContent($slideshow);
-        this.$("img").toArray().forEach((img, index) => {
-            $(img).attr({contenteditable: true, 'data-index': index});
+        const mediaEls = this.$target[0].querySelectorAll("img, .media_iframe_video");
+        mediaEls.forEach((el, index) => {
+            if (!el.classList.contains("media_iframe_video")) {
+                el.setAttribute("contenteditable", true);
+            }
+            el.dataset.index = index;
         });
         this.$target.css('height', Math.round(window.innerHeight * 0.7));
 
@@ -211,9 +234,8 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
      * @override
      */
     _getItemsGallery() {
-        const imgs = this.$('img').get();
-        imgs.sort((a, b) => this._getIndex(a) - this._getIndex(b));
-        return imgs;
+        const mediaEls = Array.from(this.$target[0].querySelectorAll("img, .media_iframe_video"));
+        return mediaEls.sort((a, b) => this._getIndex(a) - this._getIndex(b));
     },
     /**
      * Returns the images, or the images holder if this holder is an anchor,
@@ -435,13 +457,9 @@ options.registry.GalleryImageList = options.registry.GalleryLayout.extend({
      * @override
      */
     start() {
-        // Make sure image previews are updated if images are changed
-        this.$target.on('image_changed.gallery', 'img', ev => {
-            const $img = $(ev.currentTarget);
-            const index = this.$target.find('.carousel-item.active').index();
-            this.$('.carousel:first li[data-bs-target]:eq(' + index + ')')
-                .css('background-image', 'url(' + $img.attr('src') + ')');
-        });
+        // Make sure image and video previews are updated if they are replaced.
+        this.__handleImageChangedElement = this._handleImageChangedElement.bind(this);
+        this.$target[0].addEventListener("image_changed", this.__handleImageChangedElement);
 
         // When the snippet is empty, an edition button is the default content
         // TODO find a nicer way to do that to have editor style
@@ -486,6 +504,7 @@ options.registry.GalleryImageList = options.registry.GalleryLayout.extend({
     destroy() {
         this._super(...arguments);
         this.$target.off('.gallery');
+        this.$target[0].removeEventListener("image_changed", this.__handleImageChangedElement);
     },
     /**
      * @override
@@ -608,6 +627,52 @@ options.registry.GalleryImageList = options.registry.GalleryLayout.extend({
     // Private
     //--------------------------------------------------------------------------
 
+    /**
+     * Handles the update of the thumbnail when an image or a video is changed.
+     *
+     * @private
+     * @param {Event} ev
+     */
+    _handleImageChangedElement(ev) {
+        const index = Array.from(this.$target[0].querySelectorAll(".carousel-item")).findIndex(
+            (item) => item.classList.contains("active")
+        );
+        const targetEl = ev.target;
+        if (targetEl.classList.contains("img")) {
+            const carouselItemEl = ev.currentTarget.querySelector(
+                ".carousel:first-of-type li[data-bs-target]:nth-child(" + (index + 1) + ")"
+            );
+            if (carouselItemEl) {
+                carouselItemEl.style.backgroundImage = "url(" + targetEl.dataset.originalSrc + ")";
+            }
+            return;
+        }
+
+        const iframeEl = targetEl.querySelector("iframe");
+        if (iframeEl) {
+            this._extractThumbnailUrl(iframeEl.src).then((thumbnailUrl) => {
+                const carouselIndicatorEls = this.$target[0].querySelectorAll(
+                    ".carousel li[data-bs-target]"
+                );
+
+                if (carouselIndicatorEls[index]) {
+                    carouselIndicatorEls[index].style.backgroundImage = `url(${thumbnailUrl})`;
+                }
+            });
+        }
+    },
+    /**
+     * @private
+     * @param {String} src
+     *
+     * Extract thumbnail from video src.
+     */
+    async _extractThumbnailUrl(src) {
+        const videoThumbnailUrl = await this.rpc("/website/get_video_thumbnail_url", {
+            video_url: src,
+        });
+        return "data:image/png;base64," + videoThumbnailUrl;
+    },
     /**
      * @private
      */
