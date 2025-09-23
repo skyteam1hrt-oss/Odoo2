@@ -5,6 +5,10 @@ import { withSequence } from "@html_editor/utils/resource";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 
+function isTimelineImagesColumn(el) {
+    return el.matches(".s_timeline_images_content .row > div");
+}
+
 export class TimelineImagesOption extends BaseOptionComponent {
     static template = "website.TimelineImagesOption";
     static selector = ".s_timeline_images";
@@ -29,6 +33,8 @@ class TimelineImagesOptionPlugin extends Plugin {
                 reasons.push(_t("You can't remove the last item."));
             }
         },
+        on_will_remove_handlers: this.onWillRemove.bind(this),
+        on_removed_handlers: this.onRemoved.bind(this),
         builder_options: [
             withSequence(BEGIN, TimelineImagesOption),
             withSequence(SNIPPET_SPECIFIC_END, DotLinesColorOption),
@@ -41,6 +47,24 @@ class TimelineImagesOptionPlugin extends Plugin {
         is_movable_selector: { selector: ".s_timeline_images_row", direction: "vertical" },
     };
 
+    onWillRemove(toRemoveEl) {
+        if (isTimelineImagesColumn(toRemoveEl)) {
+            const parentContentEl = toRemoveEl.closest(".s_timeline_images_content");
+            if (
+                parentContentEl &&
+                parentContentEl.querySelectorAll(".s_timeline_images_content .row > div").length ===
+                    1
+            ) {
+                this.removableRow = parentContentEl.closest(".s_timeline_images_row");
+            }
+        }
+    }
+
+    onRemoved() {
+        this.removableRow?.remove();
+        delete this.removableRow;
+    }
+
     isLastTimelineImageItem(el) {
         const timelineEl = el.closest(".s_timeline_images");
         if (timelineEl) {
@@ -50,7 +74,7 @@ class TimelineImagesOptionPlugin extends Plugin {
             }
 
             // Check if it is the last column
-            if (el.matches(".s_timeline_images_content .row > div")) {
+            if (isTimelineImagesColumn(el)) {
                 return (
                     timelineEl.querySelectorAll(".s_timeline_images_content .row > div").length ===
                     1
