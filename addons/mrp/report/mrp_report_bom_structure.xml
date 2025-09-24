@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <template id="report_mrp_bom">
-        <div class="o_mrp_bom_report_page container py-3 py-lg-5 px-0 bg-view">
+        <div class="o_mrp_bom_report_page px-0 overflow-auto bg-view table-borderless">
             <div t-if="data.get('lines')">
                 <div class="px-3 mb-5">
                     <h1>BoM Overview</h1>
@@ -10,16 +10,18 @@
                     <h6 t-if="data['bom_code']">Reference: <t t-out="data['bom_code']"/></h6>
                 </div>
                 <t t-set="currency" t-value="data['currency']"/>
-                <table class="o_mrp_bom_expandable table table-borderless">
+                <table class="o_mrp_bom_expandable table">
                     <thead>
                         <tr>
                             <th name="th_mrp_bom_h">Product</th>
                             <th class="text-end">Quantity</th>
-                            <th class="text-end" groups="uom.group_uom"/>
+                            <th t-if="not data['forecast_mode']"/>
+                            <th/>
+                            <th class="text-end"/>
                             <th t-if="data['forecast_mode']" class="text-end">Free to Use / On Hand</th>
                             <th t-if="data['forecast_mode']" class="text-center">Status</th>
-                            <th t-if="data['forecast_mode']" class="text-center">Availability</th>
                             <th t-if="data['forecast_mode']" class="text-end">Lead Time</th>
+                            <th t-if="data['forecast_mode']"/>
                             <th t-if="data['forecast_mode']">Route</th>
                             <th t-else=""/>
                             <th class="text-end">BoM Cost</th>
@@ -29,17 +31,20 @@
                         <tr>
                             <td name="td_mrp_bom" t-out="data['name']"/>
                             <td class="text-end" t-out="data['quantity']" t-options='{"widget": "float", "decimal_precision": "Product Unit"}'/>
-                            <td class="text-start" groups="uom.group_uom" t-out="data['uom_name']"/>
+                            <td class="text-start">
+                                <t  groups="uom.group_uom" t-out="data['uom_name']"/>
+                            </td>
+                            <td/>
                             <td t-if="data['forecast_mode']" class="text-end">
                                 <t t-out="data['quantity_available']" t-options='{"widget": "float", "decimal_precision": "Product Unit"}'/> /
                                 <t t-out="data['quantity_on_hand']" t-options='{"widget": "float", "decimal_precision": "Product Unit"}'/>
                             </td>
                             <td t-if="data['forecast_mode']" class="text-center">
-                                <t t-if="data['status']" t-out="data['status']"/>
-                            </td>
-                            <td t-if="data['forecast_mode']" class="text-center">
-                                <t t-if="data.get('components_available', None) != None">
-                                    <span t-attf-class="{{'text-success' if data['components_available'] and data['availability_state'] != 'unavailable' else 'text-danger' }}" t-out="data['availability_display']"/>
+                                <t t-if="data['status']">
+                                    <span t-attf-class="{{'text-danger' if data.get('availability_state') == 'unavailable' else ''}}
+                                                        {{'text-success' if data.get('status')[0] &gt; '0' and data.get('status')[0] &lt;= '9' else ''}}"
+                                                        t-out="data['status']">
+                                    </span>
                                 </t>
                             </td>
                             <td t-if="data['forecast_mode']" class="text-end">
@@ -48,6 +53,7 @@
                                     Days
                                 </span>
                             </td>
+                            <td/>
                             <td t-if="data['forecast_mode']">
                                 <span t-if="data['route_name']" t-attf-class="{{'text-danger' if data.get('route_alert') else ''}}"><t t-out="data['route_name']"/>: </span>
                                 <span t-out="data['route_detail']"/>
@@ -57,31 +63,46 @@
                         </tr>
                         <t t-call="mrp.report_mrp_bom_pdf_line"/>
                     </tbody>
-                    <tfoot t-if="data['quantity'] &gt; 1">
+                    <tfoot t-if="data['quantity'] &gt; 0">
                         <tr>
-                            <td name="td_mrp_bom_f" class="text-end">
-                                <span t-if="data['byproducts']" t-out="data['name']"/>
+                            <td/>
+                            <td t-if="not data['byproducts']"/>
+                            <td name="td_mrp_bom_f" class="text-end" t-if="data['byproducts']" t-out="data['name']"/>
+                            <td style="width:10rem">
+                                <t t-if="(data['byproducts'] or data['product_uom_name'] != data['uom_name'])" groups="uom.group_uom" t-out="data['product_uom_name']"/>
                             </td>
                             <td/>
-                            <td class="text-start" groups="uom.group_uom" t-out="data['uom_name']"/>
                             <td t-if="data['forecast_mode']"/>
                             <td t-if="data['forecast_mode']"/>
                             <td t-if="data['forecast_mode']"/>
                             <td t-if="data['forecast_mode']"/>
-                            <td class="text-end"><strong>Unit Cost</strong></td>
-                            <td class="text-end"><t t-out="data['bom_cost'] / data['quantity']" t-options='{"widget": "monetary", "display_currency": currency}'/></td>
+                            <td t-if="not data['forecast_mode']"/>
+                            <td class="text-end">
+                                <strong>Unit Cost</strong>
+                            </td>
+                            <td class="text-end" style="width:5rem">
+                                    <t t-out="data['bom_unit_cost'] / data['quantity']" t-options='{"widget": "monetary", "display_currency": currency}'/>
+                            </td>
                         </tr>
                         <t t-if="data['byproducts']" t-foreach="data['byproducts']" t-as="byproduct">
                             <tr t-if="byproduct['quantity'] &gt; 0">
-                                <td name="td_mrp_bom_byproducts_f" class="text-end" t-out="byproduct['name']"/>
                                 <td/>
-                                <td class="text-start" groups="uom.group_uom" t-out="byproduct['uom_name']"/>
+                                <td name="td_mrp_bom_byproducts_f" class="text-end" t-out="byproduct['name']"/>
+                                <td class="text-start" style="width:10rem">
+                                    <t groups="uom.group_uom" t-out="byproduct['product_uom_name']"/>
+                                </td>
+                                <td/>
                                 <td t-if="data['forecast_mode']"/>
                                 <td t-if="data['forecast_mode']"/>
                                 <td t-if="data['forecast_mode']"/>
                                 <td t-if="data['forecast_mode']"/>
-                                <td class="text-end"><strong>Unit Cost</strong></td>
-                                <td class="text-end"><t t-out="byproduct['bom_cost'] / byproduct['quantity']" t-options='{"widget": "monetary", "display_currency": currency}'/></td>
+                                <td t-if="not data['forecast_mode']"/>
+                                <td class="text-end">
+                                    <strong>Unit Cost</strong>
+                                </td>
+                                <td class="text-end" style="width:5rem">
+                                    <t t-out="byproduct['bom_unit_cost'] / byproduct['quantity']" t-options='{"widget": "monetary", "display_currency": currency}'/>
+                                </td>
                             </tr>
                         </t>
                     </tfoot>
@@ -105,9 +126,10 @@
                     <t t-if="l['type'] == 'operation'" t-out="l['quantity']" t-options='{"widget": "float_time"}'/>
                     <t t-else="" t-out="l['quantity']" t-options='{"widget": "float", "decimal_precision": "Product Unit"}'/>
                 </td>
-                <td class="text-start" groups="uom.group_uom">
-                    <t t-out="l['uom']"/>
+                <td class="text-start">
+                    <t groups="uom.group_uom" t-out="l['uom']"/>
                 </td>
+                <td/>
                 <td t-if="data['forecast_mode']" class="text-end">
                     <t t-if="l.get('is_storable', False)">
                         <t t-out="l['quantity_available']" t-options='{"widget": "float", "decimal_precision": "Product Unit"}'/> /
@@ -115,11 +137,10 @@
                     </t>
                 </td>
                 <td t-if="data['forecast_mode']" class="text-center">
-                    <t t-if="l.get('status', '') != ''" t-out="l['status']"/>
-                </td>
-                <td t-if="data['forecast_mode']" class="text-center">
-                    <t t-if="l.get('availability_state', None) != None">
-                        <span t-attf-class="{{'text-success' if l['availability_state'] == 'available' else ''}}{{'text-warning' if l['availability_state'] == 'expected' else ''}}{{'text-danger' if l['availability_state'] == 'unavailable' else ''}}" t-out="l['availability_display']"/>
+                    <t t-if="l.get('status', '') != '' and l.get('availability_state', '') != ''">
+                    <span t-attf-class="{{'text-success' if l['availability_state'] == 'available' else ''}}
+                                        {{'text-warning' if l['availability_state'] == 'expected' else ''}}
+                                        {{'text-danger' if (l['availability_state'] == 'unavailable' or l['availability_state'] == 'estimated') else ''}}" t-out="l['status']"/>
                     </t>
                 </td>
                 <td t-if="data['forecast_mode']" class="text-end">
@@ -128,6 +149,7 @@
                         Days
                     </span>
                 </td>
+                <td/>
                 <td t-if="data['forecast_mode']">
                     <span t-if="l.get('route_name')" t-attf-class="{{'text-danger' if l.get('route_alert') else ''}}"><t t-out="l['route_name']"/>: <t t-out="l['route_detail']"/></span>
                 </td>
