@@ -4,11 +4,15 @@ import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
 import { ProductsDesignPanel } from "./products_design_panel";
 
+export const productDesignRecordName = [
+    { selector: "#o_wsale_products_grid", recordName: "shop_opt_products_design_classes" },
+    { selector: ".o_wishlist_table", recordName: "wishlist_opt_products_design_classes" },
+];
+
 export class ProductsDesignPanelPlugin extends Plugin {
     static id = "productsDesignPanel";
-    static dependencies = ["builderActions", "builderComponents"];
     static shared = ["registerPanel", "unregisterPanel"];
-
+    /** @type {import("plugins").WebsiteResources} */
     resources = {
         builder_actions: {
             classActionWithSave: ClassActionWithSuggestedAction,
@@ -17,13 +21,31 @@ export class ProductsDesignPanelPlugin extends Plugin {
         builder_components: {
             ProductsDesignPanel,
         },
-        save_handlers: this.onSave.bind(this),
         change_current_options_containers_listeners: () => {
             this.panels.forEach(panel => {
                 if (panel.state.overlayVisible) {
                     panel.closeDesignOverlay();
                 }
             });
+        },
+        dirt_marks: {
+            id: "product-design",
+            setDirtyOnMutation: (record) =>
+                ["attributes", "classList"].includes(record.type) &&
+                productDesignRecordName.some(({ selector }) => record.target.matches(selector))
+                    ? record.target
+                    : null,
+            save: (el) => {
+                const { recordName } = productDesignRecordName.find(({ selector }) =>
+                    el.matches(selector)
+                );
+                return rpc("/shop/config/website", {
+                    shop_gap: el.style.getPropertyValue("--o-wsale-products-grid-gap"),
+                    [recordName]: [...el.classList]
+                        .filter((c) => c.startsWith("o_wsale_products_opt_"))
+                        .join(" "),
+                });
+            },
         },
     };
 
@@ -37,39 +59,6 @@ export class ProductsDesignPanelPlugin extends Plugin {
 
     unregisterPanel(panel) {
         this.panels.delete(panel);
-    }
-
-    async onSave() {
-        const persistentPanels = Array.from(this.panels).filter(panel => panel.needsDbPersistence);
-
-        for (const panel of persistentPanels) {
-            const pageEl = panel.env.getEditingElement();
-            const updateData = {};
-
-            // Save gap
-            if (pageEl.dataset.gapToSave !== undefined) {
-                updateData.shop_gap = pageEl.dataset.gapToSave;
-            }
-
-            // Scan DOM for all classes with o_wsale_products_opt_ prefix
-            const currentClasses = Array.from(pageEl.classList);
-            const productOptClasses = currentClasses.filter(className =>
-                className.startsWith('o_wsale_products_opt_')
-            );
-
-            // Always save the classes field (empty string if no classes found)
-            updateData[panel.props.recordName] = productOptClasses.join(' ');
-
-            // Early return only if no classes and no gap to save
-            if (productOptClasses.length === 0 && pageEl.dataset.gapToSave === undefined) {
-                continue;
-            }
-
-            // Save data
-            if (Object.keys(updateData).length > 0) {
-                await rpc("/shop/config/website", updateData);
-            }
-        }
     }
 }
 
@@ -199,13 +188,6 @@ class SetGapAction extends BuilderAction {
 
     apply({ editingElement, value }) {
         editingElement.style.setProperty("--o-wsale-products-grid-gap", value);
-        if (this.panel?.needsDbPersistence) {
-            editingElement.dataset.gapToSave = value;
-        }
-    }
-
-    setPanel(panel) {
-        this.panel = panel;
     }
 }
 

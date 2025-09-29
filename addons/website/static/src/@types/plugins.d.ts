@@ -1,6 +1,7 @@
 declare module "plugins" {
     import { CarouselOptionShared } from "@website/builder/plugins/carousel_option_plugin";
     import { CustomizeWebsiteShared } from "@website/builder/plugins/customize_website_plugin";
+    import { dirt_marks } from "@html_builder/core/dirt_mark_plugin";
     import { content_manually_updated_handlers, EditInteractionShared } from "@website/builder/plugins/edit_interaction_plugin";
     import { WebsiteFontShared } from "@website/builder/plugins/font/font_plugin";
     import { FormOptionShared } from "@website/builder/plugins/form/form_option_plugin";
@@ -32,8 +33,8 @@ declare module "plugins" {
     import { theme_options, ThemeTabShared } from "@website/builder/plugins/theme/theme_tab_plugin";
     import { translate_options } from "@html_builder/core/builder_options_plugin_translate";
     import { mark_translatable_nodes } from "@website/builder/plugins/translation_plugin";
-    import { WebsiteSaveShared } from "@website/builder/plugins/website_save_plugin";
     import { WebsiteSessionShared } from "@website/builder/plugins/website_session_plugin";
+    import { ignore_savable_element_selectors, unsavable_element_selectors } from "@website/builder/plugins/website_save_plugin";
 
     interface SharedMethods {
         addElementOption: AddElementOptionShared;
@@ -64,7 +65,6 @@ declare module "plugins" {
         websiteFormOption: FormOptionShared;
         websitePageConfigOptionPlugin: WebsitePageConfigOptionShared;
         websiteParallaxPlugin: WebsiteParallaxShared;
-        websiteSavePlugin: WebsiteSaveShared;
         websiteSession: WebsiteSessionShared;
     }
 
@@ -92,10 +92,13 @@ declare module "plugins" {
         footer_templates_providers: footer_templates_providers;
 
         // Data
+        dirt_marks: dirt_marks;
+        ignore_savable_element_selectors: ignore_savable_element_selectors;
         searchbar_option_display_items: searchbar_option_display_items;
         searchbar_option_order_by_items: searchbar_option_order_by_items;
         theme_options: theme_options;
         translate_options: translate_options;
+        unsavable_element_selectors: unsavable_element_selectors;
         visibility_selector_parameters: visibility_selector_parameters;
     }
 }

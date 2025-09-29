@@ -99,11 +99,7 @@ patch(SnippetModel.prototype, {
     /**
      * @override
      */
-    saveSnippet(
-        snippetEl,
-        cleanForSaveHandlers,
-        wrapWithSaveSnippetHandlers = (_, callback) => callback()
-    ) {
+    saveSnippet(snippetEl, cloneAndPrepareForSave) {
         return new Promise((resolve) => {
             this.dialog.add(
                 ConfirmationDialog,
@@ -117,11 +113,7 @@ patch(SnippetModel.prototype, {
                         const snippetKey = isButton ? "s_button" : snippetEl.dataset.snippet;
                         const thumbnailURL = this.getSnippetThumbnailURL(snippetKey);
 
-                        const snippetCopyEl = await wrapWithSaveSnippetHandlers(snippetEl, () =>
-                            snippetEl.cloneNode(true)
-                        );
-
-                        cleanForSaveHandlers.forEach((handler) => handler({ root: snippetCopyEl }));
+                        const snippetCopyEl = await cloneAndPrepareForSave(snippetEl);
 
                         const defaultSnippetName = isButton
                             ? _t("Custom Button")

@@ -1,4 +1,3 @@
-
 import { Plugin } from "@html_editor/plugin";
 import { BuilderAction } from "@html_builder/core/builder_action";
 import { rpc } from "@web/core/network/rpc";
@@ -16,30 +15,29 @@ export class WishlistPageOption extends BaseOptionComponent {
 
 class WishlistPageOptionPlugin extends Plugin {
     static id = "wishlistPageOption";
+    /** @type {import("plugins").WebsiteResources} */
     resources = {
         builder_options: WishlistPageOption,
         builder_actions: {
             WishlistGridColumnsAction,
             WishlistMobileColumnsAction,
-            WishlistSetGapAction
+            WishlistSetGapAction,
         },
-        save_handlers: this.onSave.bind(this),
+        dirt_marks: {
+            id: "wishlist-table",
+            setDirtyOnMutation: (record) =>
+                record.type === "attributes" && record.target.matches?.(".o_wishlist_table")
+                    ? record.target
+                    : null,
+            save: (el) =>
+                rpc("/shop/config/website", {
+                    wishlist_grid_columns: parseInt(el.dataset.wishlistGridColumns) || 5,
+                    wishlist_mobile_columns: parseInt(el.dataset.wishlistMobileColumns) || 2,
+                    wishlist_gap:
+                        el.style.getPropertyValue("--o-wsale-wishlist-grid-gap") || "16px",
+                }),
+        },
     };
-
-    async onSave() {
-        const wishlistEl = this.editable.querySelector(".o_wishlist_table");
-        if (!wishlistEl) return;
-
-        const gridColumns = parseInt(wishlistEl.dataset.wishlistGridColumns) || 5;
-        const mobileColumns = parseInt(wishlistEl.dataset.wishlistMobileColumns) || 2;
-        const gap = wishlistEl.style.getPropertyValue("--o-wsale-wishlist-grid-gap") || "16px";
-
-        return rpc("/shop/config/website", {
-            wishlist_grid_columns: gridColumns,
-            wishlist_mobile_columns: mobileColumns,
-            wishlist_gap: gap,
-        });
-    }
 }
 
 export class WishlistGridColumnsAction extends BuilderAction {
@@ -86,6 +84,4 @@ export class WishlistSetGapAction extends BuilderAction {
     }
 }
 
-registry
-    .category("website-plugins")
-    .add(WishlistPageOptionPlugin.id, WishlistPageOptionPlugin);
+registry.category("website-plugins").add(WishlistPageOptionPlugin.id, WishlistPageOptionPlugin);
