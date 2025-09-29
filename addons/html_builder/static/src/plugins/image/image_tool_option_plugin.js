@@ -24,7 +24,7 @@ export class ImageAndFaOption extends BaseOptionComponent {
         "[data-oe-type='image'] > img, [data-oe-xpath], .s_social_media i.fa, .s_share i.fa";
     static name = "imageAndFaOption";
 }
-class ImageToolOptionPlugin extends Plugin {
+export class ImageToolOptionPlugin extends Plugin {
     static id = "imageToolOption";
     static dependencies = [
         "history",
