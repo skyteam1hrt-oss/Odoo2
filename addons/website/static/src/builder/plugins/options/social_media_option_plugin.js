@@ -160,6 +160,7 @@ class SocialMediaOptionPlugin extends Plugin {
             AddSocialMediaLinkAction,
         },
         normalize_handlers: this.normalize.bind(this),
+        has_unsaved_data_predicates: () => this.changedRecordedSocialMedia().size,
         save_handlers: this.saveRecordedSocialMedia.bind(this),
         content_not_editable_selectors: [".s_share"],
         content_editable_selectors: [
