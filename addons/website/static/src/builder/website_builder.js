@@ -44,6 +44,7 @@ import { CustomizeTranslationTabPlugin } from "./plugins/translation_tab/customi
 import { WebsiteSavePlugin } from "@website/builder/plugins/website_save_plugin";
 import { DirtMarkPlugin } from "@html_builder/core/dirt_mark_plugin";
 import { Plugin } from "@html_editor/plugin";
+import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 
 const TRANSLATION_PLUGINS = [
     BuilderOptionsTranslationPlugin,
@@ -100,6 +101,7 @@ export class WebsiteBuilder extends Component {
             beforeUnload: (ev) => this.onBeforeUnload(ev),
             beforeLeave: () => this.onBeforeLeave(),
         });
+        useHotkey("alt+s", () => this.save({ close: false }));
     }
 
     discard() {
@@ -151,12 +153,16 @@ export class WebsiteBuilder extends Component {
         return true;
     }
 
-    async save() {
+    async save({ close = true } = {}) {
         // TODO: handle the urgent save and the fail of the save operation
         await this.editor.shared.operation.next(
             async () => {
-                await this.editor.shared.savePlugin.save();
-                this.props.builderProps.closeEditor();
+                await this.editor.shared.savePlugin.save({
+                    shouldSkipAfterSaveHandlers: () => close,
+                });
+                if (close) {
+                    this.props.builderProps.closeEditor();
+                }
             },
             { withLoadingEffect: false }
         );
