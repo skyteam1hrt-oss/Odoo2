@@ -108,6 +108,7 @@ class TestMrpCommon(TestStockCommon):
             email='h.h@example.com',
             notification_type='inbox',
             groups='mrp.group_mrp_user, stock.group_stock_user, mrp.group_mrp_byproducts, uom.group_uom',
+            company_id=cls.company.id,
         )
         cls.user_mrp_manager = mail_new_test_user(
             cls.env,
@@ -116,6 +117,7 @@ class TestMrpCommon(TestStockCommon):
             email='g.g@example.com',
             notification_type='inbox',
             groups='mrp.group_mrp_manager, stock.group_stock_user, mrp.group_mrp_byproducts, uom.group_uom',
+            company_id=cls.company.id,
         )
         # Both groups below are required to make fields `product_uom_id` and
         # `workorder_ids` to be visible in the view of `mrp.production`. The

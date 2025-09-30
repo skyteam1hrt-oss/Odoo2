@@ -27,6 +27,7 @@ registry.category("web_tour.tours").add("test_purchase_order_suggest_search_pane
             trigger: ".o_list_button_add",
             run: "click",
         },
+        ...selectPOWarehouse("Other Warehouse: Receipts"), // Make sure that we use the other warehouse
         ...selectPOVendor("Julia Agrolait"),
         ...goToCatalogFromPO(),
         {
