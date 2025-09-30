@@ -675,14 +675,14 @@ class StockWarehouseOrderpoint(models.Model):
         return dict(self.mapped(lambda x: (x.id, 0.0)))
 
     @api.model
-    def _run_scheduler_orderpoints(self, from_cron=False):
+    def _run_scheduler_orderpoints(self):
         """ Computes the quantity to order, calculates the deadline date,
             and creates procurements as needed.
         """
-        from_cron = self.env.context.get('cron_id')
         domain = [('trigger', '=', 'auto'), ('product_id.active', '=', True)]
         all_orderpoints = self.search(domain)
 
+        from_cron = self.env.context.get('cron_id')
         if from_cron:
             self.env['ir.cron']._commit_progress(remaining=len(all_orderpoints))
         for orderpoints in split_every(1000, all_orderpoints.ids, self.browse):
