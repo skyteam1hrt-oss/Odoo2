@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <t t-name="hr.EmployeeHelper">
+        <t t-if="showRegularHelper">
+            <HrEmployeeRegularHelper showSearchNoResults="props.helperState.showSearchNoResults"/>
+        </t>
+        <t t-elif="showOnboardingHelper">
+            <t t-if="showOnboardingLoadSample">
+                <HrEmployeePrivateOnboardingHelper showLoadSample="props.helperState.showOnboardingLoadSample"/>
+            </t>
+            <t t-else="">
+                <HrEmployeeOnboardingHelper showOnboardingMessage="props.helperState.showOnboardingMessage"/>
+            </t>
+        </t>
+    </t>
+</odoo>

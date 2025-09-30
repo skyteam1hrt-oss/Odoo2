@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <t t-name="hr.EmployeeRegularHelper">
+        <div class="o_view_nocontent">
+            <div class="o_nocontent_help">
+                <t t-if="props.showSearchNoResults">
+                    <p class="o_view_nocontent_neutral_face">
+                        No results found
+                    </p>
+                </t>
+                <t t-else="">
+                    <p class="o_view_nocontent_neutral_face">
+                        The selected companies do not have any employees
+                    </p>
+                </t>
+            </div>
+        </div>
+    </t>
+</odoo>
