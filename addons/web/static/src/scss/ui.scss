@@ -27,7 +27,12 @@
 .dropdown-menu {
     max-height: $o-dropdown-max-height;
     overflow: auto;
+    scrollbar-width: thin;
     background-clip: border-box;
+
+    &::-webkit-scrollbar {
+        scrollbar-width: thin;
+    }
 }
 .dropdown-toggle {
     white-space: nowrap;
