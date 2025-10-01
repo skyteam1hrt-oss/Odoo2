@@ -38,6 +38,146 @@ class AccountEdiXmlUbl_Nl(models.AbstractModel):
 
     def _add_invoice_header_nodes(self, document_node, vals):
         # EXTENDS account.edi.xml.ubl_bis3
+<<<<<<< 4419838af3374b484188c9e907b7b505a1494bb1
+        super()._add_invoice_header_nodes(document_node, vals)
+        document_node['cbc:CustomizationID'] = {'_text': self._get_customization_ids()['nlcius']}
+||||||| d7f066fc507a4c402cbdca55bd88121cd2bea76b
+        vals_list = super()._get_tax_category_list(customer, supplier, taxes)
+        for tax in vals_list:
+            # [BR-NL-35] The use of a tax exemption reason code (cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory
+            # /cbc:TaxExemptionReasonCode) is not recommended
+            tax.pop('tax_exemption_reason_code', None)
+        return vals_list
+=======
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals_list = super()._get_tax_category_list(customer, supplier, taxes)
+        for tax in vals_list:
+            # [BR-NL-35] The use of a tax exemption reason code (cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory
+            # /cbc:TaxExemptionReasonCode) is not recommended
+            tax.pop('tax_exemption_reason_code', None)
+        return vals_list
+>>>>>>> 763ed8d66d0a14eb652743914224eb4d5429be7c
+
+    def _add_invoice_payment_means_nodes(self, document_node, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+<<<<<<< 4419838af3374b484188c9e907b7b505a1494bb1
+        super()._add_invoice_payment_means_nodes(document_node, vals)
+        # [BR-NL-29] The use of a payment means text (cac:PaymentMeans/cbc:PaymentMeansCode/@name) is not recommended
+        payment_means_node = document_node['cac:PaymentMeans']
+        if 'name' in payment_means_node['cbc:PaymentMeansCode']:
+            payment_means_node['cbc:PaymentMeansCode']['name'] = None
+        if 'listID' in payment_means_node['cbc:PaymentMeansCode']:
+            payment_means_node['cbc:PaymentMeansCode']['listID'] = None
+
+    def _get_address_node(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        address_node = super()._get_address_node(vals)
+||||||| d7f066fc507a4c402cbdca55bd88121cd2bea76b
+        vals = super()._get_partner_address_vals(partner)
+=======
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals = super()._get_partner_address_vals(partner)
+>>>>>>> 763ed8d66d0a14eb652743914224eb4d5429be7c
+        # [BR-NL-28] The use of a country subdivision (cac:AccountingCustomerParty/cac:Party/cac:PostalAddress
+        # /cbc:CountrySubentity) is not recommended
+        address_node['cbc:CountrySubentity'] = None
+        return address_node
+
+    def _get_line_discount_allowance_charge_node(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+<<<<<<< 4419838af3374b484188c9e907b7b505a1494bb1
+        node = super()._get_line_discount_allowance_charge_node(vals)
+        if node:
+            # [BR-NL-32] Use of Discount reason code ( AllowanceChargeReasonCode ) is not recommended.
+            # [BR-EN-34] Use of Charge reason code ( AllowanceChargeReasonCode ) is not recommended.
+            # Careful! [BR-42]-Each Invoice line allowance (BG-27) shall have an Invoice line allowance reason (BT-139)
+            # or an Invoice line allowance reason code (BT-140).
+            node['cbc:AllowanceChargeReason'] = {'_text': 'Discount'}
+            node['cbc:AllowanceChargeReasonCode'] = None
+        return node
+||||||| d7f066fc507a4c402cbdca55bd88121cd2bea76b
+        vals_list = super()._get_invoice_line_allowance_vals_list(line, tax_values_list=tax_values_list)
+        # [BR-NL-32] Use of Discount reason code ( AllowanceChargeReasonCode ) is not recommended.
+        # [BR-EN-34] Use of Charge reason code ( AllowanceChargeReasonCode ) is not recommended.
+        # Careful! [BR-42]-Each Invoice line allowance (BG-27) shall have an Invoice line allowance reason (BT-139)
+        # or an Invoice line allowance reason code (BT-140).
+        for vals in vals_list:
+            if vals['allowance_charge_reason_code'] == 95:
+                vals['allowance_charge_reason'] = 'Discount'
+            if vals.get('allowance_charge_reason'):
+                vals.pop('allowance_charge_reason_code')
+        return vals_list
+=======
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals_list = super()._get_invoice_line_allowance_vals_list(line, tax_values_list=tax_values_list)
+        # [BR-NL-32] Use of Discount reason code ( AllowanceChargeReasonCode ) is not recommended.
+        # [BR-EN-34] Use of Charge reason code ( AllowanceChargeReasonCode ) is not recommended.
+        # Careful! [BR-42]-Each Invoice line allowance (BG-27) shall have an Invoice line allowance reason (BT-139)
+        # or an Invoice line allowance reason code (BT-140).
+        for vals in vals_list:
+            if vals['allowance_charge_reason_code'] == 95:
+                vals['allowance_charge_reason'] = 'Discount'
+            if vals.get('allowance_charge_reason'):
+                vals.pop('allowance_charge_reason_code')
+        return vals_list
+>>>>>>> 763ed8d66d0a14eb652743914224eb4d5429be7c
+
+    def _get_tax_category_node(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+<<<<<<< 4419838af3374b484188c9e907b7b505a1494bb1
+        node = super()._get_tax_category_node(vals)
+        # [BR-NL-35] The use of a tax exemption reason code (cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory
+        # /cbc:TaxExemptionReasonCode) is not recommended
+        node['cbc:TaxExemptionReasonCode'] = None
+        return node
+||||||| d7f066fc507a4c402cbdca55bd88121cd2bea76b
+        vals_list = super()._get_invoice_payment_means_vals_list(invoice)
+        # [BR-NL-29] The use of a payment means text (cac:PaymentMeans/cbc:PaymentMeansCode/@name) is not recommended
+        for vals in vals_list:
+            vals.pop('payment_means_code_attrs', None)
+        return vals_list
+
+    def _export_invoice_vals(self, invoice):
+        # EXTENDS account.edi.xml.ubl_bis3
+        vals = super()._export_invoice_vals(invoice)
+
+        vals['vals']['customization_id'] = self._get_customization_ids()['nlcius']
+
+        # [BR-NL-24] Use of previous invoice date ( IssueDate ) is not recommended.
+        # vals['vals'].pop('issue_date')  # careful, this causes other errors from the validator...
+
+        return vals
+=======
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals_list = super()._get_invoice_payment_means_vals_list(invoice)
+        # [BR-NL-29] The use of a payment means text (cac:PaymentMeans/cbc:PaymentMeansCode/@name) is not recommended
+        for vals in vals_list:
+            vals.pop('payment_means_code_attrs', None)
+        return vals_list
+
+    def _export_invoice_vals(self, invoice):
+        # EXTENDS account.edi.xml.ubl_bis3
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals = super()._export_invoice_vals(invoice)
+
+        vals['vals']['customization_id'] = self._get_customization_ids()['nlcius']
+
+        # [BR-NL-24] Use of previous invoice date ( IssueDate ) is not recommended.
+        # vals['vals'].pop('issue_date')  # careful, this causes other errors from the validator...
+
+        return vals
+
+    # -------------------------------------------------------------------------
+    # EXPORT: New (dict_to_xml) helpers
+    # -------------------------------------------------------------------------
+
+    def _add_invoice_header_nodes(self, document_node, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
         super()._add_invoice_header_nodes(document_node, vals)
         document_node['cbc:CustomizationID'] = {'_text': self._get_customization_ids()['nlcius']}
 
@@ -78,3 +218,4 @@ class AccountEdiXmlUbl_Nl(models.AbstractModel):
         # /cbc:TaxExemptionReasonCode) is not recommended
         node['cbc:TaxExemptionReasonCode'] = None
         return node
+>>>>>>> 763ed8d66d0a14eb652743914224eb4d5429be7c

@@ -143,6 +143,7 @@ class TestUBLRO(TestUBLCommon):
     @TestUBLCommon.setup_country('ro')
     def setUpClass(cls):
         super().setUpClass()
+        cls.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'False')
         cls.company_data['company'].write({
             'country_id': cls.env.ref('base.ro').id,  # needed to compute peppol_endpoint based on VAT
             'state_id': cls.env.ref('base.RO_B').id,
@@ -233,15 +234,103 @@ class TestUBLRO(TestUBLCommon):
         attachment = self.get_attachment(invoice)
         self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_invoice.xml')
 
+    def test_export_invoice_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_invoice()
+
     def test_export_credit_note(self):
         refund = self.create_move("out_refund", currency_id=self.company.currency_id.id)
         attachment = self.get_attachment(refund)
         self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_refund.xml')
 
+<<<<<<< 4419838af3374b484188c9e907b7b505a1494bb1
+||||||| d7f066fc507a4c402cbdca55bd88121cd2bea76b
+    def test_export_credit_note_with_negative_quantity(self):
+        refund = self._generate_move(
+            self.env.company.partner_id,
+            self.partner_a,
+            send=True,
+            move_type="out_refund",
+            currency_id=self.company.currency_id.id,
+            invoice_line_ids=[
+                {
+                    'name': 'Test Product A',
+                    'product_id': self.product_a.id,
+                    'quantity': -1.0,
+                    'price_unit': 500.0,
+                    'tax_ids': [Command.set(self.tax_19.ids)],
+                },
+                {
+                    'name': 'Test Product B',
+                    'product_id': self.product_b.id,
+                    'quantity': -1.0,
+                    'price_unit': 0.0,
+                    'tax_ids': [Command.set(self.tax_19.ids)],
+                },
+                {
+                    'name': 'Test Downpayment',
+                    'product_id': False,
+                    'quantity': 1.0,
+                    'price_unit': 600.0,
+                    'tax_ids': [Command.set(self.tax_19.ids)],
+                }
+            ]
+        )
+        attachment = self.get_attachment(refund)
+        self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_refund_negative_quantity.xml')
+
+=======
+    def test_export_credit_note_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_credit_note()
+
+    def test_export_credit_note_with_negative_quantity(self):
+        refund = self._generate_move(
+            self.env.company.partner_id,
+            self.partner_a,
+            send=True,
+            move_type="out_refund",
+            currency_id=self.company.currency_id.id,
+            invoice_line_ids=[
+                {
+                    'name': 'Test Product A',
+                    'product_id': self.product_a.id,
+                    'quantity': -1.0,
+                    'price_unit': 500.0,
+                    'tax_ids': [Command.set(self.tax_19.ids)],
+                },
+                {
+                    'name': 'Test Product B',
+                    'product_id': self.product_b.id,
+                    'quantity': -1.0,
+                    'price_unit': 0.0,
+                    'tax_ids': [Command.set(self.tax_19.ids)],
+                },
+                {
+                    'name': 'Test Downpayment',
+                    'product_id': False,
+                    'quantity': 1.0,
+                    'price_unit': 600.0,
+                    'tax_ids': [Command.set(self.tax_19.ids)],
+                }
+            ]
+        )
+        attachment = self.get_attachment(refund)
+        self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_refund_negative_quantity.xml')
+
+    def test_export_credit_note_with_negative_quantity_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_credit_note_with_negative_quantity()
+
+>>>>>>> 763ed8d66d0a14eb652743914224eb4d5429be7c
     def test_export_invoice_different_currency(self):
         invoice = self.create_move("out_invoice")
         attachment = self.get_attachment(invoice)
         self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_invoice_different_currency.xml')
+
+    def test_export_invoice_different_currency_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_invoice_different_currency()
 
     def test_export_invoice_without_country_code_prefix_in_vat(self):
         self.company_data['company'].write({'vat': '1234567897'})
@@ -250,11 +339,19 @@ class TestUBLRO(TestUBLCommon):
         attachment = self.get_attachment(invoice)
         self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_invoice_no_prefix_vat.xml')
 
+    def test_export_invoice_without_country_code_prefix_in_vat_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_invoice_without_country_code_prefix_in_vat()
+
     def test_export_no_vat_but_have_company_registry(self):
         self.company_data['company'].write({'vat': False, 'company_registry': 'RO1234567897'})
         invoice = self.create_move("out_invoice", currency_id=self.company.currency_id.id)
         attachment = self.get_attachment(invoice)
         self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_invoice.xml')
+
+    def test_export_no_vat_but_have_company_registry_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_no_vat_but_have_company_registry()
 
     def test_export_no_vat_but_have_company_registry_without_prefix(self):
         self.company_data['company'].write({'vat': False, 'company_registry': '1234567897'})
@@ -263,11 +360,19 @@ class TestUBLRO(TestUBLCommon):
         attachment = self.get_attachment(invoice)
         self._assert_invoice_attachment(attachment, xpaths=None, expected_file_path='from_odoo/ciusro_out_invoice_no_prefix_company_registry.xml')
 
+    def test_export_no_vat_but_have_company_registry_without_prefix_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_no_vat_but_have_company_registry_without_prefix()
+
     def test_export_no_vat_and_no_company_registry_raises_error(self):
         self.company_data['company'].write({'vat': False, 'company_registry': False})
         invoice = self.create_move("out_invoice", send=False)
         with self.assertRaisesRegex(UserError, "doesn't have a VAT nor Company ID"):
             invoice._generate_and_send(allow_fallback_pdf=False, template_id=self.move_template.id)
+
+    def test_export_no_vat_and_no_company_registry_raises_error_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_no_vat_and_no_company_registry_raises_error()
 
     def test_export_constraints(self):
         self.company_data['company'].company_registry = False
@@ -283,6 +388,7 @@ class TestUBLRO(TestUBLCommon):
         invoice = self.create_move("out_invoice", send=False)
         with self.assertRaisesRegex(UserError, "city name must be 'SECTORX'"):
             invoice._generate_and_send(allow_fallback_pdf=False, template_id=self.move_template.id)
+<<<<<<< 4419838af3374b484188c9e907b7b505a1494bb1
 
     ####################################################
     # Testing of the bill synchronization with SPV
@@ -477,3 +583,10 @@ class TestUBLRO(TestUBLCommon):
 
         self.assertEqual(invoice.l10n_ro_edi_state, 'invoice_validated')
         self.assertEqual(len(invoice.l10n_ro_edi_document_ids), 2)
+||||||| d7f066fc507a4c402cbdca55bd88121cd2bea76b
+=======
+
+    def test_export_constraints_new(self):
+        self.env['ir.config_parameter'].set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', 'True')
+        self.test_export_constraints()
+>>>>>>> 763ed8d66d0a14eb652743914224eb4d5429be7c
