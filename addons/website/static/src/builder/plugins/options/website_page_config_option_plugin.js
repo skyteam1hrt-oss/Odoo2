@@ -50,8 +50,27 @@ class WebsitePageConfigOptionPlugin extends Plugin {
             withSequence(TOP_MENU_VISIBILITY, TopMenuVisibilityOption),
             withSequence(HIDE_FOOTER, HideFooterOption),
         ],
-        target_show: this.onTargetVisibilityToggle.bind(this, true),
-        target_hide: this.onTargetVisibilityToggle.bind(this, false),
+        invisible_items: [
+            {
+                selector: "#wrapwrap > header.o_snippet_invisible",
+                toggle: (el, show) =>
+                    show &&
+                    this.dependencies.builderActions.applyAction("setWebsiteHeaderVisibility", {
+                        editingElement: el,
+                        value: "regular",
+                        isPreviewing: false,
+                    }),
+            },
+            {
+                selector: "#wrapwrap > footer.o_snippet_invisible",
+                toggle: (el, show) =>
+                    show &&
+                    this.dependencies.builderActions.applyAction("setWebsiteFooterVisible", {
+                        editingElement: el,
+                        isPreviewing: false,
+                    }),
+            },
+        ],
         save_handlers: this.onSave.bind(this),
     };
 
@@ -118,23 +137,6 @@ class WebsitePageConfigOptionPlugin extends Plugin {
         const footerEl = this.document.querySelector("#wrapwrap > footer");
         footerEl.classList.toggle("d-none", !show);
         footerEl.classList.toggle("o_snippet_invisible", !show);
-        this.dependencies.visibility.onOptionVisibilityUpdate(footerEl, show);
-    }
-
-    onTargetVisibilityToggle(show, target) {
-        if (show && target.matches("#wrapwrap > header")) {
-            this.dependencies.builderActions.applyAction("setWebsiteHeaderVisibility", {
-                editingElement: target,
-                value: "regular",
-                isPreviewing: false,
-            });
-        }
-        if (show && target.matches("#wrapwrap > footer")) {
-            this.dependencies.builderActions.applyAction("setWebsiteFooterVisible", {
-                editingElement: target,
-                isPreviewing: false,
-            });
-        }
     }
 }
 export class BaseWebsitePageConfigAction extends BuilderAction {
@@ -172,7 +174,6 @@ export class BaseWebsitePageConfigAction extends BuilderAction {
         const headerEl = this.document.querySelector("#wrapwrap > header");
         headerEl.classList.toggle("d-none", shouldApply);
         headerEl.classList.toggle("o_snippet_invisible", shouldApply);
-        this.visibility.onOptionVisibilityUpdate(headerEl, !shouldApply);
     }
 
     resetHeaderColor() {
