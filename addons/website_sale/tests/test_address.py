@@ -161,7 +161,7 @@ class TestCheckoutAddress(WebsiteSaleCommon):
             # Change a shipping address of the order in the checkout.
             shipping_partner2 = shipping_partner.copy()
             self.WebsiteSaleController.shop_update_address(
-                partner_id=shipping_partner2.id, address_type='delivery'
+                partner_id=shipping_partner2.id, address_types=['delivery']
             )
             self.assertGreaterEqual(
                 rate_shipment_mock.call_count,
@@ -498,22 +498,22 @@ class TestCheckoutAddress(WebsiteSaleCommon):
 
             # Good addresses
             self.WebsiteSaleController.shop_update_address(
-                partner_id=colleague_shipping.id, address_type='delivery')
+                partner_id=colleague_shipping.id, address_types=['delivery'])
             self.assertEqual(so.partner_shipping_id, colleague_shipping)
             self.WebsiteSaleController.shop_update_address(
-                partner_id=shipping.id, address_type='delivery',
+                partner_id=shipping.id, address_types=['delivery'],
             )
             self.assertEqual(so.partner_shipping_id, shipping)
 
             self.WebsiteSaleController.shop_update_address(
-                partner_id=invoicing.id, address_type='billing',
+                partner_id=invoicing.id, address_types=['billing'],
             )
             self.assertEqual(so.partner_shipping_id, shipping)
             self.assertEqual(so.partner_invoice_id, invoicing)
 
             # Using invalid addresses --> change and the customer is forced to update the address
             self.WebsiteSaleController.shop_update_address(
-                partner_id=bad_invoicing.id, address_type='billing')
+                partner_id=bad_invoicing.id, address_types=['billing'])
             self.assertEqual(so.partner_invoice_id, bad_invoicing)
             redirection = self.WebsiteSaleController._check_addresses(so)
             self.assertTrue(redirection is not None)
@@ -521,11 +521,11 @@ class TestCheckoutAddress(WebsiteSaleCommon):
 
             # reset to valid one
             self.WebsiteSaleController.shop_update_address(
-                partner_id=invoicing.id, address_type='billing',
+                partner_id=invoicing.id, address_types=['billing'],
             )
 
             self.WebsiteSaleController.shop_update_address(
-                partner_id=bad_shipping.id, address_type='delivery')
+                partner_id=bad_shipping.id, address_types=['delivery'])
             self.assertEqual(so.partner_shipping_id, bad_shipping)
             redirection = self.WebsiteSaleController._check_addresses(so)
             self.assertTrue(redirection is not None)
@@ -533,16 +533,16 @@ class TestCheckoutAddress(WebsiteSaleCommon):
 
             # reset to valid one
             self.WebsiteSaleController.shop_update_address(
-                partner_id=shipping.id, address_type='delivery',
+                partner_id=shipping.id, address_types=['delivery'],
             )
 
             # Using commercial partner address
             self.WebsiteSaleController.shop_update_address(
-                partner_id=partner_company.id, address_type='billing',
+                partner_id=partner_company.id, address_types=['billing'],
             )
             self.assertEqual(so.partner_invoice_id, partner_company)
             self.WebsiteSaleController.shop_update_address(
-                partner_id=partner_company.id, address_type='delivery',
+                partner_id=partner_company.id, address_types=['delivery'],
             )
             self.assertEqual(so.partner_shipping_id, partner_company)
 
@@ -659,6 +659,38 @@ class TestCheckoutAddress(WebsiteSaleCommon):
             cart.order_line.tax_ids, tax_15_incl,
             "Tax should no longer change after order confirmation",
         )
+
+    def test_shop_update_address_with_use_delivery_as_billing(self):
+        user = self.user_portal
+        user_partner = user.partner_id
+
+        so = self._create_so(partner_id=user_partner.id)
+
+        user_address = self.env['res.partner'].create([
+            {
+                'name': 'Test Address',
+                'street': '215 Vine St',
+                'city': 'Scranton',
+                'zip': '18503',
+                'country_id': self.country_us.id,
+                'state_id': self.country_us_state_id,
+                'phone': '+1 555-555-5555',
+                'email': 'admin@yourcompany.example.com',
+                'parent_id': user_partner.id,
+                'type': 'other',
+            }
+        ])
+
+        self.assertNotEqual(so.partner_shipping_id, user_address)
+        self.assertNotEqual(so.partner_invoice_id, user_address)
+
+        website = self.website.with_user(user)
+        with MockRequest(website.env, website=website, sale_order_id=so.id):
+            self.WebsiteSaleController.shop_update_address(
+                partner_id=user_address.id, address_types=['billing', 'delivery'],
+            )
+            self.assertEqual(so.partner_shipping_id, user_address)
+            self.assertEqual(so.partner_invoice_id, user_address)
 
     def test_imported_user_with_trailing_name_can_checkout(self):
         """Ensure that an imported user with trailing spaces in their name can complete checkout without error."""
