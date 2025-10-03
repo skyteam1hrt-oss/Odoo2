@@ -18,27 +18,18 @@ class CustomerPortal(sale_portal.CustomerPortal):
             'product_id': line.product_id.id,
             'combination': combination.ids,
             'no_variant_attribute_value_ids': line.product_no_variant_attribute_value_ids.ids,
-            'product_custom_attribute_values': [
-                {
-                    'custom_product_template_attribute_value_id': pcav.custom_product_template_attribute_value_id.id,
-                    'custom_value': pcav.custom_value,
-                }
-                for pcav in line.product_custom_attribute_value_ids
-            ],
-            'quantity': 0,
-            'ordered_qty': line.product_uom_qty,
+            'product_custom_attribute_values': [{
+                'custom_product_template_attribute_value_id': pcav.custom_product_template_attribute_value_id.id,
+                'custom_value': pcav.custom_value,
+            } for pcav in line.product_custom_attribute_value_ids],
             'combinationInfo': line.product_id.product_tmpl_id.with_context(
-                **self._sale_reorder_get_line_context()
+                website_sale_stock_get_quantity=True
             )._get_combination_info(combination, line.product_id.id, line.product_uom_qty),
         }
 
-
     @route(
         '/return/order/content',
-        type='jsonrpc',
-        auth='user',
-        website=True,
-        readonly=True,
+        type='jsonrpc', auth='user', website=True, readonly=True
     )
     def return_order_content(self, order_id, access_token):
         try:
@@ -56,7 +47,7 @@ class CustomerPortal(sale_portal.CustomerPortal):
             } for reason in request.env['return.reason'].search([])],
         }
         for line in sale_order.order_line:
-            if not line._show_in_cart():
+            if not line._show_in_cart() or not line.move_ids:
                 continue
 
             selected_combo_items = []
@@ -68,7 +59,7 @@ class CustomerPortal(sale_portal.CustomerPortal):
                         'parent_product_template_id': line.product_id.product_tmpl_id.id,
                     })
 
-            res = {
+            line_vals = {
                 **self._get_return_order_line_data(line),
                 'type': line.product_id.type,
                 'name': line.name_short,
@@ -77,5 +68,19 @@ class CustomerPortal(sale_portal.CustomerPortal):
                 'selected_combo_items': selected_combo_items,
             }
 
-            result['products'].append(res)
+            for move in line.move_ids:
+                picking = move.picking_id
+                if (
+                    picking.picking_type_id.code == 'outgoing'
+                    and picking.state == 'done'
+                    and not picking.return_id
+                ):
+                    line_vals = {
+                        **line_vals,
+                        'delivery_name': picking.name,
+                        'delivered_qty': move.quantity,
+                        'lot_name': ', '.join(move.lot_ids.mapped('name')) if move.lot_ids else False,
+                    }
+                    result['products'].append(line_vals)
+
         return result

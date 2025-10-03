@@ -18,11 +18,19 @@
                     <t t-foreach="this.state.products" t-as="product" t-key="product_index">
                         <tr class="js_product">
                             <td t-if="product.has_image" class="td-img">
-                                <img class="product_detail_img" t-att-alt="product.name" t-attf-src="/web/image/product.product/{{product.product_id}}/image_128"/>
+                                <img
+                                    class="product_detail_img"
+                                    t-att-alt="product.name"
+                                    t-attf-src="/web/image/product.product/{{product.product_id}}/image_128"
+                                />
                             </td>
                             <td t-att-colspan="product.has_image ? '1' : '2'">
-                                <h5><t t-esc="product.name"/></h5>
-                                <span class="text-muted d-none d-md-inline-block" t-if="product.description_sale" t-out="product.description_sale"/>
+                                <h5><t t-out="product.name"/></h5>
+                                <span
+                                    class="text-muted d-none d-md-inline-block"
+                                    t-if="product.description_sale"
+                                    t-out="product.description_sale"
+                                />
                                 <ul
                                     t-if="product.selected_combo_items.length"
                                     class="list-unstyled mb-0 small text-muted mt-1"
@@ -33,22 +41,29 @@
                                         t-key="comboItem.combo_item_id"
                                     >
                                         <li>
-                                            <t t-esc="product.quantity"/> x <t t-esc="comboItem.combinationInfo.display_name"/>
+                                            <t t-out="product.quantity"/> x <t t-out="comboItem.combinationInfo.display_name"/>
                                         </li>
                                     </t>
                                 </ul>
+                                <div t-if="product.lot_name">
+                                    Lot/Serial Number: <t t-out="product.lot_name"/>
+                                </div>
+                                <div t-if="product.delivery_name">
+                                    Delivery: <t t-out="product.delivery_name"/>
+                                </div>
                             </td>
                             <td class="text-center td-qty">
                                 <QuantityButtons
-                                    quantity="product.quantity"
+                                    quantity="product.quantity or 0"
                                     setQuantity="quantity => this.setQuantity(product, quantity)"
                                     isMinusButtonDisabled="product.quantity === 0"
-                                    isPlusButtonDisabled="product.quantity == product.ordered_qty"
-
+                                    isPlusButtonDisabled="product.quantity == product.delivered_qty"
                                 />
                             </td>
                             <td class="text-end td-price">
-                                <span t-esc="formatCurrency(product.combinationInfo.price, content.currency)"/>
+                                <span t-out="formatCurrency(
+                                    product.combinationInfo.price, content.currency
+                                )"/>
                             </td>
                         </tr>
                     </t>
@@ -57,7 +72,9 @@
             <t t-set-slot="footer">
                 <div class="w-100 d-flex gap-2">
                     <select name="return_reason" class="form-select" required="required">
-                        <option value="" disabled="disabled" selected="selected">Select a return reason...</option>
+                        <option value="" disabled="disabled" selected="selected">
+                            Select a return reason...
+                        </option>
                         <t t-foreach="content.reasons" t-as="reason" t-key="reason.id">
                             <option t-att-value="reason.id" t-out="reason.name"/>
                         </t>

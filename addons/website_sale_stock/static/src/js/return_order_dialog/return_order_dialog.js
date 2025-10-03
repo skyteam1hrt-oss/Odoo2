@@ -1,10 +1,11 @@
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, useState } from '@odoo/owl';
 import { Dialog } from '@web/core/dialog/dialog';
-import { useService } from "@web/core/utils/hooks";
-import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
-import { formatCurrency } from "@web/core/currency";
-import { _t } from "@web/core/l10n/translation";
-import { rpc } from "@web/core/network/rpc";
+import { useService } from '@web/core/utils/hooks';
+import { ConfirmationDialog } from '@web/core/confirmation_dialog/confirmation_dialog';
+import { formatCurrency } from '@web/core/currency';
+import { _t } from '@web/core/l10n/translation';
+import { rpc } from '@web/core/network/rpc';
+import { session } from '@web/session';
 import { QuantityButtons } from '@sale/js/quantity_buttons/quantity_buttons';
 
 export class ReturnOrderDialog extends Component {
@@ -19,7 +20,8 @@ export class ReturnOrderDialog extends Component {
     };
 
     setup() {
-        this.dialog = useService("dialog");
+        this.dialog = useService('dialog');
+        this.orm = useService('orm');
         this.state =  useState({ products: [] });
         this.title = _t("Request a return");
 
@@ -58,7 +60,7 @@ export class ReturnOrderDialog extends Component {
         return true;
     }
 
-    onContinue() {
+    async onContinue() {
         const errorMessage = this._getErrorMessage();
         if (errorMessage) {
             this.dialog.add(ConfirmationDialog, {
@@ -67,16 +69,20 @@ export class ReturnOrderDialog extends Component {
             });
             return;
         }
+        console.log(session)
+        const companyDetails = await this.orm.call(
+            'res.company', 'get_detailed_address', [session.website_company_id]
+        );
         this.dialog.add(ConfirmationDialog, {
             title: _t("Instuctions"),
-            body: _t("Print the return request label.\nAdd this label in your package and sent it to this address:"),
+            body: _t(`Print the return request label.
+Add this label in your package and sent it to this address:
+
+${companyDetails}`),
             confirmLabel: _t("Download Label"),
             cancelLabel: _t("Close"),
             confirm: async () => {
-                const dayName = record.start.setLocale("en").weekdayLong.toLowerCase();
-                const locationField = `${dayName}_location_id`;
-                await this.orm.write('res.users', [record.rawRecord.user_id], {[locationField]: false})
-                this.model.load();
+                // debugger
             },
             cancel: () => {
             },
