@@ -68,6 +68,13 @@ class Delivery(WebsiteSale):
         """
         Monetary = request.env['ir.qweb.field.monetary']
         currency = order.currency_id
+        tax_lines = []
+        for subtotals in order.tax_totals['subtotals']:
+            for group in subtotals['tax_groups']:
+                tax_lines.append({
+                    'group_name': group['group_name'],
+                    'tax_amount': Monetary.value_to_html(group['tax_amount'], {'display_currency': currency}),
+                })
         return {
             'success': True,
             'is_free_delivery': not bool(order.amount_delivery),
@@ -78,9 +85,7 @@ class Delivery(WebsiteSale):
             'amount_untaxed': Monetary.value_to_html(
                 order.amount_untaxed, {'display_currency': currency}
             ),
-            'amount_tax': Monetary.value_to_html(
-                order.amount_tax, {'display_currency': currency}
-            ),
+            'amount_tax_lines': tax_lines,
             'amount_total': Monetary.value_to_html(
                 order.amount_total, {'display_currency': currency}
             ),

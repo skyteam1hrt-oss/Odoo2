@@ -264,8 +264,17 @@
         <table width="100%" style="color: #454748; font-size: 12px; border-spacing: 0px 4px; white-space: nowrap;" align="right">
             <tr>
                 <td style="width: 60%"/>
-                <td style="width: 30%;" align="right"><span style="font-weight:bold;">Taxes:</span></td>
-                <td style="width: 10%;" align="right" t-out="format_amount(object.amount_tax, object.currency_id) or ''">$ 0.00</td>
+                <t t-if="object.tax_totals and object.tax_totals['subtotals']">
+                    <t t-foreach="object.tax_totals['subtotals']" t-as="line">
+                        <t t-foreach="line['tax_groups']" t-as="tax_line">
+                            <tr>
+                                <td style="width: 60%;"></td>
+                                <td style="width: 30%;" align="right"><span style="font-weight:bold;" t-out="tax_line['group_name']"/></td>
+                                <td style="width: 10%;" align="right" t-out="format_amount(tax_line['tax_amount_currency'], object.currency_id) or ''">$ 0.00</td>
+                            </tr>
+                        </t>
+                    </t>
+                </t>
             </tr>
             <tr>
                 <td style="width: 60%"/>
