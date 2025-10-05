@@ -8,6 +8,7 @@ patch(Thread.prototype, {
     setup() {
         super.setup(...arguments);
         this.country_id = fields.One("res.country");
+        this.livechat_ended_is_invited = fields.Attr(false);
     },
     _computeDiscussAppCategory() {
         if (this.channel?.channel_type !== "livechat") {

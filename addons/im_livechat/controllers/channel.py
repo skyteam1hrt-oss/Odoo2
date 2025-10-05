@@ -7,6 +7,7 @@ from odoo.fields import Command
 from odoo.http import request, route
 
 from odoo.addons.mail.controllers.discuss.channel import ChannelController
+from odoo.addons.mail.tools.discuss import Store
 
 
 class LivechatChannelController(ChannelController):
@@ -66,3 +67,14 @@ class LivechatChannelController(ChannelController):
         if not expertise:
             expertise = request.env["im_livechat.expertise"].create({"name": stripped_name})
         channel.livechat_expertise_ids = [Command.link(expertise.id)]
+
+    @classmethod
+    def _process_request_for_all(self, store: Store, name, params):
+        super()._process_request_for_all(store, name, params)
+        if name == "channels_as_member":
+            channels = request.env["discuss.channel"].search([
+                ("livechat_ended_is_invited", "=", True)
+            ])
+            request.update_context(
+                channels=request.env.context["channels"] | channels
+            )
