@@ -54,7 +54,7 @@ patch(OrderPaymentValidation.prototype, {
             return true;
         }
 
-        if (this.order.finalized) {
+        if (this.order.state === "done") {
             this.afterOrderValidation(false);
             return false;
         }
@@ -167,10 +167,6 @@ patch(OrderPaymentValidation.prototype, {
                     confirmLabel: _t("Yes"),
                 });
             }
-            if (orderServerOPData.isPaid) {
-                await this.afterPaidOrderSavedOnServer(orderServerOPData.paid_order);
-                return false; // Cancel normal flow because the current order is already saved on the server.
-            }
             if (orderServerOPData.modified_payment_lines) {
                 this.pos.dialog.add(AlertDialog, {
                     title: _t("Updated online payments"),
@@ -228,7 +224,7 @@ patch(OrderPaymentValidation.prototype, {
                     body: _t("The invoice could not be generated."),
                 });
             } else {
-                await this.invoiceService.downloadPdf(orderJSON[0].account_move);
+                await this.pos.env.services.account_move.downloadPdf(orderJSON[0].account_move);
             }
         }
 
