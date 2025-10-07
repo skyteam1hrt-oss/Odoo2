@@ -2,6 +2,7 @@ import { BuilderAction } from "@html_builder/core/builder_action";
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import {
+    TranslateDocumentOption,
     TranslateImageOption,
     TranslateVideoOption,
 } from "@website/builder/plugins/translation/options/media_translation_option";
@@ -11,7 +12,7 @@ export class MediaTranslationPlugin extends Plugin {
     static dependencies = ["translation"];
     /** @type {import("plugins").WebsiteResources} */
     resources = {
-        builder_options: [TranslateImageOption, TranslateVideoOption],
+        builder_options: [TranslateImageOption, TranslateVideoOption, TranslateDocumentOption],
         builder_actions: {
             TranslateMediaSrcAction,
         },
@@ -38,6 +39,7 @@ export class TranslateMediaSrcAction extends BuilderAction {
         this.savingMap = {
             images: this.saveImage.bind(this),
             videos: this.saveVideo.bind(this),
+            documents: this.saveDocument.bind(this),
         };
     }
 
@@ -99,6 +101,35 @@ export class TranslateMediaSrcAction extends BuilderAction {
             },
             revert: () => {
                 updateTranslationMap(editingElement, originalLink, "data-oe-expression");
+            },
+        });
+    }
+
+    saveDocument(editingElement, newFileEl) {
+        const fileLinkEl = editingElement.querySelector("a.o_editable_attribute");
+        const newFileLinkEl = newFileEl.querySelector("a");
+        const originalLink = fileLinkEl.getAttribute("href");
+        const newLink = newFileLinkEl.getAttribute("href");
+        fileLinkEl.href = newLink;
+
+        const fileStringEl = fileLinkEl.querySelector("span[data-oe-translation-state]");
+        const newTitle = newFileEl.querySelector(".o_file_image").title;
+        const oldTitle = editingElement.querySelector(".o_file_image").title;
+        editingElement.querySelector(".o_file_image").title = newTitle;
+        // Only override the text if it defaults to the file name. Otherwise,
+        // keep the description given by the user.
+        if (fileStringEl.textContent.trim() === oldTitle) {
+            fileStringEl.textContent = newTitle;
+        }
+        fileLinkEl.classList.add("oe_translated");
+
+        const updateTranslationMap = this.dependencies.translation.updateTranslationMap;
+        this.dependencies.history.applyCustomMutation({
+            apply: () => {
+                updateTranslationMap(fileLinkEl, newLink, "data-oe-translatable-link");
+            },
+            revert: () => {
+                updateTranslationMap(fileLinkEl, originalLink, "data-oe-translatable-link");
             },
         });
     }

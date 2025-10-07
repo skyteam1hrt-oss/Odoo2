@@ -133,7 +133,7 @@ class IrQweb(models.AbstractModel):
         if website and tagName == 'img' and 'loading' not in atts:
             atts['loading'] = 'lazy'  # default is auto
 
-        # `src` attributes are translatable, but translatable strings
+        # `src` and `href` attributes are translatable, but translatable strings
         # are marked by wrapping them in a span. This can't work for links that
         # are called once the DOM is loaded, as they will create wrong requests
         # that will stall the server. In that case, we make a temporary
@@ -141,6 +141,8 @@ class IrQweb(models.AbstractModel):
         if website and self.env.context.get('edit_translations'):
             links = {
                 'img': 'src',
+                'link': 'href',
+                'a': 'href',
                 'iframe': 'src',
                 'script': 'src',
             }
@@ -148,10 +150,11 @@ class IrQweb(models.AbstractModel):
             for tag, att in links.items():
                 if tagName == tag and att in atts:
                     match = re.search(re_translate_span, atts[att])
+                    isTranslatableAHref = tagName == 'a' and re.search(r'\bo_link_readonly\b', atts.get('class', ''))
                     if match:
-                        # Filter out <script> as their `src`
+                        # Filter out <link> and <script> as their `href` / `src`
                         # should not be translated.
-                        if tagName != 'script':
+                        if tagName not in ('link', 'script', 'a') or isTranslatableAHref:
                             atts['data-oe-translatable-link'] = atts[att]
                         atts[att] = match.group(1)
 

@@ -324,6 +324,16 @@ class TestUiTranslate(odoo.tests.HttpCase):
                      'AElFTkSuQmCC',
             'public': True,
         })
+        self.env['ir.attachment'].create({
+            'name': 'file.txt',
+            'datas': base64.b64encode(b'My attachment'),
+            'public': True,
+        })
+        self.env['ir.attachment'].create({
+            'name': 'file_translated.txt',
+            'datas': base64.b64encode(b'tnemh cat taym'),
+            'public': True,
+        })
         self.start_tour(self.env['website'].get_client_action_url('/'), 'translate_website_media', login='admin')
 
 
