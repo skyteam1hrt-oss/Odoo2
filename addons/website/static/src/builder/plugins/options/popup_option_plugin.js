@@ -4,20 +4,28 @@ import { registry } from "@web/core/registry";
 import { withSequence } from "@html_editor/utils/resource";
 import { BuilderAction } from "@html_builder/core/builder_action";
 import { BaseOptionComponent } from "@html_builder/core/utils";
+import { renderToElement } from "@web/core/utils/render";
 
 export const POPUP = SNIPPET_SPECIFIC;
 export const COOKIES_BAR = SNIPPET_SPECIFIC_END;
+export const AGE_VERIFICATION = SNIPPET_SPECIFIC_END;
 
 export class PopupOption extends BaseOptionComponent {
     static template = "website.PopupOption";
     static selector = ".s_popup";
-    static exclude = "#website_cookies_bar";
+    static exclude = "#website_cookies_bar, .s_age_verification_popup";
     static applyTo = ".modal";
 }
 
 export class PopupCookiesOption extends BaseOptionComponent {
     static template = "website.PopupCookiesOption";
     static selector = ".s_popup#website_cookies_bar";
+    static applyTo = ".modal";
+}
+
+export class PopupAgeVerificationOption extends BaseOptionComponent {
+    static template = "website.AgeVerificationOption";
+    static selector = ".s_popup.s_age_verification_popup";
     static applyTo = ".modal";
 }
 
@@ -30,6 +38,7 @@ class PopupOptionPlugin extends Plugin {
         builder_options: [
             withSequence(POPUP, PopupOption),
             withSequence(COOKIES_BAR, PopupCookiesOption),
+            withSequence(AGE_VERIFICATION, PopupAgeVerificationOption),
         ],
         dropzone_selector: {
             selector: ".s_popup",
@@ -44,6 +53,7 @@ class PopupOptionPlugin extends Plugin {
             SetBackdropAction,
             CopyAnchorAction,
             SetPopupDelayAction,
+            SetAgeConfirmationTemplateAction,
         },
         on_cloned_handlers: this.onCloned.bind(this),
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
@@ -136,6 +146,26 @@ export class SetPopupDelayAction extends BuilderAction {
     }
     getValue({ editingElement }) {
         return editingElement.dataset.showAfter / 1000;
+    }
+}
+export class SetAgeConfirmationTemplateAction extends BuilderAction {
+    static id = "setAgeConfirmationTemplate";
+    apply({ editingElement, value }) {
+        const confirmationBlockEl = editingElement.querySelector("#age_confirmation_block");
+        const renderedTemplate = renderToElement(`website.age_confirmation.${value}`);
+        confirmationBlockEl.replaceChildren(renderedTemplate);
+    }
+    isApplied({ editingElement, value }) {
+        const confirmationTypeSelectors = {
+            yes_or_no: ".o_age_verification_yes_btn + .o_age_verification_no_btn",
+            birth_year: ".o_age_verification_birth_year + .o_age_verify_btn",
+            birth_date: ".o_age_verification_birth_date",
+        };
+        for (const type in confirmationTypeSelectors) {
+            if (editingElement.querySelector(confirmationTypeSelectors[type])) {
+                return type === value;
+            }
+        }
     }
 }
 

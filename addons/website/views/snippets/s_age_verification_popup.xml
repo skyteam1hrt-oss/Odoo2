@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_age_verification_popup" name="Age Verification Popup">
+    <div class="s_popup s_age_verification_popup o_snippet_invisible" data-vcss="001" data-name="Age Verification Popup">
+        <div class="modal fade s_popup_middle s_popup_restrict_close" style="background-color: var(--black-50) !important; backdrop-filter: blur(10px); z-index: 9999 !important;" data-min-age="18" data-error-message="You are not old enough to access this page !" data-show-after="0" data-display="afterDelay" data-consents-duration="30" data-bs-focus="false" data-bs-backdrop="false" data-bs-keyboard="false" tabindex="-1" role="dialog">
+            <div class="modal-dialog d-flex">
+                <div class="modal-content oe_structure px-1 px-sm-4 py-5">
+                    <section class="s_text_block oe_unremovable" data-snippet="s_text_block" data-name="Text">
+                        <div id="verification_error" class="alert alert-danger p-2 align-items-center fade d-none" role="alert">
+                            <i class="fa fa-lg fa-info-circle me-2"></i>
+                            <span class="me-auto"/>
+                        </div>
+                        <div class="container text-center">
+                            <span class="fa fa-check-circle-o fa-5x mb-2 rounded-circle" style="color:rgb(113, 75, 103);"></span>
+                            <h2>Are you 18 years or older?</h2>
+                            <p>Our services are available only to adults of legal age.</p>
+                            <div id="age_confirmation_block">
+                                <div class="d-flex justify-content-center gap-2">
+                                    <a class="o_age_verification_yes_btn btn btn-primary flex-fill oe_unremovable">Yes</a>
+                                    <a class="o_age_verification_no_btn btn btn-secondary flex-fill oe_unremovable">No</a>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+</odoo>
