@@ -295,6 +295,294 @@ export class PaymentScreen extends Component {
         this.numberBuffer.reset();
     }
 
+<<<<<<< 6bfd3dc40d0eada12cd91600295d9491b40062c3
+||||||| 99bd394c1e38f9df3113c96f637e4b1809b5d462
+            for (const line of toRemove) {
+                this.currentOrder.removePaymentline(line);
+            }
+
+            await this._finalizeValidation();
+        }
+    }
+    async _finalizeValidation() {
+        if (this.currentOrder.isPaidWithCash() || this.currentOrder.getChange()) {
+            this.hardwareProxy.openCashbox();
+        }
+
+        this.currentOrder.date_order = serializeDateTime(luxon.DateTime.now());
+        for (const line of this.paymentLines) {
+            if (!line.amount === 0) {
+                this.currentOrder.removePaymentline(line);
+            }
+        }
+
+        this.pos.addPendingOrder([this.currentOrder.id]);
+        this.currentOrder.state = "paid";
+
+        this.env.services.ui.block();
+        let syncOrderResult;
+        try {
+            // 1. Save order to server.
+            syncOrderResult = await this.pos.syncAllOrders({ throw: true });
+            if (!syncOrderResult) {
+                return;
+            }
+
+            // 2. Invoice.
+            if (this.shouldDownloadInvoice() && this.currentOrder.isToInvoice()) {
+                if (this.currentOrder.raw.account_move) {
+                    await this.invoiceService.downloadPdf(this.currentOrder.raw.account_move);
+                } else {
+                    throw {
+                        code: 401,
+                        message: "Backend Invoice",
+                        data: { order: this.currentOrder },
+                    };
+                }
+            }
+        } catch (error) {
+            return this.handleValidationError(error);
+        } finally {
+            this.env.services.ui.unblock();
+        }
+
+        // 3. Post process.
+        const postPushOrders = syncOrderResult.filter((order) => order.waitForPushOrder());
+        if (postPushOrders.length > 0) {
+            await this.postPushOrderResolve(postPushOrders.map((order) => order.id));
+        }
+
+        await this.afterOrderValidation(!!syncOrderResult && syncOrderResult.length > 0);
+    }
+    handleValidationError(error) {
+        if (error instanceof ConnectionLostError) {
+            this.afterOrderValidation();
+            Promise.reject(error);
+        } else if (error instanceof RPCError) {
+            this.currentOrder.state = "draft";
+            handleRPCError(error, this.dialog);
+        } else {
+            throw error;
+        }
+        return error;
+    }
+    async postPushOrderResolve(ordersServerId) {
+        const postPushResult = await this._postPushOrderResolve(this.currentOrder, ordersServerId);
+        if (!postPushResult) {
+            this.dialog.add(AlertDialog, {
+                title: _t("Error: no internet connection."),
+                body: _t("Some, if not all, post-processing after syncing order failed."),
+            });
+        }
+    }
+    async afterOrderValidation() {
+        // Always show the next screen regardless of error since pos has to
+        // continue working even offline.
+        let nextPage = this.nextPage;
+        let switchScreen = true;
+
+        if (!this.pos.config.module_pos_restaurant) {
+            this.pos.checkPreparationStateAndSentOrderInPreparation(this.currentOrder, false, {
+                orderDone: true,
+            });
+        }
+
+        if (
+            nextPage.page === "ReceiptScreen" &&
+            this.currentOrder.nb_print === 0 &&
+            this.pos.config.iface_print_auto
+        ) {
+            const invoiced_finalized = this.currentOrder.isToInvoice()
+                ? this.currentOrder.finalized
+                : true;
+
+            if (invoiced_finalized) {
+                await this.pos.printReceipt({ order: this.currentOrder });
+
+                if (this.pos.config.iface_print_skip_screen) {
+                    this.pos.orderDone(this.currentOrder);
+                    switchScreen = this.currentOrder.uuid === this.pos.selectedOrderUuid;
+                    nextPage = this.pos.defaultPage;
+                    if (switchScreen) {
+                        this.selectNextOrder();
+                    }
+                }
+            }
+        }
+
+        if (switchScreen) {
+            this.pos.navigate(nextPage.page, nextPage.params);
+        }
+    }
+    selectNextOrder() {
+        if (this.currentOrder.originalSplittedOrder) {
+            this.pos.selectedOrderUuid = this.currentOrder.uiState.splittedOrderUuid;
+        } else {
+            this.pos.selectedOrderUuid = this.pos.getEmptyOrder().uuid;
+        }
+    }
+    /**
+     * This method is meant to be overriden by localization that do not want to print the invoice pdf
+     * every time they create an account move.
+     * @returns {boolean} true if the invoice pdf should be downloaded
+     */
+    shouldDownloadInvoice() {
+        return true;
+    }
+    get nextPage() {
+        return !this.error
+            ? {
+                  page: "ReceiptScreen",
+                  params: {
+                      orderUuid: this.currentOrder.uuid,
+                  },
+              }
+            : this.pos.defaultPage;
+    }
+=======
+            for (const line of toRemove) {
+                this.currentOrder.removePaymentline(line);
+            }
+
+            await this._finalizeValidation();
+        }
+    }
+    async _finalizeValidation() {
+        if (this.currentOrder.isPaidWithCash() || this.currentOrder.getChange()) {
+            this.hardwareProxy.openCashbox();
+        }
+
+        this.currentOrder.date_order = serializeDateTime(luxon.DateTime.now());
+        for (const line of this.paymentLines) {
+            if (!line.amount === 0) {
+                this.currentOrder.removePaymentline(line);
+            }
+        }
+
+        this.pos.addPendingOrder([this.currentOrder.id]);
+        this.currentOrder.state = "paid";
+
+        this.env.services.ui.block();
+        let syncOrderResult;
+        try {
+            // 1. Save order to server.
+            syncOrderResult = await this.pos.syncAllOrders({ throw: true });
+            if (!syncOrderResult) {
+                return;
+            }
+
+            // 2. Invoice.
+            if (this.shouldDownloadInvoice() && this.currentOrder.isToInvoice()) {
+                if (this.currentOrder.raw.account_move) {
+                    await this.invoiceService.downloadPdf(this.currentOrder.raw.account_move);
+                } else {
+                    throw {
+                        code: 401,
+                        message: "Backend Invoice",
+                        data: { order: this.currentOrder },
+                    };
+                }
+            }
+        } catch (error) {
+            return this.handleValidationError(error);
+        } finally {
+            this.env.services.ui.unblock();
+        }
+
+        // 3. Post process.
+        const postPushOrders = syncOrderResult.filter((order) => order.waitForPushOrder());
+        if (postPushOrders.length > 0) {
+            await this.postPushOrderResolve(postPushOrders.map((order) => order.id));
+        }
+
+        await this.afterOrderValidation(!!syncOrderResult && syncOrderResult.length > 0);
+    }
+    handleValidationError(error) {
+        if (error instanceof ConnectionLostError) {
+            this.afterOrderValidation();
+            Promise.reject(error);
+        } else if (error instanceof RPCError) {
+            this.currentOrder.state = "draft";
+            handleRPCError(error, this.dialog);
+        } else {
+            throw error;
+        }
+        return error;
+    }
+    async postPushOrderResolve(ordersServerId) {
+        const postPushResult = await this._postPushOrderResolve(this.currentOrder, ordersServerId);
+        if (!postPushResult) {
+            this.dialog.add(AlertDialog, {
+                title: _t("Error: no internet connection."),
+                body: _t("Some, if not all, post-processing after syncing order failed."),
+            });
+        }
+    }
+    async afterOrderValidation() {
+        // Always show the next screen regardless of error since pos has to
+        // continue working even offline.
+        let nextPage = this.nextPage;
+        let switchScreen = true;
+
+        if (!this.pos.config.module_pos_restaurant) {
+            this.pos.checkPreparationStateAndSentOrderInPreparation(this.currentOrder, false, {
+                orderDone: true,
+            });
+        }
+
+        if (
+            nextPage.page === "ReceiptScreen" &&
+            this.currentOrder.nb_print === 0 &&
+            this.pos.config.iface_print_auto
+        ) {
+            const invoiced_finalized = this.currentOrder.isToInvoice()
+                ? this.currentOrder.finalized
+                : true;
+
+            if (invoiced_finalized) {
+                await this.pos.printReceipt({ order: this.currentOrder });
+
+                if (this.pos.config.iface_print_skip_screen) {
+                    this.pos.orderDone(this.currentOrder);
+                    switchScreen = this.currentOrder.uuid === this.pos.selectedOrderUuid;
+                    nextPage = this.pos.defaultPage;
+                    if (switchScreen && nextPage.page === "ProductScreen") {
+                        this.selectNextOrder();
+                    }
+                }
+            }
+        }
+
+        if (switchScreen) {
+            this.pos.navigate(nextPage.page, nextPage.params);
+        }
+    }
+    selectNextOrder() {
+        if (this.currentOrder.originalSplittedOrder) {
+            this.pos.selectedOrderUuid = this.currentOrder.uiState.splittedOrderUuid;
+        } else {
+            this.pos.selectedOrderUuid = this.pos.getEmptyOrder().uuid;
+        }
+    }
+    /**
+     * This method is meant to be overriden by localization that do not want to print the invoice pdf
+     * every time they create an account move.
+     * @returns {boolean} true if the invoice pdf should be downloaded
+     */
+    shouldDownloadInvoice() {
+        return true;
+    }
+    get nextPage() {
+        return !this.error
+            ? {
+                  page: "ReceiptScreen",
+                  params: {
+                      orderUuid: this.currentOrder.uuid,
+                  },
+              }
+            : this.pos.defaultPage;
+    }
+>>>>>>> d757590ee19c8bfc99d77089172493af70e80397
     paymentMethodImage(id) {
         if (this.paymentMethod.image) {
             return `/web/image/pos.payment.method/${id}/image`;
