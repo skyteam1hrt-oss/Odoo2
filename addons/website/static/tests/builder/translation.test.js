@@ -1,7 +1,7 @@
 import { Builder } from "@html_builder/builder";
 import { EditWebsiteSystrayItem } from "@website/client_actions/website_preview/edit_website_systray_item";
 import { setContent, setSelection } from "@html_editor/../tests/_helpers/selection";
-import { insertText, pasteText } from "@html_editor/../tests/_helpers/user_actions";
+import { insertText, pasteText, redo, undo } from "@html_editor/../tests/_helpers/user_actions";
 import { beforeEach, describe, expect, test } from "@odoo/hoot";
 import {
     animationFrame,
@@ -89,6 +89,31 @@ test("show invisible elements in translate mode", async () => {
     await contains(
         ".o_we_invisible_el_panel  .o_we_invisible_entry:contains('Invisible Element') i.fa-eye-slash"
     ).click();
+    expect(":iframe .s_invisible_el").not.toHaveStyle({ display: "none" });
+});
+
+test("undo/redo mutation inside hidden element in translate mode make the element visible", async () => {
+    addPlugin(TestInvisibleElementPlugin);
+    const { getEditor } = await setupSidebarBuilderForTranslation({ websiteContent: invisibleEl });
+
+    expect(":iframe .s_invisible_el").toHaveStyle({ display: "none" });
+    await contains(".o_we_invisible_entry i.fa-eye-slash").click();
+    expect(":iframe .s_invisible_el").not.toHaveStyle({ display: "none" });
+
+    const el = queryOne(":iframe .s_invisible_el");
+    setSelection({ anchorNode: el, anchorOffset: el.childNodes.length });
+    insertText(getEditor(), "s");
+
+    // undo show it
+    await contains(".o_we_invisible_entry i.fa-eye").click();
+    expect(":iframe .s_invisible_el").toHaveStyle({ display: "none" });
+    undo(getEditor());
+    expect(":iframe .s_invisible_el").not.toHaveStyle({ display: "none" });
+
+    // redo show it
+    await contains(".o_we_invisible_entry i.fa-eye").click();
+    expect(":iframe .s_invisible_el").toHaveStyle({ display: "none" });
+    redo(getEditor());
     expect(":iframe .s_invisible_el").not.toHaveStyle({ display: "none" });
 });
 
