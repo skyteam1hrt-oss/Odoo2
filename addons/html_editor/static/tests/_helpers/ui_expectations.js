@@ -7,12 +7,13 @@ import { waitFor, waitForNone } from "@odoo/hoot-dom";
  *
  * @param {string} selector - CSS selector to query elements.
  * @param {number} count - Expected number of elements.
+ *  @param {number} timeout - Optional timeout in milliseconds to wait
  */
-export async function expectElementCount(selector, count) {
+export async function expectElementCount(selector, count, timeout) {
     if (count === 0) {
-        await waitForNone(selector);
+        await waitForNone(selector, { timeout });
     } else {
-        await waitFor(selector);
+        await waitFor(selector, { timeout });
     }
     expect(selector).toHaveCount(count);
 }
