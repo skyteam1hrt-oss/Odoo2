@@ -121,13 +121,7 @@ patch(SnippetModel.prototype, {
                             snippetEl.cloneNode(true)
                         );
 
-                        // "CleanForSave" the snippet copy (only its children in
-                        // the case of a popup, or it will be saved as invisible
-                        // and will not be visible in the "add snippet" dialog).
-                        const rootEl = snippetEl.matches(".s_popup")
-                            ? snippetCopyEl.firstElementChild
-                            : snippetCopyEl;
-                        cleanForSaveHandlers.forEach((handler) => handler({ root: rootEl }));
+                        cleanForSaveHandlers.forEach((handler) => handler({ root: snippetCopyEl }));
 
                         const defaultSnippetName = isButton
                             ? _t("Custom Button")
