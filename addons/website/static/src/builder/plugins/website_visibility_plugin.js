@@ -24,6 +24,10 @@ export class WebsiteVisibilityPlugin extends Plugin {
                 selector: "[data-visibility=conditional]",
                 toggle: (el, show) => el.classList.toggle("o_conditional_hidden", !show),
             },
+            {
+                selector: "#wrapwrap > :is(header, footer).d-none",
+                toggle: (el, show) => el.classList.toggle("o_snippet_override_invisible", show),
+            },
         ],
         on_snippet_dropped_handlers: ({ snippetEl }) => {
             for (const el of selectElements(snippetEl, "[data-visibility=conditional]")) {
@@ -42,6 +46,12 @@ export class WebsiteVisibilityPlugin extends Plugin {
                 ".o_conditional_hidden:not([data-visibility=conditional])"
             )) {
                 this.removeTemporaryClass(el, "o_conditional_hidden");
+            }
+            for (const el of selectElements(
+                root,
+                "#wrapwrap > :is(header, footer).o_snippet_override_invisible:not(.d-none)"
+            )) {
+                this.removeTemporaryClass(el, "o_snippet_override_invisible");
             }
         },
         clean_for_save_handlers: ({ root }) => {
