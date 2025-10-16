@@ -1,9 +1,14 @@
 import { _t } from "@web/core/l10n/translation";
-import { PaymentQRInterface } from "@point_of_sale/app/utils/payment/payment_qr_interface";
+import { PaymentInterface } from "@point_of_sale/app/utils/payment/payment_interface";
 import { registry } from "@web/core/registry";
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
-export class PaymentPayconiq extends PaymentQRInterface {
+export class PaymentPayconiq extends PaymentInterface {
+    setup() {
+        super.setup(...arguments);
+        this.handle_payment_response_later = true;
+    }
+
     async sendPaymentRequest(line) {
         if (this.pos.qrPaymentInProgress(line.payment_method_id)) {
             this.dialog.add(AlertDialog, {

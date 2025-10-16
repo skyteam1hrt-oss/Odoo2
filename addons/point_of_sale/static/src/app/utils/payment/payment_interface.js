@@ -8,9 +8,11 @@
  *
  * import { registry } models from "@web/core/registry";
  * registry.category("electronic_payment_interfaces").add("my_payment", MyPayment);
+ * OR
+ * registry.category("qr_payment_interfaces").add("my_payment", MyPayment);
  *
  * my_payment is the technical name of the added selection in
- * use_payment_terminal.
+ * use_payment_terminal or use_payment_qr.
  *
  * If necessary new fields can be loaded on any model:
  * by overriding the loader_params of the models in the back end
@@ -24,8 +26,14 @@ export class PaymentInterface {
     setup(pos, payment_method_id) {
         this.env = pos.env;
         this.pos = pos;
+        this.notification = pos.notification;
+        this.orm = pos.data.orm;
+        this.dialog = pos.dialog;
         this.payment_method_id = payment_method_id;
         this.supports_reversals = false;
+        this.handle_payment_response_later = false;
+        this.handle_payment_cancel_response_later = false;
+        this.handle_payment_reversal_response_later = false;
     }
 
     /**

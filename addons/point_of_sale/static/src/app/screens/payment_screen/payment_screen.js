@@ -161,11 +161,7 @@ export class PaymentScreen extends Component {
         const result = this.currentOrder.addPaymentline(paymentMethod);
         if (result.status) {
             this.numberBuffer.set(result.data.amount.toString());
-            if (
-                paymentMethod.use_payment_terminal &&
-                !this.isRefundOrder &&
-                paymentMethod.payment_terminal.fastPayments
-            ) {
+            if (!this.isRefundOrder && paymentMethod.payment_interface?.fastPayments) {
                 const newPaymentLine = this.paymentLines.at(-1);
                 this.sendPaymentRequest(newPaymentLine);
             }
@@ -194,8 +190,8 @@ export class PaymentScreen extends Component {
                 amount = this.numberBuffer.getFloat();
             }
         }
-        // disable changing amount on paymentlines with running or done payments on a payment terminal
-        const payment_terminal = this.selectedPaymentLine.payment_method_id.payment_terminal;
+        // disable changing amount on paymentlines with running or done payments on a payment terminal or external QR
+        const payment_interface = this.selectedPaymentLine.payment_method_id.payment_interface;
         const hasCashPaymentMethod = this.payment_methods_from_config.some(
             (method) => method.type === "cash"
         );
@@ -209,7 +205,7 @@ export class PaymentScreen extends Component {
             this.showMaxValueError();
         }
         if (
-            payment_terminal &&
+            payment_interface &&
             !["pending", "retry"].includes(this.selectedPaymentLine.getPaymentStatus())
         ) {
             return;

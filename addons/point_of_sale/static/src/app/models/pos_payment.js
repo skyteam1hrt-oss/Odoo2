@@ -13,6 +13,10 @@ export class PosPayment extends Base {
         this.ticket = vals.ticket || "";
     }
 
+    get payment_interface() {
+        return this.payment_method_id.payment_interface;
+    }
+
     get payment_terminal() {
         return this.payment_method_id.payment_terminal;
     }
@@ -41,20 +45,18 @@ export class PosPayment extends Base {
     setPaymentStatus(value) {
         this.payment_status = value;
 
-        // Terminal
+        // can_be_reversed
+        if (value === "done") {
+            this.can_be_reversed = this.payment_interface?.supports_reversals || false;
+        } else if (value === "reversed") {
+            this.can_be_reversed = false;
+        }
+
+        // electronicPaymentInProgress
         if (this.payment_terminal) {
-            if (value === "waiting") {
+            if (["waiting"].includes(value)) {
                 this.electronicPaymentInProgress = true;
-            } else if (value === "done") {
-                this.electronicPaymentInProgress = false;
-                this.can_be_reversed =
-                    this.payment_terminal?.supports_reversals ||
-                    this.payment_qr?.supports_reversals ||
-                    false;
-            } else if (value === "reversed") {
-                this.electronicPaymentInProgress = false;
-                this.can_be_reversed = false;
-            } else if (value === "retry") {
+            } else if (["done", "reversed", "retry"].includes(value)) {
                 this.electronicPaymentInProgress = false;
             }
         }
