@@ -1,4 +1,4 @@
-import { expect, test, describe, beforeEach, getFixture } from "@odoo/hoot";
+import { expect, test, describe, beforeEach, getFixture, before } from "@odoo/hoot";
 import {
     defineModels,
     fields,
@@ -17,6 +17,7 @@ import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { unmockedOrm } from "@web/../tests/_framework/module_set.hoot";
 import { MassMailingIframe } from "../src/iframe/mass_mailing_iframe";
 import { MassMailingHtmlField } from "../src/fields/html_field/mass_mailing_html_field";
+import { user } from "@web/core/user";
 
 class Mailing extends models.Model {
     _name = "mailing.mailing";
@@ -258,6 +259,13 @@ describe("field HTML", () => {
         // When those popovers are killed, OWL tries to reconcile its element List
         // in OverlayContainer, displaces the node that contains the iframe
         // and the editor subsequently crashes
+        before(() => {
+            patchWithCleanup(user, {
+                checkAccessRight() {
+                    return true;
+                },
+            });
+        });
         const base64Img =
             "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII=";
         onRpc("/html_editor/get_image_info", () => ({
