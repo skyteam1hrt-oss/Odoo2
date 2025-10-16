@@ -28,10 +28,9 @@ export class CustomerDisplay extends Component {
 
         useEffect(
             (qrPaymentData) => {
+                singleDialog.close();
                 if (qrPaymentData) {
                     singleDialog.open(CustomerFacingQR, qrPaymentData);
-                } else {
-                    singleDialog.close();
                 }
             },
             () => [this.order.qrPaymentData]

@@ -459,7 +459,7 @@ export class PosOrder extends PosOrderAccounting {
         newPaymentLine.setAmount(totalAmountDue);
 
         if (
-            (payment_method.payment_terminal && !this.isRefund) ||
+            (payment_method.payment_interface && !this.isRefund) ||
             payment_method.payment_method_type === "qr_code"
         ) {
             newPaymentLine.setPaymentStatus("pending");
@@ -493,13 +493,7 @@ export class PosOrder extends PosOrderAccounting {
     }
 
     electronicPaymentInProgress() {
-        return this.payment_ids.some(function (pl) {
-            if (pl.payment_status) {
-                return !["done", "reversed"].includes(pl.payment_status);
-            } else {
-                return false;
-            }
-        });
+        return this.payment_ids.some((p) => p.electronicPaymentInProgress);
     }
 
     _getIgnoredProductIdsTotalDiscount() {

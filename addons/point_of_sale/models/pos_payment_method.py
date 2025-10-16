@@ -1,4 +1,4 @@
-from odoo import api, fields, models, _
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -11,10 +11,17 @@ class PosPaymentMethod(models.Model):
     def _get_payment_terminal_selection(self):
         return []
 
+    def _get_payment_qr_selection(self):
+        return []
+
     def _get_payment_method_type(self):
-        selection = [('none', 'None required'), ('terminal', 'Terminal')]
+        selection = [
+            ('none', _('None required')),
+            ('terminal', _('Terminal')),
+            ("external_qr", _('Quick Pay (QR Code)')),
+        ]
         if self.env['res.partner.bank'].get_available_qr_methods_in_sequence():
-            selection.append(('qr_code', 'Bank App (QR Code)'))
+            selection.append(('qr_code', _('Bank App (QR Code)')))
         return selection
 
     name = fields.Char(string="Method", required=True, translate=True, help='Defines the name of the payment method that will be displayed in the Point of Sale when the payments are selected.')
@@ -62,6 +69,8 @@ class PosPaymentMethod(models.Model):
         help='Type of QR-code to be generated for this payment method.',
     )
     hide_qr_code_method = fields.Boolean(compute='_compute_hide_qr_code_method')
+    use_payment_qr = fields.Selection(selection=lambda self: self._get_payment_qr_selection(), string='Use an External QR Code', help='Record payments with an external QR code on this journal.')
+    hide_use_payment_qr = fields.Boolean(compute='_compute_hide_use_payment_qr')
 
     @api.model
     def get_provider_status(self, modules_list):
@@ -75,13 +84,19 @@ class PosPaymentMethod(models.Model):
 
     @api.model
     def _load_pos_data_fields(self, config):
-        return ['id', 'name', 'is_cash_count', 'use_payment_terminal', 'split_transactions', 'type', 'image', 'sequence', 'payment_method_type', 'default_qr']
+        return ['id', 'name', 'is_cash_count', 'use_payment_terminal', 'use_payment_qr', 'split_transactions', 'type', 'image', 'sequence', 'payment_method_type', 'default_qr']
 
     @api.depends('type', 'payment_method_type')
     def _compute_hide_use_payment_terminal(self):
         no_terminals = not bool(self._fields['use_payment_terminal'].selection(self))
         for payment_method in self:
             payment_method.hide_use_payment_terminal = no_terminals or payment_method.type in ('cash', 'pay_later') or payment_method.payment_method_type != 'terminal'
+
+    @api.depends('type', 'payment_method_type')
+    def _compute_hide_use_payment_qr(self):
+        no_payment_qr = not bool(self._fields['use_payment_qr'].selection(self))
+        for payment_method in self:
+            payment_method.hide_use_payment_qr = no_payment_qr or payment_method.type in ('cash', 'pay_later') or payment_method.payment_method_type != 'external_qr'
 
     @api.depends('payment_method_type')
     def _compute_hide_qr_code_method(self):
@@ -91,8 +106,13 @@ class PosPaymentMethod(models.Model):
     @api.onchange('payment_method_type')
     def _onchange_payment_method_type(self):
         # We don't display the field if there is only one option and cannot set a default on it
-        if self.payment_method_type == 'none':
+        if self.payment_method_type == "terminal":
+            self.use_payment_qr = False
+        elif self.payment_method_type == "external_qr":
             self.use_payment_terminal = False
+        else:
+            self.use_payment_terminal = False
+            self.use_payment_qr = False
 
         selection_options = self.env['res.partner.bank'].get_available_qr_methods_in_sequence()
         if len(selection_options) == 1:
@@ -154,7 +174,8 @@ class PosPaymentMethod(models.Model):
 
         pmt_terminal = self.filtered(lambda pm: pm.payment_method_type == 'terminal')
         pmt_qr = self.filtered(lambda pm: pm.payment_method_type == 'qr_code')
-        not_pmt = self - pmt_terminal - pmt_qr
+        pmt_external_qr = self.filtered(lambda pm: pm.payment_method_type == 'external_qr')
+        not_pmt = self - pmt_terminal - pmt_qr - pmt_external_qr
 
         res = True
         forced_vals = vals.copy()
@@ -164,6 +185,9 @@ class PosPaymentMethod(models.Model):
         if pmt_qr:
             self._force_payment_method_type_values(forced_vals, 'qr_code', True)
             res = super(PosPaymentMethod, pmt_qr).write(forced_vals) and res
+        if pmt_external_qr:
+            self._force_payment_method_type_values(forced_vals, 'external_qr', True)
+            res = super(PosPaymentMethod, pmt_external_qr).write(forced_vals) and res
         if not_pmt:
             res = super(PosPaymentMethod, not_pmt).write(vals) and res
 
@@ -171,12 +195,12 @@ class PosPaymentMethod(models.Model):
 
     @staticmethod
     def _force_payment_method_type_values(vals, payment_method_type, if_present=False):
-        if payment_method_type == 'terminal':
+        if payment_method_type in ['terminal', 'external_qr']:
             disabled_fields_name = ['qr_code_method']
         elif payment_method_type == 'qr_code':
-            disabled_fields_name = ['use_payment_terminal']
+            disabled_fields_name = ['use_payment_terminal', 'use_payment_qr']
         else:
-            disabled_fields_name = ['use_payment_terminal', 'qr_code_method']
+            disabled_fields_name = ['use_payment_terminal', 'use_payment_qr', 'qr_code_method']
         if if_present:
             for name in disabled_fields_name:
                 if name in vals:

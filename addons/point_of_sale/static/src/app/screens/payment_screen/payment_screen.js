@@ -51,10 +51,10 @@ export class PaymentScreen extends Component {
         onMounted(this.onMounted);
     }
 
-    async validateOrder(isForceValidate = false) {
+    async validateOrder(isForceValidate = false, orderUuid = this.currentOrder.uuid) {
         const validation = new OrderPaymentValidation({
             pos: this.pos,
-            orderUuid: this.currentOrder.uuid,
+            orderUuid: orderUuid,
         });
         await validation.validateOrder(isForceValidate);
     }
@@ -133,7 +133,20 @@ export class PaymentScreen extends Component {
         setTimeout(() => (this.pos.addAnimation = false), 1000);
     }
     async addNewPaymentLine(paymentMethod) {
-        if (this.pos.paymentTerminalInProgress && paymentMethod.use_payment_terminal) {
+        if (
+            paymentMethod.type === "pay_later" &&
+            (!this.currentOrder.to_invoice ||
+                this.pos.models["ir.module.module"].find((m) => m.name === "pos_settle_due")
+                    ?.state !== "installed")
+        ) {
+            this.notification.add(
+                _t(
+                    "To ensure due balance follow-up, generate an invoice or download the accounting application. "
+                ),
+                { autocloseDelay: 7000 }
+            );
+        }
+        if (this.pos.electronicPaymentInProgress()) {
             this.dialog.add(AlertDialog, {
                 title: _t("Oh snap !"),
                 body: _t("There is already an electronic payment in progress."),
@@ -276,17 +289,20 @@ export class PaymentScreen extends Component {
         // If a paymentline with a payment terminal linked to
         // it is removed, the terminal should get a cancel
         // request.
-        if (["waiting", "waitingCard", "timeout"].includes(line.getPaymentStatus())) {
+        const finalizeDeletion = () => {
+            this.currentOrder.removePaymentline(line);
+            this.numberBuffer.reset();
+        };
+        const status = line.getPaymentStatus();
+        if (["waiting", "waitingCard", "timeout"].includes(status)) {
             line.setPaymentStatus("waitingCancel");
             line.payment_method_id.payment_terminal
                 .sendPaymentCancel(this.currentOrder, uuid)
-                .then(() => {
-                    this.currentOrder.removePaymentline(line);
-                    this.numberBuffer.reset();
-                });
-        } else if (line.getPaymentStatus() !== "waitingCancel") {
-            this.currentOrder.removePaymentline(line);
-            this.numberBuffer.reset();
+                .then(finalizeDeletion);
+        } else if (["waitingScanExternalQR", "waitingPaymentExternalQR"].includes(status)) {
+            line.payment_method_id.payment_qr.sendPaymentCancel(line).then(finalizeDeletion);
+        } else if (status !== "waitingCancel") {
+            finalizeDeletion();
         }
     }
     selectPaymentLine(uuid) {
@@ -309,59 +325,82 @@ export class PaymentScreen extends Component {
 
     async sendPaymentRequest(line) {
         // Other payment lines can not be reversed anymore
-        this.pos.paymentTerminalInProgress = true;
         this.numberBuffer.capture();
-        this.paymentLines.forEach(function (line) {
+        this.paymentLines.forEach((line) => {
             line.can_be_reversed = false;
         });
 
-        let isPaymentSuccessful = false;
-        if (line.payment_method_id.payment_method_type === "qr_code") {
-            const resp = await this.pos.showQR(line);
-            isPaymentSuccessful = line.handlePaymentResponse(resp);
-        } else {
-            isPaymentSuccessful = await line.pay();
-        }
-
         // Automatically validate the order when after an electronic payment,
         // the current order is fully paid and due is zero.
-        this.pos.paymentTerminalInProgress = false;
+        const isPaymentSuccessful = await line.pay();
+        if (isPaymentSuccessful) {
+            this.autoValidateOrder(line.pos_order_id, false);
+        }
+    }
+    autoValidateOrder(order, isForceValidate) {
         const config = this.pos.config;
-        const currentOrder = line.pos_order_id;
-        if (
-            isPaymentSuccessful &&
-            currentOrder.isPaid() &&
-            config.auto_validate_terminal_payment &&
-            !currentOrder.isRefundInProcess()
-        ) {
-            this.validateOrder(false);
+        if (order.isPaid() && config.auto_validate_terminal_payment && !order.isRefundInProcess()) {
+            this.validateOrder(isForceValidate, order.uuid);
         }
     }
     async sendPaymentCancel(line) {
-        const payment_terminal = line.payment_method_id.payment_terminal;
-        line.setPaymentStatus("waitingCancel");
-        const isCancelSuccessful = await payment_terminal.sendPaymentCancel(
-            this.currentOrder,
-            line.uuid
-        );
-        if (isCancelSuccessful) {
-            line.setPaymentStatus("retry");
-            this.pos.paymentTerminalInProgress = false;
-        } else {
-            line.setPaymentStatus("waitingCard");
+        // Terminal
+        if (line.payment_terminal) {
+            line.setPaymentStatus("waitingCancel");
+            const isCancelSuccessful = await line.payment_terminal.sendPaymentCancel(
+                this.currentOrder,
+                line.uuid
+            );
+            if (isCancelSuccessful) {
+                line.setPaymentStatus("retry");
+            } else {
+                line.setPaymentStatus("waitingCard");
+            }
+        }
+
+        // External QR
+        else if (line.payment_qr) {
+            const success = await line.payment_qr.sendPaymentCancel(line);
+            if (!line.payment_qr.handle_payment_cancel_response_later) {
+                if (success) {
+                    line.setPaymentStatus("retry");
+                }
+            }
         }
     }
     async sendPaymentReverse(line) {
-        const payment_terminal = line.payment_method_id.payment_terminal;
-        line.setPaymentStatus("reversing");
+        if (!line.can_be_reversed) {
+            this.notification.add(_t("You cannot reverse this payment line."), {
+                type: "danger",
+            });
+            return;
+        }
 
-        const isReversalSuccessful = await payment_terminal.sendPaymentReversal(line.uuid);
-        if (isReversalSuccessful) {
-            line.setAmount(0);
-            line.setPaymentStatus("reversed");
-        } else {
-            line.can_be_reversed = false;
-            line.setPaymentStatus("done");
+        // Terminal
+        if (line.payment_terminal) {
+            line.setPaymentStatus("reversing");
+            const success = await line.payment_terminal.sendPaymentReversal(line.uuid);
+            if (success) {
+                line.setAmount(0);
+                line.setPaymentStatus("reversed");
+            } else {
+                line.can_be_reversed = false;
+                line.setPaymentStatus("done");
+            }
+        }
+
+        // External QR
+        else if (line.payment_qr) {
+            const success = await line.payment_qr.sendPaymentReversal(line);
+            if (!line.payment_qr.handle_send_payment_reversal_response_later) {
+                if (success) {
+                    line.setAmount(0);
+                    line.setPaymentStatus("reversed");
+                } else {
+                    line.can_be_reversed = false;
+                    line.setPaymentStatus("done");
+                }
+            }
         }
     }
     async sendForceDone(line) {
@@ -376,6 +415,11 @@ export class PaymentScreen extends Component {
         ) {
             this.validateOrder(false);
         }
+    }
+
+    sendPaymentConfirm(line) {
+        line.setPaymentStatus("done");
+        this.autoValidateOrder(line.pos_order_id, false);
     }
 }
 
