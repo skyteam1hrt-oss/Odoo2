@@ -45,10 +45,9 @@ export class PaymentPayconiq extends PaymentInterface {
 
             line.setPaymentStatus("waitingScanExternalQR");
             line.payconiq_id = result.payconiq_id;
-            line.qr_code = result.qr_code;
 
             if (line.payment_method_id.payconiq_usage === "display") {
-                line.sendQRToCustomerDisplay();
+                line.sendQRToCustomerDisplay(result.qr_code);
             }
 
             return true;

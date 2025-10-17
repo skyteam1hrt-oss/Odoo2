@@ -121,10 +121,10 @@ export class PosPayment extends Base {
      */
     updateRefundPaymentLine(refundedPaymentLine) {}
 
-    sendQRToCustomerDisplay() {
-        if (this.qr_code) {
+    sendQRToCustomerDisplay(qrCode) {
+        if (qrCode) {
             this.qrPaymentData = {
-                qrCode: this.qr_code,
+                qrCode: qrCode,
                 name: this.payment_method_id.name,
                 amount: formatCurrency(this.getAmount(), this.pos_order_id.currency),
             };
