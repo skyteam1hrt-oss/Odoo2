@@ -294,9 +294,11 @@ export class PaymentScreen extends Component {
             line.setPaymentStatus("waitingCancel");
             line.payment_method_id.payment_terminal
                 .sendPaymentCancel(this.currentOrder, uuid)
-                .then(finalizeDeletion);
+                .then((success) => success && finalizeDeletion());
         } else if (["waitingScanExternalQR", "waitingPaymentExternalQR"].includes(status)) {
-            line.payment_method_id.payment_qr.sendPaymentCancel(line).then(finalizeDeletion);
+            line.payment_method_id.payment_qr
+                .sendPaymentCancel(line)
+                .then((success) => success && finalizeDeletion());
         } else if (status !== "waitingCancel") {
             finalizeDeletion();
         }
