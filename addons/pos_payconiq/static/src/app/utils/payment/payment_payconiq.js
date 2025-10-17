@@ -7,6 +7,7 @@ export class PaymentPayconiq extends PaymentInterface {
     setup() {
         super.setup(...arguments);
         this.handle_payment_response_later = true;
+        this.supports_refunds = false;
     }
 
     async sendPaymentRequest(line) {
