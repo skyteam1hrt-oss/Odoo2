@@ -1,6 +1,6 @@
 import requests
 
-from odoo import _, api, fields, models
+from odoo import _, api, fields, models, tools
 from odoo.exceptions import (
     AccessDenied,
     AccessError,
@@ -71,7 +71,7 @@ class PosPaymentMethod(models.Model):
             )
 
     # ===== Constraints ===== #
-    @api.constrains("use_payment_qr", "journal_id.currency_id", "company_id.currency_id")
+    @api.constrains("use_payment_qr", "journal_id", "company_id")
     def _check_payconiq_currency(self):
         """
         Ensure that Payconiq payment methods use a supported currency.
@@ -107,6 +107,19 @@ class PosPaymentMethod(models.Model):
 
     # ===== API Integration ===== #
     def create_payconiq_payment(self, **kwargs):
+        # ---- TEST MODE -----
+        if tools.config["test_enable"]:
+            payload = {
+                "uuid": kwargs.get("paymentUuid", ""),
+                "payconiq_id": kwargs.get("paymentUuid", ""),
+                "qr_code": "https://example.com/test_qr_code.png",
+            }
+            payconiq_payment = self.env["pos.payment.payconiq"].search([("uuid", "=", payload["uuid"])])
+            if not payconiq_payment:
+                self.env["pos.payment.payconiq"].create(payload)
+            return payload
+
+        # ----- PRODUCTION MODE -----
         headers = {
             "Authorization": f"Bearer {self.payconiq_api_key}",
             "Content-Type": "application/json",
@@ -159,10 +172,19 @@ class PosPaymentMethod(models.Model):
             "qr_code": result.get("_links", {}).get("qrcode", {}).get("href", ""),
         }
 
-        self.env["pos.payment.payconiq"].create(payload)
+        payconiq_payment = self.env["pos.payment.payconiq"].search([("uuid", "=", payload["uuid"])])
+        if payconiq_payment:
+            payconiq_payment.write(payload)
+        else:
+            self.env["pos.payment.payconiq"].create(payload)
         return payload
 
     def cancel_payconiq_payment(self, **kwargs):
+        # ----- TEST MODE -----
+        if tools.config["test_enable"]:
+            return True
+
+        # ----- PRODUCTION MODE -----
         headers = {
             "Authorization": f"Bearer {self.payconiq_api_key}",
             "Content-Type": "application/json",

@@ -43,7 +43,10 @@ patch(PaymentScreen.prototype, {
         // Failed or Expired or Cancelled
         else if (["AUTHORIZATION_FAILED", "FAILED", "EXPIRED", "CANCELLED"].includes(status)) {
             const line = getLine();
-            if (line && line.payment_status !== "retry") {
+            if (
+                line &&
+                ["waitingPaymentExternalQR", "waitingScanExternalQR"].includes(line.payment_status)
+            ) {
                 line.setPaymentStatus("retry");
             }
 

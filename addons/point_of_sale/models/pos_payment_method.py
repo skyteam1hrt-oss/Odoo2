@@ -1,4 +1,4 @@
-from odoo import _, api, fields, models
+from odoo import _, api, fields, models, tools
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -9,9 +9,13 @@ class PosPaymentMethod(models.Model):
     _inherit = ['pos.load.mixin']
 
     def _get_payment_terminal_selection(self):
+        if tools.config['test_enable']:
+            return [('__test_terminal_1__', 'Test Terminal 1'), ('__test_terminal_2__', 'Test Terminal 2')]
         return []
 
     def _get_payment_qr_selection(self):
+        if tools.config['test_enable']:
+            return [('__test_external_qr_1__', 'Test External QR 1'), ('__test_external_qr_2__', 'Test External QR 2')]
         return []
 
     def _get_payment_method_type(self):

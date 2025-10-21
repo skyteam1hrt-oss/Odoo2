@@ -9,6 +9,7 @@ export class PosPaymentMethod extends models.ServerModel {
             "name",
             "is_cash_count",
             "use_payment_terminal",
+            "use_payment_qr",
             "split_transactions",
             "type",
             "image",

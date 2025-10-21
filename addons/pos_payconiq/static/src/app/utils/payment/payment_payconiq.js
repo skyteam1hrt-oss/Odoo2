@@ -10,8 +10,9 @@ export class PaymentPayconiq extends PaymentInterface {
         this.supports_refunds = false;
     }
 
-    async sendPaymentRequest(line) {
-        if (this.pos.qrPaymentInProgress(line.payment_method_id)) {
+    async sendPaymentRequest(uuid) {
+        const line = this.pos.getOrder().getPaymentlineByUuid(uuid);
+        if (this.pos.qrPaymentInProgress(line.payment_method_id.id)) {
             this.dialog.add(AlertDialog, {
                 title: _t("Oh Snap!"),
                 body: _t("This sticker is already in use for another payment."),
@@ -61,7 +62,9 @@ export class PaymentPayconiq extends PaymentInterface {
         }
     }
 
-    async sendPaymentCancel(line) {
+    async sendPaymentCancel(order, uuid) {
+        const line = order.getPaymentlineByUuid(uuid);
+
         // Payment already initiated
         if (line.payment_status === "waitingPaymentExternalQR") {
             this.dialog.add(AlertDialog, {

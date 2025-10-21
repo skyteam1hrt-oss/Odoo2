@@ -54,7 +54,7 @@ export class PosPayment extends Base {
 
         // electronicPaymentInProgress
         if (this.payment_terminal) {
-            if (["waiting"].includes(value)) {
+            if (["waiting", "reversing"].includes(value)) {
                 this.electronicPaymentInProgress = true;
             } else if (["done", "reversed", "retry"].includes(value)) {
                 this.electronicPaymentInProgress = false;
@@ -79,40 +79,85 @@ export class PosPayment extends Base {
         return Boolean(this.getPaymentStatus());
     }
 
+    // ----- Payment Request -----
     async pay() {
-        // Bank QR Code
         if (this.payment_method_id.payment_method_type === "qr_code") {
             const success = await this.pos.showQR(this);
             return this.handlePaymentResponse(success);
         }
 
-        // Terminal
         if (this.payment_terminal) {
             this.setPaymentStatus("waiting");
-
-            const success = await this.payment_terminal.sendPaymentRequest(this.uuid);
-            return this.handlePaymentResponse(success);
         }
-
-        // External QR
-        if (this.payment_qr) {
-            const success = await this.payment_qr.sendPaymentRequest(this);
-            if (this.payment_qr.handle_payment_response_later) {
-                if (!success) {
-                    this.setPaymentStatus("retry");
-                }
-                return false;
-            }
-            return this.handlePaymentResponse(success);
-        }
-
-        return false;
+        const success = await this.payment_interface.sendPaymentRequest(this.uuid);
+        return this.payment_interface.handle_payment_response_later
+            ? this.handlePaymentResponseLater(success)
+            : this.handlePaymentResponse(success);
     }
 
     handlePaymentResponse(isPaymentSuccessful) {
         const status = isPaymentSuccessful ? "done" : "retry";
         this.setPaymentStatus(status);
         return isPaymentSuccessful;
+    }
+
+    handlePaymentResponseLater(isPaymentSuccessful) {
+        if (!isPaymentSuccessful) {
+            this.setPaymentStatus("retry");
+        }
+        return false;
+    }
+
+    // ----- Payment Cancel -----
+    async cancelPayment(order) {
+        if (this.payment_terminal) {
+            this.setPaymentStatus("waitingCancel");
+        }
+        const isCancelSuccessful = await this.payment_interface.sendPaymentCancel(order, this.uuid);
+        return this.payment_interface.handle_cancel_response_later
+            ? this.handlePaymentCancelResponseLater(isCancelSuccessful)
+            : this.handlePaymentCancelResponse(isCancelSuccessful);
+    }
+
+    handlePaymentCancelResponse(isCancelSuccessful) {
+        if (isCancelSuccessful) {
+            this.setPaymentStatus("retry");
+        } else if (this.payment_terminal) {
+            this.setPaymentStatus("waitingCard");
+        }
+
+        return isCancelSuccessful;
+    }
+
+    handlePaymentCancelResponseLater(isCancelSuccessful) {
+        return false;
+    }
+
+    // ----- Payment Reversal -----
+    async reversePayment() {
+        if (this.payment_terminal) {
+            this.setPaymentStatus("reversing");
+        }
+        const isReversalSuccessful = await this.payment_interface.sendPaymentReversal(this.uuid);
+        return this.payment_interface.handle_payment_reversal_response_later
+            ? this.handlePaymentReversalResponseLater(isReversalSuccessful)
+            : this.handlePaymentReversalResponse(isReversalSuccessful);
+    }
+
+    handlePaymentReversalResponse(isReversalSuccessful) {
+        if (isReversalSuccessful) {
+            this.setAmount(0);
+            this.setPaymentStatus("reversed");
+        } else {
+            this.setPaymentStatus("done");
+            this.can_be_reversed = false;
+        }
+
+        return isReversalSuccessful;
+    }
+
+    handlePaymentReversalResponseLater(isReversalSuccessful) {
+        return false;
     }
 
     /**

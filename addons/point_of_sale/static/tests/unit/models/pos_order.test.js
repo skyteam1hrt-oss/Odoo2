@@ -22,6 +22,29 @@ test("uiState", async () => {
         },
         requiredPartnerDetails: {},
     });
+
+    test("electronicPaymentInProgress", async () => {
+        const store = await setupPosEnv();
+        const order = await getFilledOrder(store);
+        const card = store.models["pos.payment.method"].get(2);
+
+        const createPaymentLine = () =>
+            store.models["pos.payment"].create({
+                amount: 10,
+                payment_status: "pending",
+                payment_method_id: card.id,
+                pos_order_id: order.id,
+            });
+        const paymentline = createPaymentLine();
+        createPaymentLine();
+
+        const result = order.electronicPaymentInProgress();
+        expect(result).toBe(false);
+
+        paymentline.electronicPaymentInProgress = true;
+        const result2 = order.electronicPaymentInProgress();
+        expect(result2).toBe(true);
+    });
 });
 
 test("totalQuantity", async () => {
