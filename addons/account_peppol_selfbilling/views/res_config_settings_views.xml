@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.peppol.self.billing</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account_peppol.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@id='account_peppol']//div[@invisible=&quot;account_peppol_proxy_state not in ('smp_registration', 'receiver')&quot;]//div[hasclass('row')]" position="after">
+                <div class="row">
+                    <label string="Self Billing"
+                        for="peppol_activate_self_billing"
+                        class="col-lg-3 o_light_label"/>
+                    <field name="peppol_activate_self_billing" class="col-lg-9"/>
+                </div>
+                <div class="row" invisible="not peppol_activate_self_billing">
+                    <label string="Self Billing Reception Journal"
+                        for="peppol_self_billing_reception_journal_id"
+                        class="col-lg-3 o_light_label"/>
+                    <field name="peppol_self_billing_reception_journal_id"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

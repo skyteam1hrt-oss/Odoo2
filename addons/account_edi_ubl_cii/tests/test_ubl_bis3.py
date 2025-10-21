@@ -26,6 +26,16 @@ class TestUblBis3(AccountTestInvoicingCommon):
             'line_ids': [Command.create({'value': 'percent', 'value_amount': 100.0, 'nb_days': 30})],
         })
 
+        self_billing_journal_vals = {
+            'name': 'Self-Billing',
+            'code': 'SB',
+            'type': 'purchase',
+        }
+        if 'is_self_billing' in cls.env['account.journal']._fields:
+            self_billing_journal_vals['is_self_billing'] = True
+
+        cls.self_billing_journal = cls.env['account.journal'].create(self_billing_journal_vals)
+
     @classmethod
     def _create_company(cls, **create_values):
         # EXTENDS 'account'
@@ -552,7 +562,7 @@ class TestUblBis3(AccountTestInvoicingCommon):
 
         invoice = self.env['account.move'].create({
             'move_type': 'in_invoice',
-            'journal_id': self.company_data['default_journal_purchase'].id,
+            'journal_id': self.self_billing_journal.id,
             'partner_id': self.partner_a.id,
             'invoice_date': '2017-01-01',
             'invoice_line_ids': [
@@ -589,7 +599,7 @@ class TestUblBis3(AccountTestInvoicingCommon):
 
         invoice = self.env['account.move'].create({
             'move_type': 'in_invoice',
-            'journal_id': self.company_data['default_journal_purchase'].id,
+            'journal_id': self.self_billing_journal.id,
             'partner_id': self.partner_a.id,
             'invoice_date': '2017-01-01',
             'invoice_line_ids': [
@@ -613,7 +623,7 @@ class TestUblBis3(AccountTestInvoicingCommon):
 
         invoice = self.env['account.move'].create({
             'move_type': 'in_refund',
-            'journal_id': self.company_data['default_journal_purchase'].id,
+            'journal_id': self.self_billing_journal.id,
             'partner_id': self.partner_a.id,
             'invoice_date': '2017-01-01',
             'invoice_line_ids': [

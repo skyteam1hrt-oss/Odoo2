@@ -1,6 +1,4 @@
 # -*- coding: utf-8 -*-
-from typing import Literal
-
 from odoo import api, models
 
 
