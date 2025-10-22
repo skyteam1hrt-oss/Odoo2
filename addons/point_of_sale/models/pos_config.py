@@ -11,6 +11,7 @@ from odoo.exceptions import AccessError, ValidationError, UserError
 from odoo.tools import SQL, convert
 from odoo.service.common import exp_version
 from odoo.addons.point_of_sale.models.pos_printer import format_epson_certified_domain
+from odoo.fields import Datetime
 
 DEFAULT_LIMIT_LOAD_PRODUCT = 5000
 DEFAULT_LIMIT_LOAD_PARTNER = 100
@@ -237,6 +238,8 @@ class PosConfig(models.Model):
         'pos.payment.method', string='Fast Payment Methods', compute="_compute_fast_payment_method_ids", relation='pos_payment_method_config_fast_validation_relation',
         store=True, help="These payment methods will be available for fast payment", readonly=False)
     statistics_for_current_session = fields.Json(string="Session Statistics", compute="_compute_statistics_for_session")
+
+    pos_snooze_ids = fields.One2many('pos.snooze', 'pos_config_id', string='Snoozed Products')
 
     def add_receipt_to_print_queue(self, new_receipt):
         """This method is called by the POS to add a receipt to the print queue.
@@ -843,6 +846,24 @@ class PosConfig(models.Model):
 
         self._check_company_has_fiscal_country()
         return self._action_to_open_ui()
+
+    def close_session_snoozes(self):
+        """
+        Close all snoozes that don't have an end_time when the session is closed
+        """
+        now = Datetime.now()
+
+        snoozes = self.pos_snooze_ids.search([
+                ('end_time', '=', False),
+        ])
+
+        if snoozes:
+            snoozes.write({
+                'end_time': now,
+            })
+
+        return snoozes
+
 
     def close_ui(self):
         return self.open_ui()

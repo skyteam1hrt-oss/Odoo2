@@ -72,6 +72,7 @@ export class SelfOrder extends Reactive {
         this.currentCategory = null;
         this.productByCategIds = {};
         this.availableCategories = [];
+        this.snoozedProducts = new Set();
 
         this.initData();
         if (this.config.self_ordering_mode === "kiosk") {
@@ -81,6 +82,10 @@ export class SelfOrder extends Reactive {
         }
 
         this.data.connectWebSocket("ORDER_STATE_CHANGED", () => this.getUserDataFromServer());
+        this.data.connectWebSocket("SNOOZE_CHANGED", async (payload) => {
+            await this.models.connectNewData(payload);
+            this.initSnoozedProducts();
+        });
         this.data.connectWebSocket("PRODUCT_CHANGED", (payload) => {
             const productTemplateIds = payload["product.template"].map((tmpl) => tmpl.id);
             const existingProductIds = this.models["product.template"].filter((tmpl) =>
@@ -477,6 +482,14 @@ export class SelfOrder extends Reactive {
             lg.display_name = lg.name.split("/").pop();
         });
         cookie.set("frontend_lang", this.currentLanguage?.code || "en_US");
+    }
+
+    initSnoozedProducts() {
+        const snoozes = this.config.pos_snooze_ids;
+        const products = this.models["product.template"]?.getAll() || [];
+        this.snoozedProducts = new Set(
+            products.filter((product) => product.getSnooze(snoozes)).map((product) => product.id)
+        );
     }
 
     createPrinter(printer) {

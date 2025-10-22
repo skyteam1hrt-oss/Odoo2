@@ -202,6 +202,13 @@ export class ProductScreen extends Component {
             false
         );
     }
+    getProductAvailability(product) {
+        const snooze_ids = this.pos.config.pos_snooze_ids;
+        if (!snooze_ids) {
+            return true;
+        }
+        return !product.getSnooze(snooze_ids);
+    }
     getProductName(product) {
         return product.name;
     }
