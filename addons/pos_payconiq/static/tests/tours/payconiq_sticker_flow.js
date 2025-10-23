@@ -13,12 +13,12 @@ const initFlow = () =>
     [
         productScreenFlow(),
         PaymentScreen.clickPaymentMethod("Payconiq - Sticker 1"),
-        Payconiq.isPaymentLineWaitingExternalQR(),
+        Payconiq.waitingScanExternalQRPaymentline(),
     ].flat();
 
 const endFlow = () =>
     [
-        Payconiq.isPaymentLineDone(),
+        Payconiq.donePaymentline(),
         PaymentScreen.clickValidate(),
         ReceiptScreen.isShown(),
         ReceiptScreen.clickNextOrder(),
@@ -26,9 +26,9 @@ const endFlow = () =>
 
 const retryFlow = () =>
     [
-        Payconiq.isPaymentLineRetry(),
+        Payconiq.retryPaymentline(),
         Payconiq.clickSendPayment(),
-        Payconiq.isPaymentLineWaitingExternalQR(),
+        Payconiq.waitingScanExternalQRPaymentline(),
         Payconiq.mockCallbackPayconic("SUCCEEDED"),
     ].flat();
 
@@ -39,34 +39,42 @@ registry.category("web_tour.tours").add("payconiq_sticker_flow", {
             Dialog.confirm("Open Register"),
 
             // Success webhook
-            // initFlow(),
-            // Payconiq.mockCallbackPayconic("IDENTIFIED"),
-            // Payconiq.isPaymentLineWaitingExternalQR(),
-            // Payconiq.mockCallbackPayconic("SUCCEEDED"),
-            // endFlow(),
+            initFlow(),
+            Payconiq.mockCallbackPayconic("IDENTIFIED"),
+            Payconiq.waitingPaymentExternalQRPaymentline(),
+            Payconiq.mockCallbackPayconic("SUCCEEDED"),
+            endFlow(),
 
-            // Success webhook multiple stickers (001, 002)
+            // Success webhook multiple stickers (002, 003)
             productScreenFlow(),
             Payconiq.clickPaymentMethodEditAmount("Payconiq - Sticker 1", "2.00", false),
+            Payconiq.retryPaymentline(),
             Payconiq.clickPaymentMethodEditAmount("Payconiq - Sticker 2", "8.00", false),
+            Payconiq.retryPaymentline(),
             Payconiq.clickNewOrder(),
             productScreenFlow(),
             PaymentScreen.clickPaymentMethod("Payconiq - Sticker 2"),
-            Payconiq.isPaymentLineWaitingExternalQR(),
-            Payconiq.clickOrder("001"),
+            Payconiq.waitingScanExternalQRPaymentline(),
+            Payconiq.clickOrder("002"),
             PaymentScreen.clickPaymentline("Payconiq - Sticker 2", "8.00"),
+            Payconiq.retryPaymentline(),
             Payconiq.clickSendPayment(),
             Dialog.confirm(), // <-- Cannot send a second payment with the same sticker
-            Payconiq.mockCallbackPayconic("SUCCEEDED", 1), // Sticker 2 - Order 002
+            Payconiq.retryPaymentline(),
+            Payconiq.mockCallbackPayconic("SUCCEEDED", 1), // Sticker 2 - Order 003
             PaymentScreen.clickPaymentline("Payconiq - Sticker 2", "8.00"),
+            Payconiq.retryPaymentline(),
             Payconiq.clickSendPayment(),
+            Payconiq.waitingScanExternalQRPaymentline(),
             PaymentScreen.clickPaymentline("Payconiq - Sticker 1", "2.00"),
+            Payconiq.retryPaymentline(),
             Payconiq.clickSendPayment(),
-            Payconiq.mockCallbackPayconic("SUCCEEDED", 3), // Sticker 1 - Order 001
-            Payconiq.mockCallbackPayconic("SUCCEEDED", 2), // Sticker 2 - Order 001
+            Payconiq.waitingScanExternalQRPaymentline(),
+            Payconiq.mockCallbackPayconic("SUCCEEDED", 3), // Sticker 1 - Order 002
+            Payconiq.mockCallbackPayconic("SUCCEEDED", 2), // Sticker 2 - Order 002
             PaymentScreen.clickValidate(),
             ReceiptScreen.isShown(),
-            Payconiq.clickOrder("002"),
+            Payconiq.clickOrder("003"),
             PaymentScreen.clickValidate(),
             ReceiptScreen.isShown(),
             ReceiptScreen.clickNextOrder(),

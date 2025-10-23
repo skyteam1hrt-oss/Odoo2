@@ -31,7 +31,7 @@ function addProductandPay() {
         PaymentScreen.clickPaymentMethod("QR Code", true, { amount: "48" }),
         {
             content: "Display QR Code Payment dialog",
-            trigger: ".button.send_payment_request.highlight",
+            trigger: "button.send_payment_request",
             run: "click",
         },
     ].flat();
@@ -63,7 +63,7 @@ registry.category("web_tour.tours").add("PaymentScreenWithQRPayment", {
             PaymentScreen.validateButtonIsHighlighted(false),
             {
                 content: "Retry to display QR Code Payment dialog",
-                trigger: ".button.send_payment_request.highlight",
+                trigger: "button.send_payment_request",
                 run: "click",
             },
             isQRDisplayedinDialog(),
@@ -87,7 +87,7 @@ registry.category("web_tour.tours").add("PaymentScreenWithQRPaymentSwiss", {
             PaymentScreen.clickPaymentMethod("QR Code", true, { amount: "48" }),
             {
                 content: "Display QR Code Payment dialog",
-                trigger: ".button.send_payment_request.highlight",
+                trigger: "button.send_payment_request",
                 run: "click",
             },
             PaymentScreen.validateButtonIsHighlighted(false),

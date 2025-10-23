@@ -44,8 +44,8 @@ class TestPayconiqModels(TestPayconiq):
                 "amount": 1000,
                 "currency": "EUR",
                 "description": "sample description",
-                "identifyCallbackUrl": f"{const.BASE_CALLBACK_URL}/webhook/payconiq",
-                "callbackUrl": f"{const.BASE_CALLBACK_URL}/webhook/payconiq",
+                "identifyCallbackUrl": f"{self.payment_method_sticker_1.get_base_url()}/webhook/payconiq",
+                "callbackUrl": f"{self.payment_method_sticker_1.get_base_url()}/webhook/payconiq",
             },
         ]
         self.assertEqual(actual, expected)
@@ -65,8 +65,8 @@ class TestPayconiqModels(TestPayconiq):
                 "amount": 1000,
                 "currency": "EUR",
                 "description": "sample description",
-                "identifyCallbackUrl": f"{const.BASE_CALLBACK_URL}/webhook/payconiq",
-                "callbackUrl": f"{const.BASE_CALLBACK_URL}/webhook/payconiq",
+                "identifyCallbackUrl": f"{self.payment_method_sticker_1.get_base_url()}/webhook/payconiq",
+                "callbackUrl": f"{self.payment_method_sticker_1.get_base_url()}/webhook/payconiq",
                 "posId": "pm1",
                 "shopId": "pos2",
                 "shopName": "Shop Name",

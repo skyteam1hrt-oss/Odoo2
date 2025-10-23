@@ -11,12 +11,12 @@ const initFlow = () =>
         ProductScreen.addOrderline("Desk Pad", "1", "10"),
         ProductScreen.clickPayButton(),
         PaymentScreen.clickPaymentMethod("Payconiq - Display"),
-        Payconiq.isPaymentLineWaitingExternalQR(),
+        Payconiq.waitingScanExternalQRPaymentline(),
     ].flat();
 
 const endFlow = () =>
     [
-        Payconiq.isPaymentLineDone(),
+        Payconiq.donePaymentline(),
         PaymentScreen.clickValidate(),
         ReceiptScreen.isShown(),
         ReceiptScreen.clickNextOrder(),
@@ -24,9 +24,9 @@ const endFlow = () =>
 
 const retryFlow = () =>
     [
-        Payconiq.isPaymentLineRetry(),
+        Payconiq.retryPaymentline(),
         Payconiq.clickSendPayment(),
-        Payconiq.isPaymentLineWaitingExternalQR(),
+        Payconiq.waitingScanExternalQRPaymentline(),
         Payconiq.mockCallbackPayconic("SUCCEEDED"),
     ].flat();
 
@@ -39,7 +39,7 @@ registry.category("web_tour.tours").add("payconiq_display_flow", {
             // Success webhook
             initFlow(),
             Payconiq.mockCallbackPayconic("IDENTIFIED"),
-            Payconiq.isPaymentLineWaitingExternalQR(),
+            Payconiq.waitingPaymentExternalQRPaymentline(),
             Payconiq.mockCallbackPayconic("SUCCEEDED"),
             endFlow(),
 
@@ -47,15 +47,15 @@ registry.category("web_tour.tours").add("payconiq_display_flow", {
             ProductScreen.addOrderline("Desk Pad", "1", "10"),
             ProductScreen.clickPayButton(),
             Payconiq.clickPaymentMethodEditAmount("Payconiq - Display", "2.00"),
-            Payconiq.isPaymentLineWaitingExternalQR(),
+            Payconiq.waitingScanExternalQRPaymentline(),
             Payconiq.clickPaymentMethodEditAmount("Payconiq - Display", "8.00"),
-            Payconiq.isPaymentLineWaitingExternalQR(),
+            Payconiq.waitingScanExternalQRPaymentline(),
             Payconiq.mockCallbackPayconic("SUCCEEDED", 2),
             PaymentScreen.clickPaymentline("Payconiq - Display", "2.00"),
-            Payconiq.isPaymentLineDone(),
+            Payconiq.donePaymentline(),
             Payconiq.mockCallbackPayconic("SUCCEEDED", 1),
             PaymentScreen.clickPaymentline("Payconiq - Display", "8.00"),
-            Payconiq.isPaymentLineDone(),
+            Payconiq.donePaymentline(),
             endFlow(),
 
             // Failed webhook and retry

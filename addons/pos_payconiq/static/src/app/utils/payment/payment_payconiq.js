@@ -1,7 +1,7 @@
 import { _t } from "@web/core/l10n/translation";
 import { PaymentInterface } from "@point_of_sale/app/utils/payment/payment_interface";
 import { registry } from "@web/core/registry";
-import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { AlertDialog, ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
 export class PaymentPayconiq extends PaymentInterface {
     setup() {
@@ -67,13 +67,19 @@ export class PaymentPayconiq extends PaymentInterface {
 
         // Payment already initiated
         if (line.payment_status === "waitingPaymentExternalQR") {
-            this.dialog.add(AlertDialog, {
-                title: _t("Oh Snap!"),
-                body: _t(
-                    "The customer is currently completing the payment and it cannot be cancelled right now.\nIf you need to cancel, please ask the customer to do so on their device."
-                ),
+            return new Promise((resolve) => {
+                this.dialog.add(ConfirmationDialog, {
+                    title: _t("Oh Snap!"),
+                    body: _t(
+                        "The customer is currently completing the payment and it cannot be cancelled right now.\nIf you need to cancel, please ask the customer to do so on their device."
+                    ),
+                    confirmLabel: _t("Ok"),
+                    confirm: () => resolve(false),
+                    cancelLabel: _t("Force Cancel"),
+                    cancel: () => resolve(true),
+                    dismiss: () => resolve(false),
+                });
             });
-            return false;
         }
 
         // Payment not yet initiated

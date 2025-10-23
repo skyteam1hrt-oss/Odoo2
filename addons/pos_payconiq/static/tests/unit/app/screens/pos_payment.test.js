@@ -4,13 +4,14 @@ import { definePosModels } from "@point_of_sale/../tests/unit/data/generate_mode
 
 definePosModels();
 
-const createPaymentLine = (store, order, paymentMethod) =>
+const createPaymentLine = (store, order, paymentMethod, data = {}) =>
     store.models["pos.payment"].create({
         amount: 10,
         payment_status: "pending",
         payconiq_id: "azertyuiop",
         payment_method_id: paymentMethod.id,
         pos_order_id: order.id,
+        ...data,
     });
 
 describe("pos_payment.js", () => {
@@ -64,5 +65,30 @@ describe("pos_payment.js", () => {
                 expect(paymentlineSticker.payconiqStickerInProgress).toBe(false);
             }
         });
+    });
+
+    test("handlePaymentResponse", async () => {
+        // Setup pos
+        const store = await setupPosEnv();
+        const order = await getFilledOrder(store);
+        const display = store.models["pos.payment.method"].get(4);
+        const sticker = store.models["pos.payment.method"].get(5);
+
+        // Create paymentlines
+        const paymentlineDisplay = createPaymentLine(store, order, display, {
+            payment_status: "waiting",
+        });
+        const paymentlineSticker = createPaymentLine(store, order, sticker, {
+            payment_status: "waiting",
+        });
+
+        // Assert
+        const result1 = paymentlineDisplay.handlePaymentResponse(true);
+        expect(result1).toBe(false);
+        expect(paymentlineDisplay.payment_status).toBe("waiting");
+
+        const result2 = paymentlineSticker.handlePaymentResponse(false);
+        expect(result2).toBe(false);
+        expect(paymentlineSticker.payment_status).toBe("retry");
     });
 });

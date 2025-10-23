@@ -30,7 +30,11 @@ patch(PaymentScreen.prototype, {
             const line = getLine();
             if (line) {
                 if (line.payment_status === "done") {
-                    this.notification.add(_t("Payment received: %s", line.display_name), {
+                    const amount = this.env.utils.formatCurrency(
+                        line.getAmount(),
+                        this.pos.currency.id
+                    );
+                    this.notification.add(_t("Payment received: %s", amount), {
                         type: "success",
                     });
                 } else {
@@ -48,10 +52,10 @@ patch(PaymentScreen.prototype, {
                 ["waitingPaymentExternalQR", "waitingScanExternalQR"].includes(line.payment_status)
             ) {
                 line.setPaymentStatus("retry");
-            }
 
-            const message = this._getErrorMessage(status);
-            this.notification.add(message, { type: "warning" });
+                const message = this._getErrorMessage(status);
+                this.notification.add(message, { type: "warning" });
+            }
         }
     },
 

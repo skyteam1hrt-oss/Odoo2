@@ -32,9 +32,6 @@ export class PaymentInterface {
         this.payment_method_id = payment_method_id;
         this.supports_refunds = true;
         this.supports_reversals = false;
-        this.handle_payment_response_later = false;
-        this.handle_payment_cancel_response_later = false;
-        this.handle_payment_reversal_response_later = false;
     }
 
     /**

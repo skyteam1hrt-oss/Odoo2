@@ -1,15 +1,17 @@
 import base64
 import json
 import logging
+from binascii import Error as BinasciiError
 from datetime import datetime, timedelta, timezone
 
 import requests
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives.hashes import SHA256
 
-from odoo import http, tools
+from odoo import _, http, tools
 from odoo.exceptions import AccessDenied
 from odoo.http import request
 
@@ -43,7 +45,7 @@ class PayconiqController(http.Controller):
 
         try:
             self.verify_payconiq_signature(request.httprequest)
-        except Exception as e:
+        except AccessDenied as e:
             _logger.error("Payconiq signature verification failed: %s", e)
             return http.Response(status=403)
 
@@ -121,10 +123,7 @@ class PayconiqController(http.Controller):
         signed_data = f"{protected_b64}.{payload_b64}".encode()
 
         # Decode the signature from base64url
-        try:
-            signature_bytes = self._b64url_decode(signature_b64)
-        except Exception:
-            raise AccessDenied("Invalid base64 signature")
+        signature_bytes = self._b64url_decode(signature_b64)
 
         # Handle EC (ES256)
         if isinstance(public_key, ec.EllipticCurvePublicKey):
@@ -139,8 +138,10 @@ class PayconiqController(http.Controller):
                     signed_data,
                     ec.ECDSA(SHA256()),
                 )
-            except Exception:
-                raise AccessDenied("ECDSA signature verification failed")
+            except InvalidSignature as e:
+                raise AccessDenied(
+                    _("-- ECDSA signature verification failed --\n%s") % e,
+                )
 
         # Handle RSA (RS256)
         elif isinstance(public_key, rsa.RSAPublicKey):
@@ -151,12 +152,12 @@ class PayconiqController(http.Controller):
                     padding.PKCS1v15(),
                     SHA256(),
                 )
-            except Exception:
-                raise AccessDenied("RSA signature verification failed")
+            except InvalidSignature as e:
+                raise AccessDenied(_("-- RSA signature verification failed --\n%s") % e)
 
         # Unsupported key type
         else:
-            raise AccessDenied("Unsupported public key type")
+            raise AccessDenied(_("-- Unsupported public key type --"))
 
     def _validate_critical_headers(self, protected: dict, request_url: str):
         """Validate Payconiq-specific critical headers in the JWS protected header."""
@@ -184,12 +185,12 @@ class PayconiqController(http.Controller):
         iat_str = protected.get(const.IAT_KEY)
         try:
             issued_at = datetime.strptime(iat_str, "%Y-%m-%dT%H:%M:%S.%fZ")
-            issued_at = issued_at.replace(tzinfo=timezone.utc)
-            delta = (datetime.now(timezone.utc) - issued_at).total_seconds()
-            if delta > 500:
-                crit_errors.append(f"Issued-at time too old: {iat_str}")
-        except Exception:
-            crit_errors.append("Invalid or missing iat format")
+        except (TypeError, ValueError) as e:
+            crit_errors.append(f"-- Invalid or missing iat format -- {e}")
+        issued_at = issued_at.replace(tzinfo=timezone.utc)
+        delta = (datetime.now(timezone.utc) - issued_at).total_seconds()
+        if delta > 500:
+            crit_errors.append(f"Issued-at time too old: {iat_str}")
 
         # Validate jti (unique ID)
         jti = protected.get(const.JTI_KEY)
@@ -232,21 +233,21 @@ class PayconiqController(http.Controller):
         # Get the 'Signature' header
         signature = request.headers.get("Signature")
         if not signature:
-            raise AccessDenied("Missing Signature header")
+            raise AccessDenied(_("-- Missing Signature header --"))
 
         # The JWS is in the form: protected_b64..signature_b64 (note: payload is detached)
         try:
             protected_b64, _empty_playload_64, signature_b64 = signature.split(".")
-        except Exception:
-            raise AccessDenied("Malformed Signature format")
+        except (ValueError, AttributeError, TypeError) as e:
+            raise AccessDenied(_("-- Malformed Signature format --\n%s") % e)
 
         # Decode the protected header (JOSE header)
         try:
             protected_json = self._b64url_decode(protected_b64).decode("utf-8")
             protected = json.loads(protected_json)
             kid = protected["kid"]  # Get the Key ID used to fetch the JWK
-        except Exception as e:
-            raise AccessDenied("Unable to decode or parse protected header: %s" % e)
+        except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError) as e:
+            raise AccessDenied(_("-- Unable to decode or parse protected header --\n%s") % e)
 
         return protected_b64, signature_b64, kid, protected
 
@@ -256,7 +257,7 @@ class PayconiqController(http.Controller):
         cache_param = (
             request.env["ir.config_parameter"]
             .sudo()
-            .get_param("pos_payconiq.jwk_cache")
+            .get_str("pos_payconiq.jwk_cache")
         )
 
         cache = json.loads(cache_param) if cache_param else {}
@@ -287,7 +288,7 @@ class PayconiqController(http.Controller):
         response = requests.get(const.JWKS_URL, timeout=5)
         response.raise_for_status()
         jwks = response.json().get("keys", [])
-        request.env["ir.config_parameter"].sudo().set_param(
+        request.env["ir.config_parameter"].sudo().set_str(
             "pos_payconiq.jwk_cache",
             json.dumps(
                 {
@@ -298,7 +299,7 @@ class PayconiqController(http.Controller):
         )
         jwk_data = get_jwk_data()
         if not jwk_data:
-            raise AccessDenied("JWK with kid %s not found after JWKS refresh" % kid)
+            raise AccessDenied(_("-- JWK with kid %s not found after JWKS refresh --") % kid)
         return jwk_data
 
     def _build_public_key(self, jwk: dict):
@@ -321,10 +322,12 @@ class PayconiqController(http.Controller):
             public_numbers = rsa.RSAPublicNumbers(e, n)
             return public_numbers.public_key(default_backend())
 
-        msg = f"Unsupported key type: {kty}"
-        raise AccessDenied(msg)
+        raise AccessDenied(_("-- Unsupported key type: %s --") % kty)
 
     def _b64url_decode(self, data: str) -> bytes:
         """Decode a base64url-encoded string without padding."""
-        padding = "=" * (-len(data) % 4)
-        return base64.urlsafe_b64decode(data + padding)
+        try:
+            padding = "=" * (-len(data) % 4)
+            return base64.urlsafe_b64decode(data + padding)
+        except (ValueError, TypeError, BinasciiError) as e:
+            raise AccessDenied(_("-- Base64url decode error --\n%s") % e)

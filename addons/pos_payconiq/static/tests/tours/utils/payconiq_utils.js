@@ -15,23 +15,21 @@ export function wait(delay) {
 export function clickSendPayment() {
     return {
         content: "click send payment button",
-        trigger: ".paymentline .send_payment_request",
+        trigger: ".paymentline_status .send_payment_request",
         run: "click",
     };
 }
-
 export function clickCancelPayment() {
     return {
         content: "click cancel payment button",
-        trigger: ".paymentline .send_payment_cancel",
+        trigger: ".paymentline_status .send_payment_cancel",
         run: "click",
     };
 }
-
 export function clickForceDonePayment() {
     return {
         content: "click force done payment button",
-        trigger: ".paymentline .send_force_done",
+        trigger: ".paymentline_status .send_force_done",
         run: "click",
     };
 }
@@ -69,31 +67,34 @@ export function mockCallbackPayconic(status, fromEnd = 1) {
 }
 
 /* --------------------------- PAYMENT LINE STATUS -------------------------- */
-export function isPaymentLinePending() {
+export function pendingPaymentline() {
     return {
-        content: `check if payment line is pending`,
-        trigger: `.paymentline .send_payment_request:contains('Send')`,
+        content: `check if paymentline.payment_status === 'pending'`,
+        trigger: `.paymentline_status .paymentline_status_title:contains('Payment request pending')`,
     };
 }
-
-export function isPaymentLineRetry() {
+export function retryPaymentline() {
     return {
-        content: `check if payment line is retry`,
-        trigger: `.paymentline .send_payment_request:contains('Retry')`,
+        content: `check if paymentline.payment_status === 'retry'`,
+        trigger: `.paymentline_status .paymentline_status_title:contains('Transaction cancelled')`,
     };
 }
-
-export function isPaymentLineWaitingExternalQR() {
+export function waitingScanExternalQRPaymentline() {
     return {
-        content: `check if payment line is waiting for processing external QR`,
-        trigger: `.paymentline .send_force_done`,
+        content: `check if paymentline.payment_status === 'waitingScanExternalQR'`,
+        trigger: `.paymentline_status .paymentline_status_title:contains('Waiting for the customer to scan the QR Code')`,
     };
 }
-
-export function isPaymentLineDone() {
+export function waitingPaymentExternalQRPaymentline() {
     return {
-        content: `check if payment line is done`,
-        trigger: `.paymentline_status .paymentline_status_title:contains('Successful')`,
+        content: `check if paymentline.payment_status === 'waitingPaymentExternalQR'`,
+        trigger: `.paymentline_status .paymentline_status_title:contains('Waiting for the customer to complete the payment')`,
+    };
+}
+export function donePaymentline() {
+    return {
+        content: `check if paymentline.payment_status === 'done'`,
+        trigger: `.paymentline_status .paymentline_status_title:contains('Payment Successful')`,
     };
 }
 

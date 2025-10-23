@@ -81,18 +81,11 @@ export class PosPayment extends Base {
 
     // ----- Payment Request -----
     async pay() {
-        if (this.payment_method_id.payment_method_type === "qr_code") {
-            const success = await this.pos.showQR(this);
-            return this.handlePaymentResponse(success);
-        }
-
         if (this.payment_terminal) {
             this.setPaymentStatus("waiting");
         }
         const success = await this.payment_interface.sendPaymentRequest(this.uuid);
-        return this.payment_interface.handle_payment_response_later
-            ? this.handlePaymentResponseLater(success)
-            : this.handlePaymentResponse(success);
+        return this.handlePaymentResponse(success);
     }
 
     handlePaymentResponse(isPaymentSuccessful) {
@@ -101,22 +94,13 @@ export class PosPayment extends Base {
         return isPaymentSuccessful;
     }
 
-    handlePaymentResponseLater(isPaymentSuccessful) {
-        if (!isPaymentSuccessful) {
-            this.setPaymentStatus("retry");
-        }
-        return false;
-    }
-
     // ----- Payment Cancel -----
     async cancelPayment(order) {
         if (this.payment_terminal) {
             this.setPaymentStatus("waitingCancel");
         }
         const isCancelSuccessful = await this.payment_interface.sendPaymentCancel(order, this.uuid);
-        return this.payment_interface.handle_cancel_response_later
-            ? this.handlePaymentCancelResponseLater(isCancelSuccessful)
-            : this.handlePaymentCancelResponse(isCancelSuccessful);
+        return this.handlePaymentCancelResponse(isCancelSuccessful);
     }
 
     handlePaymentCancelResponse(isCancelSuccessful) {
@@ -129,19 +113,13 @@ export class PosPayment extends Base {
         return isCancelSuccessful;
     }
 
-    handlePaymentCancelResponseLater(isCancelSuccessful) {
-        return false;
-    }
-
     // ----- Payment Reversal -----
     async reversePayment() {
         if (this.payment_terminal) {
             this.setPaymentStatus("reversing");
         }
         const isReversalSuccessful = await this.payment_interface.sendPaymentReversal(this.uuid);
-        return this.payment_interface.handle_payment_reversal_response_later
-            ? this.handlePaymentReversalResponseLater(isReversalSuccessful)
-            : this.handlePaymentReversalResponse(isReversalSuccessful);
+        return this.handlePaymentReversalResponse(isReversalSuccessful);
     }
 
     handlePaymentReversalResponse(isReversalSuccessful) {
@@ -154,10 +132,6 @@ export class PosPayment extends Base {
         }
 
         return isReversalSuccessful;
-    }
-
-    handlePaymentReversalResponseLater(isReversalSuccessful) {
-        return false;
     }
 
     /**

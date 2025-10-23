@@ -204,7 +204,7 @@ describe("payment_screen.js", () => {
                     });
 
                     expect(paymentline.payment_status).toBe("done");
-                    await new Promise((resolve) => setTimeout(resolve, 200)); // Wait for the validate order (async)
+                    await new Promise((resolve) => setTimeout(resolve, 500)); // Wait for the validate order (async)
                     expect(paymentScreen.currentOrder.state).toBe(isLast ? "paid" : "draft"); // <--- Autovalidate called
                 }
             });

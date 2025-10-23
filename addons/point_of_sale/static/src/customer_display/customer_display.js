@@ -18,6 +18,7 @@ export class CustomerDisplay extends Component {
         this.dialog = useService("dialog");
         this.order = useService("customer_display_data");
         const singleDialog = useSingleDialog();
+        this.previousQrPaymentData = null;
 
         this.scrollableRef = useRef("scrollable");
         useEffect(() => {
@@ -28,10 +29,14 @@ export class CustomerDisplay extends Component {
 
         useEffect(
             (qrPaymentData) => {
-                singleDialog.close();
+                if (!qrPaymentData || qrPaymentData.qrCode !== this.previousQrPaymentData?.qrCode) {
+                    singleDialog.close();
+                }
                 if (qrPaymentData) {
                     singleDialog.open(CustomerFacingQR, qrPaymentData);
                 }
+
+                this.previousQrPaymentData = qrPaymentData;
             },
             () => [this.order.qrPaymentData]
         );

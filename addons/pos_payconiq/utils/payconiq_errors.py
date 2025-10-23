@@ -1,6 +1,7 @@
 import logging
 from json import JSONDecodeError
 
+from odoo import _
 from odoo.exceptions import AccessError
 
 _logger = logging.getLogger(__name__)
@@ -37,4 +38,4 @@ def check_payconiq_http_status(response, errors):
 
         except JSONDecodeError:
             _logger.exception("Failed to decode Payconiq JSON error response")
-            raise AccessError("Invalid response from Payconiq: unable to decode error message.")
+            raise AccessError(_("Invalid response from Payconiq: unable to decode error message."))

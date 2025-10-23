@@ -133,19 +133,6 @@ export class PaymentScreen extends Component {
         setTimeout(() => (this.pos.addAnimation = false), 1000);
     }
     async addNewPaymentLine(paymentMethod) {
-        if (
-            paymentMethod.type === "pay_later" &&
-            (!this.currentOrder.to_invoice ||
-                this.pos.models["ir.module.module"].find((m) => m.name === "pos_settle_due")
-                    ?.state !== "installed")
-        ) {
-            this.notification.add(
-                _t(
-                    "To ensure due balance follow-up, generate an invoice or download the accounting application. "
-                ),
-                { autocloseDelay: 7000 }
-            );
-        }
         if (this.pos.electronicPaymentInProgress()) {
             this.dialog.add(AlertDialog, {
                 title: _t("Oh snap !"),
@@ -290,15 +277,10 @@ export class PaymentScreen extends Component {
             this.numberBuffer.reset();
         };
         const status = line.getPaymentStatus();
-        if (["waiting", "waitingCard", "timeout"].includes(status)) {
-            line.setPaymentStatus("waitingCancel");
-            line.payment_method_id.payment_terminal
-                .sendPaymentCancel(this.currentOrder, uuid)
-                .then((success) => success && finalizeDeletion());
-        } else if (["waitingScanExternalQR", "waitingPaymentExternalQR"].includes(status)) {
-            line.payment_method_id.payment_qr
-                .sendPaymentCancel(line)
-                .then((success) => success && finalizeDeletion());
+        const statusTerminal = ["waiting", "waitingCard", "timeout"];
+        const statusQR = ["waitingScanExternalQR", "waitingPaymentExternalQR"];
+        if (statusTerminal.concat(statusQR).includes(status)) {
+            line.cancelPayment(this.currentOrder).then((success) => success && finalizeDeletion());
         } else if (status !== "waitingCancel") {
             finalizeDeletion();
         }
@@ -335,9 +317,16 @@ export class PaymentScreen extends Component {
             line.can_be_reversed = false;
         });
 
+        let isPaymentSuccessful = false;
+        if (line.payment_method_id.payment_method_type === "qr_code") {
+            const resp = await this.pos.showQR(line);
+            isPaymentSuccessful = line.handlePaymentResponse(resp);
+        } else {
+            isPaymentSuccessful = await line.pay();
+        }
+
         // Automatically validate the order when after an electronic payment,
         // the current order is fully paid and due is zero.
-        const isPaymentSuccessful = await line.pay();
         if (isPaymentSuccessful) {
             this.autoValidateOrder(line.pos_order_id, false);
         }
