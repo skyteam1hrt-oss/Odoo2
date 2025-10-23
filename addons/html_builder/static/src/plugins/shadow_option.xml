@@ -7,13 +7,13 @@
             <BuilderSelectItem actionParam="''">
                 None
             </BuilderSelectItem>
-            <BuilderSelectItem actionParam="'shadow'">
+            <BuilderSelectItem actionParam="'shadow'" buttonOptions="getButtonOptions('shadow')">
                 Normal
             </BuilderSelectItem>
-            <BuilderSelectItem actionParam="'shadow-sm'">
+            <BuilderSelectItem actionParam="'shadow-sm'" buttonOptions="getButtonOptions('shadow-sm')">
                 Small
             </BuilderSelectItem>
-            <BuilderSelectItem actionParam="'shadow-lg'">
+            <BuilderSelectItem actionParam="'shadow-lg'" buttonOptions="getButtonOptions('shadow-lg')">
                 Large
             </BuilderSelectItem>
             <BuilderSelectItem id="'custom_shadow'" actionParam="'o-shadow-custom'">

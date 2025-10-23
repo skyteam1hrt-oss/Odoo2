@@ -466,7 +466,7 @@ describe("animate text in toolbar", () => {
         expect(":iframe span:contains('bc')").toHaveClass("o_anim_fade_in");
 
         // click on an animation effect and it is changed on the span
-        await contains("div:has(>div[data-action-value=o_anim_rotate_in]) + button").click();
+        await contains("div:has(div[data-action-value=o_anim_rotate_in]) + button").click();
         await contains("div[data-action-value=o_anim_rotate_in]:not(.d-none *)").click();
         expect(":iframe span:contains('bc')").toHaveClass("o_anim_rotate_in");
         expect(":iframe span:contains('bc')").not.toHaveClass("o_anim_fade_in");

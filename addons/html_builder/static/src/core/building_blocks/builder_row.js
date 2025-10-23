@@ -1,3 +1,4 @@
+import { isElementInViewport } from "@html_builder/utils/utils";
 import { Component, onMounted, useEffect, useRef, useState } from "@odoo/owl";
 import { useTransition } from "@web/core/transition";
 import { uniqueId } from "@web/core/utils/functions";
@@ -42,15 +43,17 @@ export class BuilderRow extends Component {
             this.collapseContentId = uniqueId("builder_collapse_content_");
         }
 
+        this.root = useRef("root");
         this.labelRef = useRef("label");
         this.collapseContentRef = useRef("collapse-content");
         let isMounted = false;
 
         onMounted(() => {
             if (this.props.initialExpandAnim) {
+                const delay = isElementInViewport(this.root.el) ? 150 : 600;
                 setTimeout(() => {
                     this.toggleCollapseContent();
-                }, 150);
+                }, delay);
             }
         });
 

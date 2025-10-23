@@ -93,6 +93,23 @@
         background-color: $o-we-bg-darker;
         color: var(--o-hb-select-color);
     }
+
+    .o-hb-select-item-button {
+        border-bottom: $o-we-border-width solid var(--border-color) !important;
+        border-radius: 0;
+
+        &::before {
+            color: #{$o-we-color-global};
+        }
+        
+        &.focus::before {
+            color: lighten($o-we-color-global, 50%);
+        }
+        
+        &:focus-visible {
+            box-shadow: none;
+        }
+    }
 }
 
 .o_builder_open {
@@ -102,3 +119,10 @@
         }
     }
 }
+
+.o-hb-select-item-wrapper {
+    &:has(.focus) {
+        background-color: var(--o-hb-select-bg-hover) !important;
+    }
+}
+

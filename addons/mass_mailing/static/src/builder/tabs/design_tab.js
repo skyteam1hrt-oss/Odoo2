@@ -7,6 +7,8 @@ export class DesignTab extends Component {
     static components = { OptionsContainer };
     static props = {
         colorPresetToShow: { optional: true },
+        shadowSizeToShow: { type: String | null, optional: true },
+        scrollIntoViewSelector: { type: String | null, optional: true },
     };
 
     setup() {
