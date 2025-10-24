@@ -15,11 +15,15 @@ To publish a member, set a *Level* in their contact form and click the *Publish*
         'security/ir.model.access.csv',
         'security/ir_rule.xml',
         'views/res_partner_grade_views.xml',
+        'views/website_partnership_templates.xml',
     ],
     'demo': [
         'demo/res_partner_grade_demo.xml',
     ],
     'assets': {
+        'html_builder.assets': [
+            'website_partnership/static/src/website_builder/**/*',
+        ],
         'web.assets_tests': [
             'website_partnership/static/tests/tours/*',
         ],
