@@ -1,0 +1,101 @@
+<odoo>
+    <template id="report_return_slip_document">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <t t-foreach="docs" t-as="sol">
+                    <t t-set="picking" t-value="picking.with_context(lang=picking._get_report_lang())"/>
+                    <div class="page">
+                        <div class="oe_structure"/>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <img
+                                t-if="picking.company_id.logo"
+                                t-att-src="'data:image/png;base64,%s' % picking.company_id.logo.decode()"
+                                style="max-height: 60px;"
+                            />
+                        </div>
+                        <div class="row mt8">
+                            <div class="col-8">
+                                <h3 style="margin-top: 20px;">RETURN OF <t t-out="picking.name"/></h3>
+                                <p>Please put this document inside your return parcel.<br/>
+                                Your parcel must be sent to this address:
+                                </p>
+                                <div
+                                    t-field="picking.company_id.partner_id"
+                                    t-options='{
+                                        "widget": "contact",
+                                        "fields": ["address", "name", "phone"],
+                                        "no_marker": True,
+                                        "phone_icons": True,
+                                    }'
+                                />
+                            </div>
+                            <div class="col-4 text-center mt-4">
+                                <div
+                                    t-field="picking.name"
+                                    t-options="{
+                                        'widget': 'barcode',
+                                        'width': 200,
+                                        'height': 40,
+                                        'humanreadable': 1,
+                                    }"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Return reason -->
+                        <div class="row mt8">
+                            <div class="col-8">
+                                <strong>Return reason:</strong>
+                                <div style="font-size: 14px;">
+                                    <t t-out="return_reason.name"/>
+                                </div>
+                            </div>
+                            <div class="col-4 text-center mt-4">
+                                <div
+                                    t-field="return_reason.name"
+                                    t-options="{
+                                        'widget': 'barcode',
+                                        'width': 200,
+                                        'height': 40,
+                                        'humanreadable': 1,
+                                    }"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Product list -->
+                        <div style="margin-top: 30px;">
+                            <strong>Returned products</strong>
+                            <t t-foreach="picking.move_ids" t-as="move">
+                                <div style="display: flex; margin-top: 10px; align-items: center;">
+                                    <img
+                                        t-if="move.product_id.image_128"
+                                        t-att-src="'data:image/png;base64,%s' % move.product_id.image_128.decode()"
+                                        style="width: 80px; height: 80px; object-fit: contain; margin-right: 10px;"
+                                    />
+                                    <div>
+                                        <strong t-out="move.product_id.display_name"/>
+                                        <br/>
+                                        <span t-out="move.lot_ids and ', '.join(move.lot_ids.mapped('name'))"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- Report Action -->
+    <record id="action_report_return_slip" model="ir.actions.report">
+        <field name="name">Return Label</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">website_sale_stock.report_return_slip_document</field>
+        <field name="report_file">website_sale_stock.report_return_slip_document</field>
+        <field name="print_report_name">'CV - %s' % (object.name)</field>
+        <field name="binding_model_id" eval="False"/> <!-- Don't display it under Print menu -->
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

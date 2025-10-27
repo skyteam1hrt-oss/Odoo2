@@ -1,5 +1,8 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import json
+from collections import defaultdict
+
 from odoo.exceptions import AccessError, MissingError
 from odoo.http import request, route
 
@@ -61,6 +64,7 @@ class CustomerPortal(sale_portal.CustomerPortal):
 
             line_vals = {
                 **self._get_return_order_line_data(line),
+                'line_id': line.id,
                 'type': line.product_id.type,
                 'name': line.name_short,
                 'description_sale': line.product_id.description_sale or '' + line._get_sale_order_line_multiline_description_variants(),
@@ -77,6 +81,7 @@ class CustomerPortal(sale_portal.CustomerPortal):
                 ):
                     line_vals = {
                         **line_vals,
+                        'delivery_id': picking.id,
                         'delivery_name': picking.name,
                         'delivered_qty': move.quantity,
                         'lot_name': ', '.join(move.lot_ids.mapped('name')) if move.lot_ids else False,
@@ -84,3 +89,23 @@ class CustomerPortal(sale_portal.CustomerPortal):
                     result['products'].append(line_vals)
 
         return result
+
+    @route('/my/orders/return_order/download_label', type='http', auth="user")
+    def return_order_dowload_label(self, product_details='', return_reason='', token=False):
+        """
+        """
+        product_details = json.loads(product_details)
+        selected_lines = [
+            product['line_id'] for product in product_details if product_details.get('quantity')
+        ]
+        pdf = request.env['ir.actions.report'].sudo()._render_qweb_pdf(
+            'website_sale_stock.action_report_return_slip',
+            selected_lines, data={
+                'return_reason': self.env['return.reason'].browse(int(return_reason)),
+            },
+        )[0]
+        pdfhttpheaders = [
+            ('Content-Type', 'application/pdf'),
+            ('Content-Length', len(pdf)),
+        ]
+        return request.make_response(pdf, headers=pdfhttpheaders)

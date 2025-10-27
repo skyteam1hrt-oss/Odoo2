@@ -19,14 +19,20 @@ Then it can be made specific at the product level.
         # Security
         'security/ir.model.access.csv',
 
+        # Views
         'views/product_template_views.xml',
         'views/return_reason_views.xml',  # used in res_config_settings_views.xml file
         'views/res_config_settings_views.xml',
         'views/sale_portal_templates.xml',
         'views/website_sale_stock_templates.xml',
         'views/website_pages_views.xml',
+
+        # Data
         'data/template_email.xml',
         'data/ir_cron_data.xml',
+
+        # Report
+        'report/return_slip_report.xml',
     ],
     'demo': [
         'data/return_reason_demo.xml',

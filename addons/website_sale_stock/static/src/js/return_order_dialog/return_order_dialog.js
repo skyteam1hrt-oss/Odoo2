@@ -7,6 +7,7 @@ import { _t } from '@web/core/l10n/translation';
 import { rpc } from '@web/core/network/rpc';
 import { session } from '@web/session';
 import { QuantityButtons } from '@sale/js/quantity_buttons/quantity_buttons';
+import { download } from '@web/core/network/download';
 
 export class ReturnOrderDialog extends Component {
     static components = { Dialog, QuantityButtons };
@@ -61,7 +62,8 @@ export class ReturnOrderDialog extends Component {
     }
 
     async onContinue() {
-        const errorMessage = this._getErrorMessage();
+        const returnReason = document.querySelector('select[name="return_reason"]').value;
+        const errorMessage = this._getErrorMessage(returnReason);
         if (errorMessage) {
             this.dialog.add(ConfirmationDialog, {
                 title: _t("Error"),
@@ -69,7 +71,6 @@ export class ReturnOrderDialog extends Component {
             });
             return;
         }
-        console.log(session)
         const companyDetails = await this.orm.call(
             'res.company', 'get_detailed_address', [session.website_company_id]
         );
@@ -82,16 +83,20 @@ ${companyDetails}`),
             confirmLabel: _t("Download Label"),
             cancelLabel: _t("Close"),
             confirm: async () => {
-                // debugger
+                await download({
+                    url: 'return_order/download_label',
+                    data: {
+                        product_details: JSON.stringify(this.state.products),
+                        return_reason: returnReason,
+                    },
+                });
             },
-            cancel: () => {
-            },
+            cancel: () => {},
         });
     }
 
-    _getErrorMessage() {
-        const returnReasons = document.querySelector('select[name="return_reason"]');
-        if (!returnReasons.value) {
+    _getErrorMessage(returnReason) {
+        if (!returnReason) {
             return _t("Please select a return reason.");
         }
         const noReturnProduct = this.state.products.every(product => Number(product.quantity) === 0);
