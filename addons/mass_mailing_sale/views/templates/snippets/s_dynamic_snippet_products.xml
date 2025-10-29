@@ -1,0 +1,60 @@
+<odoo>
+    <template id="s_products" name="Products (Mailing)">
+        <section class="s_mail_block_event o_mail_snippet_general bg-100" data-vxml="001">
+            <div class="container">
+                <div class="row align-items-center snippet_preview_data">
+                    <t t-foreach="[1,2,3]" t-as="key">
+                        <div class="col-md-4 d-flex justify-content-center s_dynamic_record pt32 pb32" data-model="product.template">
+                            <div class="d-flex flex-column w-100 h-100">
+                                <img class="img img-fluid o_mass_mailing_snippet_image w-100" src="/web/image/mass_mailing.s_product_list_default_image_2"/>
+                                <div class="o_product_information flex-grow-1 flex-shrink-1 p-2" aria-label="Product information">
+                                    <h3 class="title h6 text-break">Select the products you want to display!</h3>
+                                    <p class="text-muted">Click on this block, then select products using the panel on the right.</p>
+                                    <p class="pt-2">
+                                        <span class="mb-0 fw-bold nowrap">$40</span>
+                                        <del class="text-muted ms-1 me-1 mb-0 nowrap">$50</del>
+                                    </p>
+                                </div>
+                                <div class="pt-2">
+                                    <a class="w-100 d-block btn btn-primary text-center" href="#" target="_blank" role="button">
+                                        See Product
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <template id="mass_mailing_sale.s_dynamic_products_fragment">
+        <div class="d-flex flex-column w-100 h-100 p-2 mb-2" t-att-data-product-id="record.id">
+            <span class="o_not_editable">
+                <img class="img img-fluid o_mass_mailing_snippet_image w-100 o_editable_media"
+                    t-attf-src="/web/image/product.template/{{record.id}}/image_1024" t-attf-alt="{{record.name}} Image"
+                    t-attf-data-original-src="/web/image/product.template/{{record.id}}/image_1024"/>
+            </span>
+            <div class="o_product_information p-2" aria-label="Product information">
+                <h3 class="title h6 text-break" t-out="record.name">Product Name</h3>
+                <p class="text-muted" t-if="record.description_sale" t-out="record.description_sale"/>
+            </div>
+            <div class="o_product_information_footer p-2 text-muted" aria-label="Price information">
+                <p>
+                    <span class="mb-0 nowrap" style="font-weight: 600">
+                        <t t-out="record.list_price" t-options="{'widget': 'monetary', 'display_currency': record.currency_id}"/>
+                    </span>
+                    <del class="text-muted ms-1 me-1 mb-0 nowrap" t-if="record.standard_price">
+                        <t t-out="record.standard_price" t-options="{'widget': 'monetary', 'display_currency': record.currency_id}"/>
+                    </del>
+
+                </p>
+                <div class="pt-2">
+                    <a class="w-100 d-block btn btn-primary text-center" href="#" target="_blank" role="button">
+                        See Product
+                    </a>
+                </div>
+            </div>
+        </div>
+    </template>
+</odoo>

@@ -20,4 +20,9 @@
         </div>
     </template>
 
+    <template id="mass_mailing_sale.s_dynamic_products_fragment">
+        <xpath expr="//a[@target='_blank']" position="attributes">
+            <attribute name="t-att-href">record.website_absolute_url or "#"</attribute>
+        </xpath>
+    </template>
 </odoo>
