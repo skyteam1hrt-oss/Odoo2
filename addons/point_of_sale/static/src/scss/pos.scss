@@ -171,7 +171,7 @@ select > option {
 @for $size from 2 through length($o-colors) {
     .o_colorlist_item_color_transparent_#{$size - 1} {
         $-border-color: adjust-color(nth($o-colors, $size), $lightness: 15%, $saturation: 5%);
-        $-background-color: adjust-color(nth($o-colors, $size), $lightness: 25%, $saturation: 5%);
+        $-background-color: mix(nth($o-colors, $size), $o-view-background-color, 15%);
         --bg: #{$-background-color};
         --hover-bg: #{darken($-background-color, 5%)};
         --border-color: #{$-border-color};
