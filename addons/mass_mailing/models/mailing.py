@@ -1190,6 +1190,15 @@ class MailingMailing(models.Model):
             if mailings:
                 mailings._action_send_statistics()
 
+    @api.model
+    def render_dynamic_template(self, template_key, model, id):
+        if not '.s_dynamic_' in template_key:
+            return ''
+        record = self.env[model].browse([id])
+        return self.env['ir.qweb'].with_context(inherit_branding=False)._render(template_key, dict(
+            record=record,
+        ))
+
     # ------------------------------------------------------
     # STATISTICS
     # ------------------------------------------------------
