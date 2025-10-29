@@ -15,7 +15,7 @@ import { closestScrollableY } from "@web/core/utils/scrolling";
  */
 export class OverlayPlugin extends Plugin {
     static id = "overlay";
-    static dependencies = ["history"];
+    static dependencies = ["history", "selection"];
     static shared = ["createOverlay"];
     resources = {
         step_added_handlers: this.getScrollContainer.bind(this),
@@ -110,6 +110,9 @@ export class Overlay {
                     isOverlayOpen: this.isOverlayOpen.bind(this),
                     history: {
                         ignoreDOMMutations: this.plugin.dependencies.history.ignoreDOMMutations,
+                    },
+                    selection: {
+                        getSelectionData: this.plugin.dependencies.selection.getSelectionData,
                     },
                 }),
                 {

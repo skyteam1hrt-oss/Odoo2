@@ -27,6 +27,7 @@ export class EditorOverlay extends Component {
         bus: Object,
         getContainer: Function,
         history: Object,
+        selection: Object,
         close: Function,
         isOverlayOpen: Function,
 
@@ -109,10 +110,11 @@ export class EditorOverlay extends Component {
     getSelectionTarget() {
         const doc = this.props.editable.ownerDocument;
         const selection = doc.getSelection();
+        const selectionData = this.props.selection.getSelectionData();
         if (!selection || !selection.rangeCount || !this.props.isOverlayOpen()) {
             return null;
         }
-        const inEditable = this.props.editable.contains(selection.anchorNode);
+        const inEditable = selectionData.currentSelectionIsInEditable;
         let range;
         if (inEditable) {
             range = selection.getRangeAt(0);
