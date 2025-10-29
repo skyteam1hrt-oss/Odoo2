@@ -2924,6 +2924,8 @@ export class PosStore extends WithLazyGetterTrap {
                     if (linkOldNewLines[link.uuid] >= link.qty) {
                         continue;
                     }
+
+                    link.uiState.applied_combo_uuid = oldLine.uuid;
                     if (link.qty >= concernedLinesQty[oldLine.uuid]) {
                         this.handlePreparationHistory(
                             this.selectedOrder.last_order_preparation_change.lines,
