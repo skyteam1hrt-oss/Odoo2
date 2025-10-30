@@ -27,6 +27,7 @@
                     />
                 </header>
                 <field name="message_needaction" column_invisible="True"/>
+                <field name="stage_id_color" column_invisible="True"/>
                 <field name="last_stage_id" column_invisible="True"/>
                 <field name="date_last_stage_update" column_invisible="True"/>
                 <field name="partner_name" string="Name" readonly="1" optional="show"/>
@@ -34,7 +35,7 @@
                 <field name="email_from" readonly="1" optional="hide"/>
                 <field name="partner_phone" widget="phone" readonly="1" optional="hide"/>
                 <field name="job_id" optional="show" column_invisible="context.get('default_talent_pool_ids')"/>
-                <field name="stage_id" widget="badge_rotting" optional="show" column_invisible="context.get('default_talent_pool_ids')"/>
+                <field name="stage_id" widget="badge_rotting" optional="show" options="{'color_field': 'stage_id_color'}" column_invisible="context.get('default_talent_pool_ids')"/>
                 <field name="kanban_state" widget="state_selection" string="State" optional="hide"/> 
                 <field name="priority" widget="priority" nolabel="1" optional="show"/>
                 <field name="categ_ids" widget="many2many_tags" options="{'color_field': 'color', 'on_tag_click': 'edit_color'}" optional="show"/>
@@ -141,10 +142,6 @@
                 <widget name="web_ribbon" title="Archived" bg_color="text-bg-secondary" invisible="application_status != 'archived'"/>
                 <widget name="web_ribbon" title="Hired" invisible="application_status != 'hired'" />
                 <field name="active" invisible="1"/>
-                <field name="legend_normal" invisible="1"/>
-                <field name="legend_blocked" invisible="1"/>
-                <field name="legend_waiting" invisible="1"/>
-                <field name="legend_done" invisible="1"/>
                 <field name="kanban_state" widget="hr_applicant_state_selection" invisible="application_status == 'refused' or application_status == 'archived' or is_pool_applicant" class="o_field_state_selection"/>
                 <div class="oe_title pe-0">
                     <label for="partner_name" class="oe_edit_only" string="Applicant" invisible="is_pool_applicant"/>
@@ -385,10 +382,6 @@
                     />
                 </header>
                 <field name="stage_id" options='{"group_by_tooltip": {"requirements": "Requirements"}}'/>
-                <field name="legend_normal"/>
-                <field name="legend_blocked"/>
-                <field name="legend_waiting"/>
-                <field name="legend_done"/>
                 <field name="date_closed"/>
                 <field name="color"/>
                 <field name="user_id"/>
