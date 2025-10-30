@@ -24,7 +24,7 @@
                         <field name="end_dt"/>
                         <field name="duration_hour" widget="float_time" options="{'displaySeconds': True}"/>
                     </group>
-                    <field name="x_call_debrief_data" widget="call_debrief"/>
+                    <field name="artifact_ids" widget="call_debrief"/>
                 </form>
             </field>
         </record>
