@@ -1,11 +1,18 @@
 .o_add_snippet_dialog {
     max-height: $modal-lg !important;
 
+    .btn-success-color-active {
+        --btn-active-color: #0dffa3;
+    }
+
     .modal-body {
         display: flex;
         padding: 0;
 
         aside {
+            .position-relative.p-2:not(.border-bottom) {
+                width: 90%;
+            }
             input[type="search"] {
                 // Chromium-based browsers render a "cancel" button by default.
                 // When visible, adapt its position in order to visually
@@ -40,6 +47,192 @@
         background-color: var(--SearchBar-bg-color, #{$o-white});
     }
 }
+
+.o_is_mobile_snippet {
+    width: 100%;
+}
+
+.o_is_mobile_preview {
+    transform: scale(2) !important;
+    transform-origin: top left !important;
+    > body {
+        width: 50% !important;
+        height: 15% !important;
+        scrollbar-width: thin;
+    }
+    .o_snippets_preview_row > div {
+        width: 33.33% !important;
+    }
+    .o_snippets_preview_row .o_snippet_preview_wrap[data-label]:not([data-label=""])::before {
+        transform: scale(1.5) !important;
+    }
+    .o_snippets_preview_row .o_snippet_preview_wrap.o_snippet_preview_install > .o_snippet_preview_install_btn {
+        transform: scale(1.3) !important;
+    }
+}
+
+.o_is_mobile_preview {
+
+    /* Foe some Dynamic snippet */
+    [data-snippet-id="s_appointments_card"],
+    [data-snippet-id="s_appointments_picture"],
+    [data-snippet-id="s_blog_posts_big_picture"],
+    [data-snippet-id="s_blog_posts_card"],
+    [data-snippet-id="s_blog_posts_list"],
+    [data-snippet-id="s_events_picture"],
+    [data-snippet-id="s_events_card"] {
+        .s_dialog_preview > div {
+            width: 100% !important;
+            margin-bottom: 28px;
+        }
+    }
+
+    /* s_dynamic_snippet_category_list */
+    [data-snippet-id="s_dynamic_snippet_category_list"] {
+        .o_category_container {
+            --DynamicCategory-columns : 1 !important;
+        }
+    }
+
+    /* Ecomm Producy snippet*/
+    [data-snippet-id="s_dynamic_snippet_products"] {
+        .carousel-item .row > div:nth-child(1),
+        .carousel-item .row > div:nth-child(2) {
+            width: 50% !important;
+        }
+        .carousel-item .row > div:nth-child(3),
+        .carousel-item .row > div:nth-child(4) {
+            display: none !important;
+        }
+    }
+
+    /* Quotes Carousel*/
+    [data-snippet-id="s_quotes_carousel"],
+    [data-snippet-id="s_quotes_carousel_minimal"] {
+        .s_quotes_carousel {
+            blockquote.s_blockquote {
+                width: 100% !important;
+            }
+            .carousel-control-prev {
+                bottom: 13px !important;
+                top: auto !important;
+                margin-left: 45px;
+            }
+            .carousel-control-next {
+                bottom: 13px !important;
+                top: auto !important;
+                margin-right: 45px;
+            }
+        }
+        .s_quotes_carousel_wrapper {
+            height: 620px !important;
+        }
+    }
+
+    /* Tabs - Images */
+    [data-snippet-id="s_tabs_images"] {
+        .s_tabs_main {
+            display: block;
+            .s_tabs_nav {
+                width: 100% !important;
+                > ul {
+                    flex-direction: row !important;
+                    display: ruby-text !important;
+                }
+            }
+            .s_tabs_content {
+                width: 100% !important;
+            }
+        }
+    }
+
+    /* Carousel Cards */
+    [data-snippet-id="s_carousel_cards"] {
+        .s_carousel_cards {
+            .o_horizontal_controllers {
+                .carousel-indicators {
+                    position: absolute !important;
+                }
+                .carousel-control-next {
+                    position: absolute !important;
+                    margin-right: 12px;
+                }
+            }
+        }
+    }
+
+    /* Timeline */
+    [data-snippet-id="s_timeline"] {
+        .s_timeline_row {
+            display: block !important;
+            .o_dot_line,
+            .o_dot {
+                left: 0% !important;
+            }
+            .s_timeline_card {
+                text-align: left !important;
+            }
+        }
+    }
+
+    /* Big Number */
+    [data-snippet-id="s_big_number"] {
+        .s_big_number {
+            aspect-ratio: auto !important;
+        }
+    }
+
+    /* Quotes Carousel Compact */
+    [data-snippet-id="s_quotes_carousel_compact"] {
+        .s_quotes_carousel_wrapper {
+            height: 405px !important;
+        }
+    }
+
+    /* Carousel Intro */
+    [data-snippet-id="s_carousel_intro"] {
+        .s_carousel_intro_wrapper {
+            height: 850px !important;
+        }
+        .o_horizontal_controllers {
+        .o_horizontal_controllers_row {
+            position: relative;
+        }
+        .o_arrows_wrapper {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            bottom: 10px;
+            justify-content: space-between;
+        }
+
+        .s_carousel_indicators_numbers {
+            position: relative;
+            margin-inline: auto;
+        }
+    }
+    }
+
+    [data-snippet-id="s_newsletter_benefits_popup"] {
+        .o_newsletter_popup {
+            height: 785px !important;
+        }
+    }
+
+    /* S_ecomm categories */
+    [data-snippet-id="s_ecomm_categories_showcase"] {
+        .s_ecomm_categories_showcase_wrapper {
+            height: 7% !important;
+            width: 250% !important;
+        }
+        .s_ecomm_categories_showcase_block {
+            height: 100% !important;
+        }
+    }
+}
+
+
 .o_add_snippet_dialog_iframe_loader {
     // This loader will appear after a 1s delay, ensuring it doesn't disrupt the
     // experience for users with a good connection.
