@@ -28,9 +28,28 @@ class TestPayconiqModels(TestPayconiq):
                 "module_pos_restaurant": False,
             },
         )
+        payment_method_sticker_3 = self.env["pos.payment.method"].create(
+            {
+                "name": "Payconiq - Sticker 3",
+                "payment_method_type": "external_qr",
+                "use_payment_qr": "payconiq",
+                "payconiq_usage": "sticker",
+                "payconiq_sticker_size": "L",
+                "company_id": self.company.id,
+                "journal_id": self.payconiq_journal.id,
+                "payconiq_api_key": "sticker_api_key",
+                "payconiq_ppid": "sticker_profile_id",
+            },
+        )
 
         with self.assertRaises(ValidationError):
             self.payment_method_sticker_1.config_ids = [Command.link(test_config.id)]
+        payment_method_sticker_3.config_ids = [Command.unlink(test_config.id)]
+        payment_method_sticker_3.config_ids = [Command.clear()]
+
+        with self.assertRaises(ValidationError):
+            test_config.payment_method_ids = [Command.link(self.payment_method_sticker_1.id)]
+        test_config.payment_method_ids = [Command.link(payment_method_sticker_3.id)]
 
     def test_prepare_display_payment_request(self):
         actual = self.payment_method_display._prepare_display_payment_request(
