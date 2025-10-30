@@ -3,7 +3,7 @@ import * as PaymentScreen from "@point_of_sale/../tests/pos/tours/utils/payment_
 import * as Chrome from "@point_of_sale/../tests/pos/tours/utils/chrome_util";
 import * as Dialog from "@point_of_sale/../tests/generic_helpers/dialog_util";
 import * as Payconiq from "./utils/payconiq_utils.js";
-import * as ReceiptScreen from "@point_of_sale/../tests/pos/tours/utils/receipt_screen_util";
+import * as FeedbackScreen from "@point_of_sale/../tests/pos/tours/utils/feedback_screen_util";
 import { registry } from "@web/core/registry";
 
 const initFlow = () =>
@@ -18,8 +18,8 @@ const endFlow = () =>
     [
         Payconiq.donePaymentline(),
         PaymentScreen.clickValidate(),
-        ReceiptScreen.isShown(),
-        ReceiptScreen.clickNextOrder(),
+        FeedbackScreen.isShown(),
+        FeedbackScreen.clickNextOrder(),
     ].flat();
 
 const retryFlow = () =>
