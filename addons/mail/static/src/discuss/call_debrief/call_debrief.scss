@@ -1,0 +1,21 @@
+.o_call_debrief {
+    display: flex;
+    gap: 16px; /* Space between transcript and video */
+
+    .o_call_debrief_transcript {
+        flex: 1; /* Takes up available space */
+        padding: 8px;
+        border: 1px solid #e0e0e0;
+        background-color: #f9f9f9;
+        overflow-y: auto;
+        max-height: 400px; /* Limit height for scrolling */
+    }
+
+    .o_call_debrief_video {
+        flex: 1; /* Takes up available space */
+        video {
+            width: 100%;
+            height: auto;
+        }
+    }
+}

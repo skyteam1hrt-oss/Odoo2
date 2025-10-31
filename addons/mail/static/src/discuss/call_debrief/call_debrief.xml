@@ -1,21 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="mail.CallDebrief" owl="1">
-        <div class="o-CallDebrief">
-            <div class="o-CallDebrief-timeline">
-                <!-- Timeline will go here -->
-                <p>Timeline</p>
-            </div>
-            <div class="o-CallDebrief-main">
-             <div class="o-CallDebrief-transcript">
-                    <!-- Transcript will go here -->
-                    <p>Transcript</p>
+        <div class="o_call_debrief">
+            <t t-foreach="state.artifacts" t-as="artifact" t-key="artifact.id">
+                <div t-if="artifact.artifact_type === 'video'" class="o_call_debrief_video">
+                    <h4>Video Recording</h4>
+                    <video controls="1" t-att-src="artifact.videoUrl" style="width: 100%;"/>
                 </div>
-                <div class="o-CallDebrief-video">
-                    <!-- Video player will go here -->
-                    <p>Video</p>
+                <div t-if="artifact.artifact_type === 'transcript'" class="o_call_debrief_transcript">
+                    <h4>Transcript</h4>
+                    <pre t-esc="artifact.transcript"/>
                 </div>
-            </div>
+            </t>
         </div>
     </t>
 </templates>
