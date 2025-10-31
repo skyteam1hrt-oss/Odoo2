@@ -274,6 +274,136 @@ class TestAngloSaxonValuationPurchaseMRP(AccountTestInvoicingCommon):
 
         self.assertEqual(self.product_a.standard_price, 100)
 
+    def test_kit_cost_share_variant_bom_validation(self):
+        """
+        Ensure the bom validation work fine with the cost share with optional or variant specific lines
+        """
+        attributes = self.env['product.attribute'].create([
+            {'name': name}
+        for name in ('Size', 'Color')])
+        attributes_values = ((attributes[0], ('S', 'M', 'L')), (attributes[1], ('Blue', 'Red')))
+        self.env['product.attribute.value'].create([{
+            'name': name,
+            'attribute_id': attribute.id
+        } for attribute, names in attributes_values for name in names])
+        product_template = self.env['product.template'].create({
+            'name': "tshirt",
+            'is_storable': True,
+        })
+        attribute_lines = self.env['product.template.attribute.line'].create([
+            {
+                'product_tmpl_id': product_template.id,
+                'attribute_id': attribute.id,
+                'value_ids': [Command.set(attribute.value_ids.ids)]
+            } for attribute in attributes])
+        self.assertEqual(product_template.product_variant_count, 6)
+
+        c1, c2, c3, c4, c5, c6 = self.env['product.product'].create([
+            {
+                'name': f'Comp {i + 1}',
+                'categ_id': self.avco_category.id,
+            } for i in range(6)
+        ])
+
+        self.env['mrp.bom'].create({
+            'product_tmpl_id': product_template.id,
+            'product_uom_id': product_template.uom_id.id,
+            'product_qty': 1.0,
+            'type': 'phantom',
+            'bom_line_ids': [
+                Command.create({'product_id': c1.id, 'product_qty': 1, 'cost_share': 25, 'bom_product_template_attribute_value_ids': [Command.link(attribute_lines[0].product_template_value_ids[0].id)]}),  # S size
+                Command.create({'product_id': c2.id, 'product_qty': 1, 'cost_share': 75, 'bom_product_template_attribute_value_ids': [Command.link(attribute_lines[0].product_template_value_ids[0].id)]}),  # S size
+                Command.create({'product_id': c3.id, 'product_qty': 1, 'cost_share': 100, 'bom_product_template_attribute_value_ids': [Command.link(attribute_lines[0].product_template_value_ids[1].id)]}),  # M size
+                Command.create({'product_id': c4.id, 'product_qty': 1, 'cost_share': 0}),  # All sizes
+                Command.create({'product_id': c5.id, 'product_qty': 1, 'cost_share': 0}),  # All sizes
+                Command.create({'product_id': c6.id, 'product_qty': 0, 'cost_share': 100}),  # All sizes
+            ]
+        })
+
+    def test_kit_cost_share_variant_and_optional_lines(self):
+        """
+        Ensure the cost share is well computed when purchasing a kit with optional or variant specific lines
+        """
+        size_attribute = self.env['product.attribute'].create({'name': 'Size'})
+        self.env['product.attribute.value'].create([{
+            'name': name,
+            'attribute_id': size_attribute.id
+        } for name in ('S', 'M', 'L')])
+        product_template = self.env['product.template'].create({
+            'name': "tshirt",
+            'is_storable': True,
+        })
+        attribute_lines = self.env['product.template.attribute.line'].create({
+            'product_tmpl_id': product_template.id,
+            'attribute_id': size_attribute.id,
+            'value_ids': [Command.set(size_attribute.value_ids.ids)]
+        })
+        self.assertEqual(product_template.product_variant_count, 3)
+
+        components = c1, c2, c3, c4, c5, c6 = self.env['product.product'].create([
+            {
+                'name': f'Comp {i + 1}',
+                'categ_id': self.avco_category.id,
+            } for i in range(6)
+        ])
+
+        self.env['mrp.bom'].create({
+            'product_tmpl_id': product_template.id,
+            'product_uom_id': product_template.uom_id.id,
+            'product_qty': 1.0,
+            'type': 'phantom',
+            'bom_line_ids': [
+                Command.create({'product_id': c1.id, 'product_qty': 1, 'cost_share': 25, 'bom_product_template_attribute_value_ids': [Command.link(attribute_lines[0].product_template_value_ids[0].id)]}),  # S size
+                Command.create({'product_id': c2.id, 'product_qty': 1, 'cost_share': 75, 'bom_product_template_attribute_value_ids': [Command.link(attribute_lines[0].product_template_value_ids[0].id)]}),  # S size
+                Command.create({'product_id': c3.id, 'product_qty': 1, 'cost_share': 100, 'bom_product_template_attribute_value_ids': [Command.link(attribute_lines[0].product_template_value_ids[1].id)]}),  # M size
+                Command.create({'product_id': c4.id, 'product_qty': 1, 'cost_share': 0, 'bom_product_template_attribute_value_ids': [Command.link(attribute_lines[0].product_template_value_ids[2].id)]}),  # L sizes
+                Command.create({'product_id': c5.id, 'product_qty': 1, 'cost_share': 0}),  # All sizes
+                Command.create({'product_id': c6.id, 'product_qty': 0, 'cost_share': 100}),  # All sizes
+            ]
+        })
+
+        # Purchase one variant for each sizes
+        purchase_order = self.env['purchase.order'].create({
+            'partner_id': self.vendor01.id,
+            'order_line': [
+                Command.create({'product_id': variant.id, 'product_qty': 1, 'price_unit': 1000}) for variant in product_template.product_variant_ids
+            ],
+        })
+        purchase_order.button_confirm()
+
+        self.assertEqual(sum(purchase_order.order_line.move_ids.mapped('cost_share')), 300.0, 'There are 3 lines and each line should be associated with a total cost_share of 100%')
+
+        self.assertRecordValues(purchase_order.order_line.move_ids.sorted(lambda m: m.product_id.id), [
+            {'product_id': c1.id, 'cost_share': 25.0},
+            {'product_id': c2.id, 'cost_share': 75.0},
+            {'product_id': c3.id, 'cost_share': 100.0},
+            {'product_id': c4.id, 'cost_share': 50.0},
+            {'product_id': c5.id, 'cost_share': 0.0},
+            {'product_id': c5.id, 'cost_share': 0.0},
+            {'product_id': c5.id, 'cost_share': 50.0},
+            {'product_id': c6.id, 'cost_share': 0.0},
+            {'product_id': c6.id, 'cost_share': 0.0},
+            {'product_id': c6.id, 'cost_share': 0.0},
+        ])
+
+        receipt = purchase_order.picking_ids
+        receipt.button_validate()
+
+        self.assertRecordValues(components.stock_valuation_layer_ids.sorted('id'), [
+            # Tshirt (S - Blue)
+            {'product_id': c1.id, 'unit_cost':  250.0},
+            {'product_id': c2.id, 'unit_cost':  750.0},
+            {'product_id': c5.id, 'unit_cost':  0.0},
+
+            # Tshirt (M - Blue)
+            {'product_id': c3.id, 'unit_cost': 1000.0},
+            {'product_id': c5.id, 'unit_cost':  0.0},
+
+            # Tshirt (L - Blue) - Cost Share 0% automatically splitted
+            {'product_id': c4.id, 'unit_cost':  500.0},
+            {'product_id': c5.id, 'unit_cost':  500.0},
+        ])
+
     def test_avco_purchase_nested_kit_explode_cost_share(self):
         """
         Test the cost share calculation when purchasing a nested kit with several levels of BoMs
