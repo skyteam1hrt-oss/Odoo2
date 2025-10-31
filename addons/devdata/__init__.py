@@ -1,0 +1,52 @@
+# -*- coding: utf-8 -*-
+# Part of Odoo. See LICENSE file for full copyright and licensing details.
+
+import base64
+import logging
+from odoo import api, SUPERUSER_ID
+from odoo.tools import file_open
+
+_logger = logging.getLogger(__name__)
+
+def _devdata_post_init_hook(env):
+    """This hook is executed after the module is installed."""
+    _logger.info("Running devdata post-init hook...")
+    demo_history = env.ref('devdata.demo_call_history', raise_if_not_found=False)
+    if not demo_history:
+        _logger.warning("Could not find 'devdata.demo_call_history' record. Skipping artifact creation.")
+        return
+
+    if env['discuss.call.artifact'].search_count([('call_history_id', '=', demo_history.id)]) > 0:
+        _logger.info("Demo artifacts already exist for 'devdata.demo_call_history'. Skipping creation.")
+        return
+
+    _logger.info("Creating demo artifacts for 'devdata.demo_call_history'...")
+    try:
+        transcript = file_open('devdata/fixtures/transcript.srt').read()
+
+        with file_open('devdata/fixtures/video.mp4', 'rb') as video_file:
+            video = base64.b64encode(video_file.read())
+
+        with file_open('devdata/fixtures/audio.m4a', 'rb') as audio_file:
+            audio = base64.b64encode(audio_file.read())
+
+        env['discuss.call.artifact'].create([
+            {
+                'call_history_id': demo_history.id,
+                'artifact_type': 'transcript',
+                'transcript': transcript,
+            },
+            {
+                'call_history_id': demo_history.id,
+                'artifact_type': 'video',
+                'video': video,
+            },
+            {
+                'call_history_id': demo_history.id,
+                'artifact_type': 'audio',
+                'audio': audio,
+            },
+        ])
+        _logger.info("Successfully created demo artifacts.")
+    except Exception as e:
+        _logger.error("Failed to create demo artifacts: %s", e)
