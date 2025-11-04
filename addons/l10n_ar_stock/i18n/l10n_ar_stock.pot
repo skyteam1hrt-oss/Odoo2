@@ -81,6 +81,11 @@ msgid "<strong>Customer: </strong>"
 msgstr ""
 
 #. module: l10n_ar_stock
+#: model_terms:ir.ui.view,arch_db:l10n_ar_stock.custom_header
+msgid "<strong>DOCUMENT NOT VALID AS AN INVOICE</strong>"
+msgstr ""
+
+#. module: l10n_ar_stock
 #: model_terms:ir.ui.view,arch_db:l10n_ar_stock.report_delivery_document
 msgid "<strong>VAT Cond: </strong>"
 msgstr ""
