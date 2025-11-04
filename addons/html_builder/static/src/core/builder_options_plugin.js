@@ -603,7 +603,7 @@ function getClosestElements(element, selector) {
  */
 export function checkElement(el, { editableOnly = true, exclude = "" }) {
     // Unless specified otherwise, the element should be in an editable.
-    if (editableOnly && !el.closest(".o_editable")) {
+    if (editableOnly && !el.closest(".o_savable")) {
         return false;
     }
     // Check that the element is not to be excluded.
