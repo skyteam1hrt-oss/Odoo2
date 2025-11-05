@@ -6,10 +6,31 @@ from odoo.http import request
 
 
 class PosSelfKiosk(http.Controller):
-    @http.route(["/pos-self/<config_id>", "/pos-self/<config_id>/<path:subpath>"], auth="public", website=True, sitemap=True)
-    def start_self_ordering(self, config_id=None, access_token=None, table_identifier=None, subpath=None):
-        pos_config, _, config_access_token = self._verify_entry_access(config_id, access_token, table_identifier)
+    @http.route(['/pos-self/<string:access_token>', '/pos-self/<string:access_token>/<string:table_identifier>', '/pos-self/<string:access_token>/<path:subpath>'], auth='public', website=True, sitemap=True)
+    def start_self_ordering_token(self, access_token=None, table_identifier=None, subpath=None):
+        """
+        Display the self-ordering page using an access token in the URL.
+        Example: /pos-self/<access_token> or /pos-self/<access_token>/<table_identifier>
+        """
+        pos_config, _, config_access_token = self._verify_entry_access(False, access_token, table_identifier)
         use_lna = bool(pos_config.sudo().env["ir.config_parameter"].get_param("point_of_sale.use_lna"))
+        return self._render_self_order_page(pos_config, config_access_token, use_lna)
+
+    @http.route(['/pos-self/<int:config_id>', '/pos-self/<int:config_id>/<path:subpath>'], auth='public', website=True, sitemap=True)
+    def start_self_ordering(self, config_id=None, access_token=None, table_identifier=None, subpath=None):
+        """
+        Redirect legacy config_id-based with query params URLs to the new access token format.
+        Example: /pos-self/<config_id>?access_token=<token>&table_identifier=<table> redirects to /pos-self/<access_token> or /pos-self/<access_token>/<table_identifier>
+        """
+        _, _, config_access_token = self._verify_entry_access(str(config_id), access_token, table_identifier)
+
+        new_url = f"/pos-self/{config_access_token}"
+        if table_identifier:
+            new_url += f"/{table_identifier}"
+
+        return request.redirect(new_url)
+
+    def _render_self_order_page(self, pos_config, config_access_token, use_lna):
         return request.render(
                 'pos_self_order.index',
                 {
@@ -44,13 +65,12 @@ class PosSelfKiosk(http.Controller):
     def _verify_entry_access(self, config_id=None, access_token=None, table_identifier=None):
         table_sudo = False
 
-        if not config_id or not config_id.isnumeric():
+        if not (config_id or access_token) or (config_id and not config_id.isnumeric()):
             raise werkzeug.exceptions.NotFound()
 
         if access_token:
             config_access_token = True
-            pos_config_sudo = request.env["pos.config"].sudo().search([
-                ("id", "=", config_id), ('access_token', '=', access_token)], limit=1)
+            pos_config_sudo = request.env['pos.config'].sudo().search([('access_token', '=', access_token)], limit=1)
         else:
             config_access_token = False
             pos_config_sudo = request.env["pos.config"].sudo().search([
