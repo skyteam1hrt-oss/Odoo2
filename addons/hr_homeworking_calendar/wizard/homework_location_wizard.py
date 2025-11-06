@@ -17,11 +17,28 @@ class HomeworkLocationWizard(models.TransientModel):
     weekly = fields.Boolean(default=False)
     date = fields.Date(string="Date")
     day_week_string = fields.Char(compute="_compute_day_week_string")
+    edit_existing = fields.Boolean(compute="_compute_edit_existing")
 
     @api.depends('date')
     def _compute_day_week_string(self):
         for record in self:
             record.day_week_string = record.date.strftime("%A") if record.date else ''
+
+    # Only compute this when the wizard is first opened
+    def _compute_edit_existing(self):
+        self.ensure_one()
+        self.edit_existing = self.work_location_id.location_type
+
+    def delete_employee_location(self):
+        self.ensure_one()
+        if not self.date or not self.employee_id:
+            return
+        employee_location = self.env['hr.employee.location'].search([
+            ('date', '=', self.date),
+            ('employee_id', '=', self.employee_id.id)
+        ])
+        if employee_location:
+            employee_location.unlink()
 
     def set_employee_location(self):
         self.ensure_one()

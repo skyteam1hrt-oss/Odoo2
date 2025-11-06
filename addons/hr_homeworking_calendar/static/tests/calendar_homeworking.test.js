@@ -206,11 +206,7 @@ test(`basic rendering`, async () => {
     expect(queryAllTexts(workLocations)).toEqual(["Office", "", "", "Home", "Set Location", "Set Location", "Office"]);
 
     await contains(`.o_worklocation_text`, { root: workLocations[0] }).click();
-    expect(`.o_cw_popover div[name="employee_name"]`).toHaveText("Aaron");
-    expect(`.o_cw_popover .o_cw_popover_edit`).toHaveCount(1);
-    expect(`.o_cw_popover .o_cw_popover_delete`).toHaveCount(1);
-
-    await contains(`.o_cw_popover_close`).click();
+    expect.verifySteps([["hr_homeworking_calendar.set_location_wizard_action", "2020-12-06"]]);
     await contains(`.o_worklocation_line`, { root: workLocations.at(-2), visible: false }).click();
     expect.verifySteps([["hr_homeworking_calendar.set_location_wizard_action", "2020-12-11"]]);
 });

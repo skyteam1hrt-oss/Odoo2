@@ -48,9 +48,10 @@ patch(AttendeeCalendarCommonRenderer.prototype, {
             if (!worklocations.id) {
                 worklocations = worklocations[location] && worklocations[location].find(wl => wl.id == id);
             }
-            if (worklocations) {
+            if (worklocations && worklocations.userId !== user.userId) {
                 return this.openPopover(target, worklocations);
             }
+            return this.props.openWorkLocationWizard(date, worklocations.work_location_id);
         }
         return this.props.openWorkLocationWizard(date);
     },
@@ -58,9 +59,12 @@ patch(AttendeeCalendarCommonRenderer.prototype, {
         if (this.props.model.scale === 'week' || this.props.model.scale === 'day') {
             const date = DateTime.fromJSDate(info.date);
             const handler = (event) => {
-                if (event.target.closest(".o_worklocation_btn")) {
-                    this.handleWorkLocationClick(event.target, date);
-                }
+                this.onDateClick({
+                        date: info.date,
+                        dateStr: date.toISODate(),
+                        allDay: true,
+                        jsEvent: event,
+                    })
             };
             this.customListeners = {
                 ...this.customListeners,
@@ -142,6 +146,5 @@ AttendeeCalendarCommonRenderer.props = {
     openWorkLocationWizard: { type: Function, optional: true }
 };
 
-AttendeeCalendarCommonRenderer.WorklocationTemplate = "hr_homeworking_calendar.CalendarCommonRenderer.worklocation";
 AttendeeCalendarCommonRenderer.ButtonWorklocationTemplate = "hr_homeworking_calendar.CalendarCommonRenderer.buttonWorklocation";
 AttendeeCalendarCommonRenderer.headerTemplate = "hr_homeworking_calendar.CalendarCommonRendererHeader";
