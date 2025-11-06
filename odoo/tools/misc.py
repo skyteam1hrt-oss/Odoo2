@@ -1153,6 +1153,7 @@ class Reverse(object):
     __slots__ = ['val']
 
     def __init__(self, val):
+        warnings.warn("Deprecated since 20.0, unused")
         self.val = val
 
     def __eq__(self, other): return self.val == other.val
