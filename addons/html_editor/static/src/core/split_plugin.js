@@ -55,9 +55,7 @@ export class SplitPlugin extends Plugin {
             // split and merge are reverse operations from one another).
             // Therefore, unremovable nodes are also unsplittable.
             (node) =>
-                this.getResource("unremovable_node_predicates").some((predicate) =>
-                    predicate(node)
-                ),
+                this.dependencies.delete.isUnremovable(node),
             // "Unbreakable" is a legacy term that means unsplittable and
             // unmergeable.
             (node) => node.classList?.contains("oe_unbreakable"),
