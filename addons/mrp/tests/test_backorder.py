@@ -300,7 +300,6 @@ class TestMrpProductionBackorder(TestMrpCommon):
             'product_uom_id': self.uom_unit.id,
             'product_qty': 1.0,
             'type': 'normal',
-            'consumption': 'flexible',
             'bom_line_ids': [Command.create({
                 'product_id': product_component.id,
                 'product_qty': 1,
@@ -343,7 +342,7 @@ class TestMrpProductionBackorder(TestMrpCommon):
 
         details_operation_form.save()
 
-        action = production.button_mark_done()
+        action = production.with_context(skip_consumption=True).button_mark_done()
         backorder_form = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder_form.save().action_backorder()
         backorder = production.production_group_id.production_ids[-1]
@@ -393,9 +392,9 @@ class TestMrpProductionBackorder(TestMrpCommon):
                 ml.quantity = 1
                 ml.lot_id = serials_p2[i]
             details_operation_form.save()
-            active_production.button_mark_done()
+            active_production.with_context(skip_consumption=True).button_mark_done()
             if i + 1 != nb_product_todo:  # If last MO, don't make a backorder
-                action = active_production.button_mark_done()
+                action = active_production.with_context(skip_consumption=True).button_mark_done()
                 backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
                 backorder.save().action_backorder()
             active_production = active_production.production_group_id.production_ids[-1]
@@ -794,7 +793,7 @@ class TestMrpProductionBackorder(TestMrpCommon):
         mo_form.save()
 
         self.assertTrue(all(p == '1' for p in mos.mapped("priority")))
-        action = mos.button_mark_done()
+        action = mos.with_context(skip_consumption=True).button_mark_done()
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_backorder()
         self.assertRecordValues(mo_produce_all, [{'state': 'done', 'qty_produced': product_qty, 'mrp_production_backorder_count': 1, 'priority': '0'}])
@@ -825,7 +824,7 @@ class TestMrpProductionBackorder(TestMrpCommon):
         mo_form.save()
 
         self.assertTrue(all(p == '1' for p in mos.mapped("priority")))
-        action = mos.button_mark_done()
+        action = mos.with_context(skip_consumption=True).button_mark_done()
         self.assertRecordValues(mo_produce_all, [{'state': 'done', 'qty_produced': product_qty, 'mrp_production_backorder_count': 1, 'priority': '0'}])
         self.assertRecordValues(mo_all_produced, [{'state': 'done', 'qty_produced': product_qty, 'mrp_production_backorder_count': 1, 'priority': '0'}])
         self.assertRecordValues(mo_always, [{'state': 'done', 'qty_produced': qty_produced, 'mrp_production_backorder_count': 2, 'priority': '0'}])
@@ -852,7 +851,7 @@ class TestMrpProductionBackorder(TestMrpCommon):
         mo_never = mo_form.save()
 
         self.assertTrue(all(p == '1' for p in mos.mapped("priority")))
-        action = mos.button_mark_done()
+        action = mos.with_context(skip_consumption=True).button_mark_done()
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_backorder()
         self.assertRecordValues(mo_produce_all, [{'state': 'done', 'qty_produced': product_qty, 'mrp_production_backorder_count': 1, 'priority': '0'}])
@@ -881,7 +880,7 @@ class TestMrpProductionBackorder(TestMrpCommon):
         mo_form.save()
 
         self.assertTrue(all(p == '1' for p in mos.mapped("priority")))
-        action = mos.button_mark_done()
+        action = mos.with_context(skip_consumption=True).button_mark_done()
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_close_mo()
         self.assertRecordValues(mo_produce_all, [{'state': 'done', 'qty_produced': product_qty, 'mrp_production_backorder_count': 1, 'priority': '0'}])
@@ -910,7 +909,7 @@ class TestMrpProductionBackorder(TestMrpCommon):
         mo_form.save()
 
         self.assertTrue(all(p == '1' for p in mos.mapped("priority")))
-        action = mos.button_mark_done()
+        action = mos.with_context(skip_consumption=True).button_mark_done()
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_close_mo()
         self.assertRecordValues(mo_produce_all, [{'state': 'done', 'qty_produced': product_qty, 'mrp_production_backorder_count': 1, 'priority': '0'}])
@@ -952,7 +951,6 @@ class TestMrpWorkorderBackorder(TransactionCase):
             'product_tmpl_id': cls.finished1.product_tmpl_id.id,
             'product_uom_id': cls.uom_unit.id,
             'product_qty': 1,
-            'consumption': 'flexible',
             'type': 'normal',
             'bom_line_ids': [
                 Command.create({'product_id': cls.compfinished1.id, 'product_qty': 1}),
@@ -991,7 +989,7 @@ class TestMrpWorkorderBackorder(TransactionCase):
             fmo.qty_producing = 4
         op_2.button_start()
         op_2.button_finish()
-        action = mo.button_mark_done()
+        action = mo.with_context(skip_consumption=True).button_mark_done()
         backorder_1 = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder_1.save().action_backorder()
         bo_1 = mo.production_group_id.production_ids - mo
