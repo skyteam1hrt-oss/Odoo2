@@ -1,5 +1,6 @@
 import { Component } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
+import { evaluateExpr } from "@web/core/py_js/py";
 import { registry } from "@web/core/registry";
 import { SelectMenu } from "@web/core/select_menu/select_menu";
 import { getFieldDomain } from "@web/model/relational_model/utils";
@@ -19,6 +20,7 @@ export class SelectionField extends Component {
         required: { type: Boolean, optional: true },
         domain: { type: [Array, Function], optional: true },
         autosave: { type: Boolean, optional: true },
+        extraLabels: { type: Object, optional: true },
     };
     static defaultProps = {
         autosave: false,
@@ -125,12 +127,13 @@ export const selectionField = {
     ],
     supportedTypes: ["many2one", "selection"],
     isEmpty: (record, fieldName) => record.data[fieldName] === false,
-    extractProps({ viewType, placeholder }, dynamicInfo) {
+    extractProps({ viewType, placeholder, attrs }, dynamicInfo) {
         const props = {
             autosave: viewType === "kanban",
             placeholder,
             required: dynamicInfo.required,
             domain: dynamicInfo.domain,
+            extraLabels: evaluateExpr(attrs.extra_labels || "{}"),
         };
         if (viewType === "kanban") {
             props.readonly = dynamicInfo.readonly;

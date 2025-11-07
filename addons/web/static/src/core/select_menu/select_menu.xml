@@ -100,7 +100,10 @@
         >
             <t t-if="props.slots and props.slots.choice" t-slot="choice" data="choice"/>
             <t t-else="">
-                <div t-esc="choice.label || choice.value" />
+                <div class="d-flex">
+                    <span t-esc="choice.label || choice.value"/>
+                    <span class="ps-4 ms-auto text-muted" t-out="props.extraLabels[choice.value]"/>
+                </div>
             </t>
         </DropdownItem>
     </t>

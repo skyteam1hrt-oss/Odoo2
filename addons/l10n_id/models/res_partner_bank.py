@@ -1,7 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 import datetime
 import requests
-import pytz
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
@@ -105,7 +104,7 @@ class ResPartnerBank(models.Model):
                     # Since the QRIS response is always returned with "Asia/Jakarta" timezone which is UTC+07:00
                     'qris_creation_datetime': fields.Datetime.to_datetime(data.get('qris_request_date')) - datetime.timedelta(hours=7),
                     'qris_content': data.get('qris_content'),
-                    'bank_id': self.id
+                    'partner_bank_id': self.id
                 })
 
                 # Search the backend record and attach the qris transaction to the record if it exists.

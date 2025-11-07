@@ -20,53 +20,37 @@ const invalidIban = "invalidIban!";
 test.tags("focus required");
 test("Iban Widget full flow", async () => {
     const pyEnv = await startServer();
-    const bankId = pyEnv["res.partner.bank"].create({ acc_number: "" });
-    const partnerId = pyEnv["res.partner"].create({
-        name: "Awesome partner",
-        bank_ids: [bankId],
-    });
+    const partnerId = pyEnv["res.partner"].create({ name: "Awesome partner" });
+    const bankId = pyEnv["res.partner.bank"].create({ acc_number: "", partner_id: partnerId });
     await start();
     onRpc("res.partner.bank", "check_iban", (params) => {
         const iban = params.args[1].replace(/\s/g, "");
         return iban === validIban;
     });
-    await openFormView("res.partner", partnerId, {
+    await openFormView("res.partner.bank", bankId, {
         arch: `<form>
                 <sheet>
                     <group>
-                        <field name="name"/>
+                        <field name="acc_number" widget="iban"/>
                     </group>
-                    <field name="bank_ids">
-                        <list editable="bottom">
-                            <field name="acc_number" widget="iban"/>
-                        </list>
-                    </field>
                 </sheet>
             </form>`,
     });
-    await contains("td.o_iban_cell");
-    await contains(".o_iban", { count: 0 }); // "Shouldn't display any validation icon while not editing a specific line"
-    await click("td.o_iban_cell");
     await contains(".o_iban_input_with_validator");
-    await contains(".o_iban", { count: 0 }); // "Shouldn't display any validation icon while iban is empty"
+    await contains(".o_iban", { count: 0 }); // "Shouldn't display any validation icon"
     await insertText(".o_iban_input_with_validator", invalidIban, { replace: true });
-    await contains(".o_iban", { count: 0 }); // "Shouldn't change its state of display before edition is finished"
+    await contains(".o_iban", { count: 0 }); // "Shouldn't change its state of display"
+    await advanceTime(DELAY);
+    await contains(".o_iban", { count: 0 }); // "Shouldn't contain a validation icon for invalid iban 400ms after edition"
+    await click(".o_form_button_save");
+    await contains(".o_iban", { count: 0 }); // "Shouldn't contain a validation icon for invalid iban at any time"
+    await advanceTime(DELAY);
+    await insertText(".o_iban_input_with_validator", validIban, { replace: true });
+    await contains(".o_iban", { count: 0 }); // "Shouldn't change its state of display"
     await advanceTime(DELAY);
     await contains(".o_iban"); // "Should contain a validation icon 400ms after edition"
-    await contains("i.fa.fa-times.o_iban_fail"); // "The validation icon should be the failed one"
-    await contains("i.fa.fa-check.o_iban", { count: 0 }); // "The validation icon shouldn't be the successful one"
+    await contains(".o_iban i.fa.fa-check"); // "The validation icon should be the successful one"
     await click(".o_form_button_save");
-    await contains(".o_iban", { count: 0 }); // "Shouldn't display any validation while not editing"
-    await click("td.o_iban_cell");
-    await contains(".o_iban_input_with_validator");
     await advanceTime(DELAY);
-    await contains("i.fa.fa-times.o_iban_fail"); // "The validation icon should be present while clicking on an already filled IBAN"
-    await insertText(".o_iban_cell .o_input", validIban, { replace: true });
-    await contains("i.fa.fa-times.o_iban_fail"); // "The validation icon shouldn't change during the edition"
-    await advanceTime(DELAY);
-    await contains(".o_iban"); // "Should contain a validation icon 400ms after edition"
-    await contains("i.fa.fa-check.o_iban"); // "The validation icon should be the successful one"
-    await contains("i.fa.fa-times.o_iban_fail", { count: 0 }); // "The validation icon shouldn't be the failed one"
-    await click(".o_form_button_save");
-    await contains(".o_iban", { count: 0 }); // "Shouldn't display any validation while not editing"
+    await contains(".o_iban"); // "Should display validation icon at all time even when not editing"
 });
