@@ -2522,7 +2522,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/hr/models/hr_version.py:0
 msgid "Legal Cohabitant"
-msgstr ""
+msgstr "De Facto"
 
 #. module: hr
 #: model:ir.model.fields,field_description:hr.field_hr_employee__legal_name
