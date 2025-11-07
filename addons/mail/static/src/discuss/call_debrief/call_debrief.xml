@@ -2,6 +2,11 @@
 <templates xml:space="preserve">
     <t t-name="mail.CallDebrief" owl="1">
         <div class="o_call_debrief">
+            <CallDebriefTimeline
+                totalDuration="state.totalDuration"
+                parsedTranscript="state.parsedTranscript"
+                artifacts="state.artifacts"
+            />
             <t t-foreach="state.artifacts" t-as="artifact" t-key="artifact.id">
                 <div t-if="artifact.artifact_type === 'video'" class="o_call_debrief_video">
                     <h4>Video Recording</h4>

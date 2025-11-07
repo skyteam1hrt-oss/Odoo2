@@ -1,6 +1,8 @@
 /** @odoo-module **/
 
 import { Component, useState, onWillStart } from "@odoo/owl";
+import { CallDebriefTimeline } from "./call_debrief_timeline";
+import { parseSRT } from "./parse_srt";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
@@ -8,6 +10,7 @@ import { standardFieldProps } from "@web/views/fields/standard_field_props";
 export class CallDebrief extends Component {
     static template = "mail.CallDebrief";
     static props = standardFieldProps;
+    static components = { CallDebriefTimeline };
 
     setup() {
         this.orm = useService("orm");
@@ -37,6 +40,24 @@ export class CallDebrief extends Component {
                 }
                 return artifact;
             });
+            const transcriptArtifact = this.state.artifacts.find(
+                (artifact) => artifact.artifact_type === "transcript"
+            );
+            if (transcriptArtifact) {
+                this.state.parsedTranscript = parseSRT(transcriptArtifact.transcript);
+                const lastLine =
+                    this.state.parsedTranscript[this.state.parsedTranscript.length - 1];
+                this.state.totalDuration = lastLine ? lastLine.endTime : 0;
+            }
+            const videoArtifact = this.state.artifacts.find(
+                (artifact) => artifact.artifact_type === "video"
+            );
+            if (videoArtifact && videoArtifact.duration) {
+                this.state.totalDuration = Math.max(
+                    this.state.totalDuration || 0,
+                    videoArtifact.duration
+                );
+            }
         });
     }
 }

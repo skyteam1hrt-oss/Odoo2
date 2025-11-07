@@ -166,10 +166,8 @@ For more specific needs, you may also assign custom-defined actions
             'mail/static/src/discuss/**/public_web/**/*',
             'mail/static/src/discuss/**/web/**/*',
             ('remove', 'mail/static/src/discuss/**/*.dark.scss'),
-            # TODO put those in a better place?
-            'mail/static/src/discuss/call_debrief/call_debrief.js',
-            'mail/static/src/discuss/call_debrief/call_debrief.xml',
-            'mail/static/src/discuss/call_debrief/call_debrief.scss',
+            'mail/static/src/discuss/call_debrief/call_debrief_timeline.scss',
+            'mail/static/src/discuss/call_debrief/**/*',
             'mail/static/src/views/fields/**/*',
             ('remove', 'mail/static/src/views/web/activity/**'),
         ],
