@@ -596,9 +596,8 @@ class IrAttachment(models.Model):
         disable_binary_fields_attachments = False
         domain = Domain(domain)
         if (
-            not self.env.context.get('skip_res_field_check')
+            self.env.context.get('ir_attachment_no_res_field')
             and not any(d.field_expr in ('id', 'res_field') for d in domain.iter_conditions())
-            and not bypass_access
         ):
             disable_binary_fields_attachments = True
             domain &= Domain('res_field', '=', False)
