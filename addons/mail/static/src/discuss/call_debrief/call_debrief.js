@@ -15,6 +15,8 @@ export class CallDebrief extends Component {
     setup() {
         this.orm = useService("orm");
         this.videoPlayerRef = useRef("videoPlayer");
+        this.transcriptContainerRef = useRef("transcriptContainer"); // New ref for the transcript container
+        this.highlightedLineRef = null; // To keep track of the currently highlighted line
         this.state = useState({
             artifacts: [],
         });
@@ -70,9 +72,45 @@ export class CallDebrief extends Component {
         });
     }
 
-    seekVideo = (timestamp) => {
+    seek = (timestamp) => {
         if (this.videoPlayerRef.el) {
             this.videoPlayerRef.el.currentTime = timestamp;
+        }
+
+        // Find the closest transcript line
+        if (this.state.parsedTranscript && this.state.parsedTranscript.length > 0) {
+            let closestLine = null;
+            for (const line of this.state.parsedTranscript) {
+                if (line.startTime <= timestamp) {
+                    closestLine = line;
+                } else {
+                    break; // Lines are sorted by startTime
+                }
+            }
+
+            if (closestLine) {
+                const lineElement = this.transcriptContainerRef.el.querySelector(
+                    `[data-timestamp="${closestLine.startTime}"]`
+                );
+
+                if (lineElement) {
+                    // Remove highlight from previous line
+                    if (this.highlightedLineRef && this.highlightedLineRef !== lineElement) {
+                        this.highlightedLineRef.classList.remove(
+                            "o-CallDebrief-transcript-highlight"
+                        );
+                    }
+                    // Add highlight to current line
+                    lineElement.classList.add("o-CallDebrief-transcript-highlight");
+                    this.highlightedLineRef = lineElement;
+
+                    // Scroll into view
+                    lineElement.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center",
+                    });
+                }
+            }
         }
     };
 }

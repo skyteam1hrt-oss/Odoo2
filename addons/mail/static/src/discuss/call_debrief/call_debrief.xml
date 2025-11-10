@@ -6,11 +6,13 @@
                 totalDuration="state.totalDuration"
                 parsedTranscript="state.parsedTranscript"
                 artifacts="state.artifacts"
-                onSeek="seekVideo"
+                onSeek="seek"
             />
             <div class="o-CallDebrief-artifacts-container">
-                <div t-if="state.hasTranscript" class="o-CallDebrief-transcript">
-                    <pre t-esc="state.unifiedTranscript"/>
+                <div t-if="state.hasTranscript" class="o-CallDebrief-transcript" t-ref="transcriptContainer">
+                    <t t-foreach="state.parsedTranscript" t-as="line" t-key="line.startTime">
+                        <p t-att-data-timestamp="line.startTime" t-esc="line.text"/>
+                    </t>
                 </div>
                 <div t-if="state.playableArtifact" class="o-CallDebrief-video">
                     <video t-ref="videoPlayer" controls="1" t-att-src="state.playableArtifact.mediaUrl" style="width: 100%;"/>
