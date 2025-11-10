@@ -2,21 +2,13 @@
 <templates xml:space="preserve">
     <t t-name="mail.CallDebrief" owl="1">
         <div class="o-CallDebrief">
-            <CallDebriefTimeline
-                totalDuration="state.totalDuration"
-                parsedTranscript="state.parsedTranscript"
-                artifacts="state.artifacts"
-            />
+            <CallDebriefTimeline totalDuration="state.totalDuration" parsedTranscript="state.parsedTranscript" artifacts="state.artifacts"/>
             <div class="o-CallDebrief-artifacts-container">
-                <t t-set="transcriptArtifact" t-value="state.artifacts.find((artifact) => artifact.artifact_type === 'transcript')"/>
-                <div t-if="transcriptArtifact" class="o-CallDebrief-transcript">
-                    <h4>Transcript</h4>
-                    <pre t-esc="transcriptArtifact.transcript"/>
+                <div t-if="state.hasTranscript" class="o-CallDebrief-transcript">
+                    <pre t-esc="state.unifiedTranscript"/>
                 </div>
-                <t t-set="videoArtifact" t-value="state.artifacts.find((artifact) => artifact.artifact_type === 'video')"/>
-                <div t-if="videoArtifact" class="o-CallDebrief-video">
-                    <h4>Video Recording</h4>
-                    <video t-ref="videoPlayer" controls="1" t-att-src="videoArtifact.videoUrl" style="width: 100%;"/>
+                <div t-if="state.playableArtifact" class="o-CallDebrief-video">
+                    <video t-ref="videoPlayer" controls="1" t-att-src="state.playableArtifact.mediaUrl" style="width: 100%;"/>
                 </div>
             </div>
         </div>

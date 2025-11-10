@@ -31,33 +31,41 @@ export class CallDebrief extends Component {
                 "video",
                 "marker",
             ]);
-            this.state.artifacts = artifactsData.map((artifact) => {
-                if (artifact.artifact_type === "video") {
-                    return {
-                        ...artifact,
-                        videoUrl: `/web/content/discuss.call.artifact/${artifact.id}/video`,
-                    };
-                }
-                return artifact;
-            });
-            const transcriptArtifact = this.state.artifacts.find(
-                (artifact) => artifact.artifact_type === "transcript"
-            );
-            if (transcriptArtifact) {
-                this.state.parsedTranscript = parseSRT(transcriptArtifact.transcript);
+            // 1. Handle Transcripts
+            const allTranscripts = artifactsData
+                .filter((a) => a.artifact_type === "transcript")
+                .map((a) => a.transcript)
+                .join("\n\n"); // Join multiple transcripts together
+
+            if (allTranscripts) {
+                this.state.hasTranscript = true;
+                this.state.unifiedTranscript = allTranscripts;
+                this.state.parsedTranscript = parseSRT(allTranscripts);
                 const lastLine =
                     this.state.parsedTranscript[this.state.parsedTranscript.length - 1];
                 this.state.totalDuration = lastLine ? lastLine.endTime : 0;
             }
-            const videoArtifact = this.state.artifacts.find(
-                (artifact) => artifact.artifact_type === "video"
-            );
-            if (videoArtifact && videoArtifact.duration) {
-                this.state.totalDuration = Math.max(
-                    this.state.totalDuration || 0,
-                    videoArtifact.duration
-                );
+
+            // 2. Handle Playable Media (Video takes precedence)
+            const videoArtifact = artifactsData.find((a) => a.artifact_type === "video");
+            const audioArtifact = artifactsData.find((a) => a.artifact_type === "audio");
+
+            this.state.playableArtifact = videoArtifact || audioArtifact;
+
+            if (this.state.playableArtifact) {
+                const type = this.state.playableArtifact.artifact_type;
+                const id = this.state.playableArtifact.id;
+                this.state.playableArtifact.mediaUrl = `/web/content/discuss.call.artifact/${id}/${type}`;
+                // Update total duration if playable media is longer
+                if (this.state.playableArtifact.duration) {
+                    this.state.totalDuration = Math.max(
+                        this.state.totalDuration || 0,
+                        this.state.playableArtifact.duration
+                    );
+                }
             }
+            // Store all artifacts for the timeline component, as it needs all types (markers, etc.)
+            this.state.artifacts = artifactsData;
         });
     }
 }
