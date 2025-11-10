@@ -8,7 +8,15 @@ export class CallDebriefTimeline extends Component {
         totalDuration: { type: Number },
         parsedTranscript: { type: Array, optional: true },
         artifacts: { type: Array },
+        onSeek: { type: Function },
     };
+
+    onClickTimeline(event) {
+        const timelineWidth = event.currentTarget.offsetWidth;
+        const clickX = event.offsetX;
+        const newTimestamp = (clickX / timelineWidth) * this.props.totalDuration;
+        this.props.onSeek(newTimestamp);
+    }
 
     get formattedTotalDuration() {
         const minutes = Math.floor(this.props.totalDuration / 60);

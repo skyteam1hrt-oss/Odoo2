@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, onWillStart } from "@odoo/owl";
+import { Component, useState, onWillStart, useRef } from "@odoo/owl";
 import { CallDebriefTimeline } from "./call_debrief_timeline";
 import { parseSRT } from "./parse_srt";
 import { registry } from "@web/core/registry";
@@ -14,6 +14,7 @@ export class CallDebrief extends Component {
 
     setup() {
         this.orm = useService("orm");
+        this.videoPlayerRef = useRef("videoPlayer");
         this.state = useState({
             artifacts: [],
         });
@@ -30,12 +31,12 @@ export class CallDebrief extends Component {
                 "audio",
                 "video",
                 "marker",
+                "duration",
             ]);
-            // 1. Handle Transcripts
             const allTranscripts = artifactsData
                 .filter((a) => a.artifact_type === "transcript")
                 .map((a) => a.transcript)
-                .join("\n\n"); // Join multiple transcripts together
+                .join("\n\n"); // Join multiple transcripts together, TODO need something smarter that interleave them time-wise
 
             if (allTranscripts) {
                 this.state.hasTranscript = true;
@@ -46,7 +47,7 @@ export class CallDebrief extends Component {
                 this.state.totalDuration = lastLine ? lastLine.endTime : 0;
             }
 
-            // 2. Handle Playable Media (Video takes precedence)
+            // 2. Handle Playable Media (Video takes precedence) TODO hangle multiple video/audio artifacts, load them somewhere
             const videoArtifact = artifactsData.find((a) => a.artifact_type === "video");
             const audioArtifact = artifactsData.find((a) => a.artifact_type === "audio");
 
@@ -68,6 +69,12 @@ export class CallDebrief extends Component {
             this.state.artifacts = artifactsData;
         });
     }
+
+    seekVideo = (timestamp) => {
+        if (this.videoPlayerRef.el) {
+            this.videoPlayerRef.el.currentTime = timestamp;
+        }
+    };
 }
 
 registry.category("fields").add("call_debrief", {

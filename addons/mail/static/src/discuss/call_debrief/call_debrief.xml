@@ -2,7 +2,12 @@
 <templates xml:space="preserve">
     <t t-name="mail.CallDebrief" owl="1">
         <div class="o-CallDebrief">
-            <CallDebriefTimeline totalDuration="state.totalDuration" parsedTranscript="state.parsedTranscript" artifacts="state.artifacts"/>
+            <CallDebriefTimeline
+                totalDuration="state.totalDuration"
+                parsedTranscript="state.parsedTranscript"
+                artifacts="state.artifacts"
+                onSeek="seekVideo"
+            />
             <div class="o-CallDebrief-artifacts-container">
                 <div t-if="state.hasTranscript" class="o-CallDebrief-transcript">
                     <pre t-esc="state.unifiedTranscript"/>
