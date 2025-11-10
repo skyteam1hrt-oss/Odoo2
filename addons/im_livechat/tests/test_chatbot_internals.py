@@ -5,6 +5,7 @@ from freezegun import freeze_time
 from odoo import Command, fields
 from odoo.addons.im_livechat.tests import chatbot_common
 from odoo.tests.common import JsonRpcException, new_test_user, tagged
+from odoo.tools import html2plaintext
 from odoo.tools.misc import mute_logger
 from odoo.addons.mail.tests.common import freeze_all_time, MailCommon
 from odoo.addons.mail.tools.discuss import Store
@@ -566,3 +567,40 @@ class ChatbotCase(MailCommon, chatbot_common.ChatbotCase):
         self.assertFalse(step.answer_ids, "Answers were not cleared after step_type was changed.")
         self.assertFalse(step_2.triggering_answer_ids, "Step 2 still has stale triggering answers.")
         self.assertFalse(step_3.triggering_answer_ids, "Step 3 still has stale triggering answers.")
+
+    def test_chatbot_user_input_saved_when_last_step(self):
+        chatbot_script = self.env["chatbot.script"].create({"title": "Test User Input Bot"})
+        self.env["chatbot.script.step"].create([
+            {
+                "step_type": "question_phone",
+                "chatbot_script_id": chatbot_script.id,
+                "message": "Please provide your phone",
+            },
+            {
+                "step_type": "question_email",
+                "chatbot_script_id": chatbot_script.id,
+                "message": "Please provide your email",
+            },
+        ])
+        livechat_channel = self.env["im_livechat.channel"].create({
+            "name": "User Input Test Channel",
+            "rule_ids": [
+                Command.create({
+                    "regex_url": "/",
+                    "chatbot_script_id": chatbot_script.id,
+                })
+            ],
+        })
+        self.start_tour(
+            f"/im_livechat/support/{livechat_channel.id}",
+            "im_livechat.chatbot_user_input_saved_when_last_step",
+        )
+        chatbot_messages = self.env["chatbot.message"].search([
+            ("discuss_channel_id.livechat_channel_id", "=", livechat_channel.id)
+        ])
+        raw_answers = [
+            html2plaintext(answer)
+            for answer in chatbot_messages.mapped("user_raw_answer")
+            if answer
+        ]
+        self.assertIn("test@example.com", raw_answers, "Email not saved when last step")
