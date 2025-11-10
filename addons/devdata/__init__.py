@@ -40,11 +40,13 @@ def _devdata_post_init_hook(env):
                 'call_history_id': demo_history.id,
                 'artifact_type': 'video',
                 'video': video,
+                'duration': 2*60+35,
             },
             {
                 'call_history_id': demo_history.id,
                 'artifact_type': 'audio',
                 'audio': audio,
+                'duration': 2*60+35,
             },
         ])
         _logger.info("Successfully created demo artifacts.")
