@@ -16,7 +16,7 @@
 
                 <!-- Transcript segments -->
                 <t t-foreach="props.parsedTranscript" t-as="line" t-key="line.startTime">
-                    <div class="o-CallDebriefTimeline-segment"
+                    <div class="o-CallDebriefTimeline-transcript-marker"
                          t-att-style="'left: ' + (line.startTime / props.totalDuration * 100) + '%;'"/>
                 </t>
                 <div t-if="props.currentTime !== undefined" class="o-CallDebriefTimeline-current-time-marker"

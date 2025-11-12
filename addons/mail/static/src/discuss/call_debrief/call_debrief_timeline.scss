@@ -62,22 +62,21 @@
     background: rgba(99,102,241,1);
 }
 
-/* --- Transcription Vertical Bars --- */
-.o-CallDebriefTimeline-segment {
+.o-CallDebriefTimeline-transcript-marker {
     position: absolute;
     top: 4px;
     bottom: 4px;
     width: 3px;
     background: #9ca3af;
     transition: background 0.15s ease, height 0.15s ease;
-    cursor: pointer;
+    pointer-events: none;
     z-index: 2;
 }
-.o-CallDebriefTimeline-segment:hover {
+.o-CallDebriefTimeline-transcript-marker:hover {
     background: #4f46e5;
     height: 20px;
 }
-.o-CallDebriefTimeline-segment.active {
+.o-CallDebriefTimeline-transcript-marker.active {
     background: #4f46e5 !important;
     height: 20px;
 }
