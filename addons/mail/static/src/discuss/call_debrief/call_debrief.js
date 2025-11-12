@@ -87,13 +87,17 @@ export class CallDebrief extends Component {
 
     onTimeUpdate = (ev) => {
         this.state.currentTime = ev.target.currentTime;
+        this.updateTranscriptHighlight(this.state.currentTime);
     };
 
     seek = (timestamp) => {
         if (this.videoPlayerRef.el) {
             this.videoPlayerRef.el.currentTime = timestamp;
         }
+        this.updateTranscriptHighlight(timestamp);
+    };
 
+    updateTranscriptHighlight = (timestamp) => {
         // Find the closest transcript line
         if (this.state.parsedTranscript && this.state.parsedTranscript.length > 0) {
             let closestLine = null;
