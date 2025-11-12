@@ -187,7 +187,7 @@
                             <page name="calendar" string="Calendar">
                                 <group>
                                     <group name="calendar_preferences">
-                                        <field name="tz" widget="timezone_mismatch" options="{'tz_offset_field': 'tz_offset'}" readonly="0" invisible="share"/>
+                                        <field name="tz" widget="timezone_mismatch" options="{'tz_offset_field': 'tz_offset'}" readonly="0" invisible="share" required="1"/>
                                         <field name="tz_offset" invisible="1"/> <!-- needed for the timezone_mismatch widget -->
                                     </group>
                                     <!-- This group is meant to be used in overrides -->
@@ -452,7 +452,7 @@
                             <page name="calendar" string="Calendar">
                                 <group>
                                     <group name="calendar_preferences">
-                                        <field name="tz" widget="timezone_mismatch" options="{'tz_offset_field': 'tz_offset'}" readonly="0"/>
+                                        <field name="tz" widget="timezone_mismatch" options="{'tz_offset_field': 'tz_offset'}" readonly="0" required="1"/>
                                         <field name="tz_offset" invisible="1"/> <!-- needed for the timezone_mismatch widget -->
                                     </group>
                                     <!-- This group is meant to be used in overrides -->
