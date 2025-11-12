@@ -9,6 +9,7 @@ export class CallDebriefTimeline extends Component {
         parsedTranscript: { type: Array, optional: true },
         artifacts: { type: Array },
         onSeek: { type: Function },
+        currentTime: { type: Number, optional: true },
     };
 
     onClickTimeline(event) {

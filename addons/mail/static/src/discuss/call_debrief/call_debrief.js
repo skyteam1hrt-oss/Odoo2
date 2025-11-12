@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, onWillStart, useRef } from "@odoo/owl";
+import { Component, useState, onWillStart, useRef, onMounted, onWillUnmount } from "@odoo/owl";
 import { CallDebriefTimeline } from "./call_debrief_timeline";
 import { parseSRT } from "./parse_srt";
 import { registry } from "@web/core/registry";
@@ -19,6 +19,7 @@ export class CallDebrief extends Component {
         this.highlightedLineRef = null; // To keep track of the currently highlighted line
         this.state = useState({
             artifacts: [],
+            currentTime: 0,
         });
 
         onWillStart(async () => {
@@ -70,7 +71,23 @@ export class CallDebrief extends Component {
             // Store all artifacts for the timeline component, as it needs all types (markers, etc.)
             this.state.artifacts = artifactsData;
         });
+
+        onMounted(() => {
+            if (this.videoPlayerRef.el) {
+                this.videoPlayerRef.el.addEventListener("timeupdate", this.onTimeUpdate);
+            }
+        });
+
+        onWillUnmount(() => {
+            if (this.videoPlayerRef.el) {
+                this.videoPlayerRef.el.removeEventListener("timeupdate", this.onTimeUpdate);
+            }
+        });
     }
+
+    onTimeUpdate = (ev) => {
+        this.state.currentTime = ev.target.currentTime;
+    };
 
     seek = (timestamp) => {
         if (this.videoPlayerRef.el) {
@@ -112,6 +129,10 @@ export class CallDebrief extends Component {
                 }
             }
         }
+    };
+
+    onTranscriptLineClick = (line) => {
+        this.seek(line.startTime);
     };
 }
 

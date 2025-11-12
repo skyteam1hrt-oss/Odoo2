@@ -19,6 +19,8 @@
                     <div class="o-CallDebriefTimeline-segment"
                          t-att-style="'left: ' + (line.startTime / props.totalDuration * 100) + '%;'"/>
                 </t>
+                <div t-if="props.currentTime !== undefined" class="o-CallDebriefTimeline-current-time-marker"
+                     t-att-style="'left: ' + (props.currentTime / props.totalDuration * 100) + '%;'"/>
             </div>
         </div>
     </t>
