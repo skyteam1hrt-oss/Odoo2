@@ -1,10 +1,53 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import _, models
+from odoo import _, fields, models
+from odoo.fields import Domain
 
 
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
+
+    pending_delivery_transaction_ids = fields.Many2many(
+        comodel_name='payment.transaction', compute='_compute_pending_delivery_transaction_ids',
+    )
+    has_pending_delivery_payment = fields.Boolean(compute='_compute_has_pending_delivery_payment')
+    amount_at_delivery = fields.Monetary(compute='_compute_amount_at_delivery')
+
+    def _compute_pending_delivery_transaction_ids(self):
+        payment_methods_at_delivery_domain = self._get_payment_methods_at_delivery_domain()
+        predicate = Domain([
+            ('payment_method_id', 'any', payment_methods_at_delivery_domain),
+            ('state', '=', 'pending'),
+        ])._as_predicate(self.transaction_ids)
+
+        for order in self:
+            order.pending_delivery_transaction_ids = order.transaction_ids.filtered(predicate)
+
+    def _get_payment_methods_at_delivery_domain(self):
+        return Domain('code', '=', 'cash_on_delivery')
+
+    def _compute_has_pending_delivery_payment(self):
+        for order in self:
+            order.has_pending_delivery_payment = bool(order.pending_delivery_transaction_ids)
+
+    def _compute_amount_at_delivery(self):
+        for order in self:
+            order.amount_at_delivery = sum(order.pending_delivery_transaction_ids.mapped('amount'))
+
+    def action_collect_delivery_payment(self):
+        self.pending_delivery_transaction_ids._set_done(
+            state_message=self.env._("Payment collected on delivery."),
+        )
+        self.pending_delivery_transaction_ids._post_process()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'message': self.env._("The payment was collected successfully!"),
+                'type': 'success',
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }
 
     def set_delivery_line(self, carrier, amount):
         res = super().set_delivery_line(carrier, amount)

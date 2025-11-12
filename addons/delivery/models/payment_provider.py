@@ -11,6 +11,11 @@ class PaymentProvider(models.Model):
 
     custom_mode = fields.Selection(selection_add=[('cash_on_delivery', 'Cash On Delivery')])
 
+    def _get_provider_payment_method(self, code):
+        if self.code == code == 'custom' and self.custom_mode == 'cash_on_delivery':
+            code = 'cash_on_delivery'
+        return super()._get_provider_payment_method(code)
+
     # === CRUD METHODS === #
 
     def _get_default_payment_method_codes(self):
@@ -19,6 +24,10 @@ class PaymentProvider(models.Model):
         if self.custom_mode != 'cash_on_delivery':
             return super()._get_default_payment_method_codes()
         return const.DEFAULT_PAYMENT_METHOD_CODES
+
+    @api.model
+    def _get_payment_methods_at_delivery_codes(self):
+        # TODO: where do I put this method? provider, payment.method, account.payment.method, sale.order?
 
     # === BUSINESS METHODS === #
 
