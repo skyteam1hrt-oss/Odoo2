@@ -1,6 +1,7 @@
 /** @odoo-module **/
 
 import { Component, useState, onWillStart, useRef, onMounted, onWillUnmount } from "@odoo/owl";
+import { formatTimestamp } from "./call_debrief_utils";
 import { CallDebriefTimeline } from "./call_debrief_timeline";
 import { parseSRT } from "./parse_srt";
 import { registry } from "@web/core/registry";
@@ -17,6 +18,7 @@ export class CallDebrief extends Component {
         this.videoPlayerRef = useRef("videoPlayer");
         this.transcriptContainerRef = useRef("transcriptContainer"); // New ref for the transcript container
         this.highlightedLineRef = null; // To keep track of the currently highlighted line
+        this.formatTimestamp = formatTimestamp; // Make utility function available to template
         this.state = useState({
             artifacts: [],
             currentTime: 0,
@@ -139,14 +141,6 @@ export class CallDebrief extends Component {
     onTranscriptLineClick = (line) => {
         this.seek(line.startTime);
     };
-
-    formatTimestamp(seconds) {
-        const minutes = Math.floor(seconds / 60);
-        const remainingSeconds = Math.floor(seconds % 60);
-        return `${minutes.toString().padStart(2, "0")}:${remainingSeconds
-            .toString()
-            .padStart(2, "0")}`;
-    }
 }
 
 registry.category("fields").add("call_debrief", {

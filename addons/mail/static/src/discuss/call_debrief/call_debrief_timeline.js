@@ -1,6 +1,7 @@
 /** @odoo-module **/
 
 import { Component, onWillUnmount, useRef } from "@odoo/owl";
+import { formatTimestamp } from "./call_debrief_utils";
 
 export class CallDebriefTimeline extends Component {
     static template = "mail.CallDebriefTimeline";
@@ -13,6 +14,7 @@ export class CallDebriefTimeline extends Component {
     };
 
     setup() {
+        this.formatTimestamp = formatTimestamp;
         this.timelineRef = useRef("timeline");
         this.isDragging = false;
 

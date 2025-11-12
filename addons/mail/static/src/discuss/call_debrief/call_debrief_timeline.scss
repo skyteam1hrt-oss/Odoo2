@@ -74,25 +74,24 @@
 
 .o-CallDebriefTimeline-playhead {
   position: absolute;
+  top: 0;
   bottom: 0;
   left: var(--progress, 50%);
   transform: translateX(-50%);
-  width: 5px;
-  height: 110%;
-  background: linear-gradient(to top, #a855f7 0%, rgba(168,85,247,0.2) 100%);
-  border-radius: 2px;
+  width: 50px; /* Wider to accommodate text */
+  height: 100%;
+  background: #a855f7; /* Solid background for text visibility */
+  border-radius: 9999px; /* Pill shape */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10; /* Ensure it's on top */
+  box-shadow: 0 0 6px rgba(168, 85, 247, 0.6);
 }
 
-.o-CallDebriefTimeline-playhead::after {
-  content: "";
-  position: absolute;
-  bottom: -18px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 18px;
-  height: 18px;
-  background: #a855f7;
-  border: 2px solid white;
-  border-radius: 50%;
-  box-shadow: 0 0 6px rgba(168, 85, 247, 0.6);
+.o-CallDebriefTimeline-playhead-timestamp {
+    font-size: 0.7rem;
+    color: white;
+    white-space: nowrap; /* Prevent timestamp from wrapping */
+    text-shadow: 0 0 2px rgba(0,0,0,0.5);
 }

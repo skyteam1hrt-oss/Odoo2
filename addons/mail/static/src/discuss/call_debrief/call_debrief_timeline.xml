@@ -20,7 +20,9 @@
                          t-att-style="'left: ' + (line.startTime / props.totalDuration * 100) + '%;'"/>
                 </t>
                 <div t-if="props.currentTime !== undefined" class="o-CallDebriefTimeline-playhead" t-ref="playhead"
-                     t-att-style="'left: ' + (props.currentTime / props.totalDuration * 100) + '%;'"/>
+                     t-att-style="'left: ' + (props.currentTime / props.totalDuration * 100) + '%;'">
+                    <span class="o-CallDebriefTimeline-playhead-timestamp" t-esc="this.formatTimestamp(props.currentTime)"/>
+                </div>
             </div>
         </div>
     </t>
