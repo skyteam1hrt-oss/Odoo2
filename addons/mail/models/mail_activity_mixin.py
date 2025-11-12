@@ -1,10 +1,8 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from collections.abc import Iterable
-from datetime import datetime
-
 import logging
-import pytz
+from collections.abc import Iterable
+from datetime import datetime, UTC
 
 from odoo import api, fields, models
 from odoo.fields import Domain
@@ -193,7 +191,7 @@ class MailActivityMixin(models.AbstractModel):
             )::INT AS activity_state
             """,
             Activity._field_to_sql(act_query.table, 'date_deadline', act_query),
-            fields.Datetime.now().astimezone(pytz.utc),
+            fields.Datetime.now().astimezone(UTC),
             Activity._field_to_sql(act_query.table, 'user_tz', act_query),
         ))
 
