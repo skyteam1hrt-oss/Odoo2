@@ -94,6 +94,7 @@ export class CallDebrief extends Component {
         if (this.videoPlayerRef.el) {
             this.videoPlayerRef.el.currentTime = timestamp;
         }
+        this.state.currentTime = timestamp;
         this.updateTranscriptHighlight(timestamp);
     };
 

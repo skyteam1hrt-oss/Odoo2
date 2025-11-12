@@ -72,7 +72,7 @@
     z-index: 2;
 }
 
-.o-CallDebriefTimeline-current-time-marker {
+.o-CallDebriefTimeline-playhead {
   position: absolute;
   bottom: 0;
   left: var(--progress, 50%);
@@ -81,10 +81,9 @@
   height: 110%;
   background: linear-gradient(to top, #a855f7 0%, rgba(168,85,247,0.2) 100%);
   border-radius: 2px;
-  transition: left 0.15s linear, background 0.3s ease;
 }
 
-.o-CallDebriefTimeline-current-time-marker::after {
+.o-CallDebriefTimeline-playhead::after {
   content: "";
   position: absolute;
   bottom: -18px;
@@ -96,5 +95,4 @@
   border: 2px solid white;
   border-radius: 50%;
   box-shadow: 0 0 6px rgba(168, 85, 247, 0.6);
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
 }

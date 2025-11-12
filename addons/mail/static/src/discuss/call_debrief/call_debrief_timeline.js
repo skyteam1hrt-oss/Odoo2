@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component } from "@odoo/owl";
+import { Component, onWillUnmount, useRef } from "@odoo/owl";
 
 export class CallDebriefTimeline extends Component {
     static template = "mail.CallDebriefTimeline";
@@ -12,10 +12,45 @@ export class CallDebriefTimeline extends Component {
         currentTime: { type: Number, optional: true },
     };
 
-    onClickTimeline(event) {
-        const timelineWidth = event.currentTarget.offsetWidth;
-        const clickX = event.offsetX;
-        const newTimestamp = (clickX / timelineWidth) * this.props.totalDuration;
+    setup() {
+        this.timelineRef = useRef("timeline");
+        this.isDragging = false;
+
+        onWillUnmount(() => {
+            window.removeEventListener("mousemove", this.onDragMove);
+            window.removeEventListener("mouseup", this.onDragEnd);
+        });
+    }
+
+    onDragStart(event) {
+        this.isDragging = true;
+        window.addEventListener("mousemove", this.onDragMove);
+        window.addEventListener("mouseup", this.onDragEnd);
+        this.updateSeek(event);
+    }
+
+    onDragMove = (event) => {
+        if (this.isDragging) {
+            this.updateSeek(event);
+        }
+    };
+
+    onDragEnd = () => {
+        this.isDragging = false;
+        window.removeEventListener("mousemove", this.onDragMove);
+        window.removeEventListener("mouseup", this.onDragEnd);
+    };
+
+    updateSeek(event) {
+        if (!this.timelineRef.el) {
+            return;
+        }
+        const timelineRect = this.timelineRef.el.getBoundingClientRect();
+        const clickX = event.clientX - timelineRect.left;
+        const timelineWidth = timelineRect.width;
+        const progress = Math.max(0, Math.min(1, clickX / timelineWidth));
+        const newTimestamp = progress * this.props.totalDuration;
+
         this.props.onSeek(newTimestamp);
     }
 
