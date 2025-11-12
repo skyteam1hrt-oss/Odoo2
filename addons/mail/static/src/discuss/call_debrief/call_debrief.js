@@ -138,6 +138,14 @@ export class CallDebrief extends Component {
     onTranscriptLineClick = (line) => {
         this.seek(line.startTime);
     };
+
+    formatTimestamp(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const remainingSeconds = Math.floor(seconds % 60);
+        return `${minutes.toString().padStart(2, "0")}:${remainingSeconds
+            .toString()
+            .padStart(2, "0")}`;
+    }
 }
 
 registry.category("fields").add("call_debrief", {

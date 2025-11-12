@@ -22,8 +22,23 @@
     min-width: 40%;
 }
 
-.o-CallDebrief-transcript pre {
-    white-space: pre-wrap;
+.o-CallDebrief-transcript p {
+    display: flex;
+    align-items: baseline;
+    margin: 0;
+    cursor: pointer;
+}
+
+.o-CallDebrief-transcript-timestamp {
+    font-size: 0.8em;
+    min-width: 50px;
+    margin-right: 0.5rem;
+    flex-shrink: 0;
+}
+
+.o-CallDebrief-transcript-text {
+    font-size: 1.1em;
+    flex-grow: 1;
 }
 
 .o-CallDebrief-transcript-highlight {
