@@ -10,7 +10,7 @@ class CallArtifact(models.Model):
 
     res_model = fields.Char(required=True, index=True)
     res_id = fields.Integer(required=True, index=True)
-    timestamp = fields.Float("Timestamp", help="In seconds from the start of the call")
+    timestamp = fields.Float("Timestamp", help="In seconds from the start of the call") # TODO maybe call it time_offset
     artifact_type = fields.Selection([
         ('video', 'Video'),
         ('audio', 'Audio'),

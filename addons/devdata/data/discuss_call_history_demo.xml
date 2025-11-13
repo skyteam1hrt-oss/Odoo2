@@ -20,5 +20,11 @@
             <field name="start_dt" eval="DateTime.now() - timedelta(minutes=30)"/>
             <field name="end_dt" eval="DateTime.now() - timedelta(minutes=15)"/>
         </record>
+
+        <record id="demo_call_history_2" model="discuss.call.history">
+            <field name="channel_id" ref="demo_call_channel"/>
+            <field name="start_dt" eval="DateTime.now() - timedelta(minutes=25)"/>
+            <field name="end_dt" eval="DateTime.now() - timedelta(minutes=23)"/>
+        </record>
     </data>
 </odoo>

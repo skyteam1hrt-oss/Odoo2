@@ -52,6 +52,36 @@ def _devdata_post_init_hook(env):
                 'duration': 2*60+35,
             },
         ])
+
+        # Call 2 has partial recording and transcript
+        demo_history_2 = env.ref('devdata.demo_call_history_2', raise_if_not_found=False)
+        if demo_history_2 and not env['call.artifact'].search([('res_id', '=', demo_history_2.id), ('res_model', '=', 'discuss.call.history')]):
+            _logger.info("Creating partial artifacts for 'devdata.demo_call_history_2'...")
+
+            # 1. Create the partial transcript artifact with its starting offset
+            env['call.artifact'].create([
+                {
+                    'res_id': demo_history_2.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'transcript',
+                    'transcript': file_open('devdata/fixtures/transcript_from_10_to_20s.srt').read(),
+                    'timestamp': 10.0,  # This transcript's content starts at the 10s mark of the call
+                }
+            ])
+
+            # 2. Create the partial audio artifact with its starting offset and duration
+            with file_open('devdata/fixtures/audio_10_to_20s.m4a', 'rb') as audio_file:
+                env['call.artifact'].create([
+                    {
+                        'res_id': demo_history_2.id,
+                        'res_model': 'discuss.call.history',
+                        'artifact_type': 'audio',
+                        'audio': base64.b64encode(audio_file.read()),
+                        'timestamp': 10.0,  # The recording starts at the 10s mark of the call
+                        'duration': 10.0,   # The recording itself is 10s long
+                    }
+                ])
+
         _logger.info("Successfully created demo artifacts.")
     except Exception as e:
         _logger.error("Failed to create demo artifacts: %s", e)
