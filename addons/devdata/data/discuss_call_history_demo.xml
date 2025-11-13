@@ -18,7 +18,7 @@
             <field name="channel_id" ref="demo_call_channel"/>
             <field name="start_call_message_id" ref="demo_call_start_message"/>
             <field name="start_dt" eval="DateTime.now() - timedelta(minutes=30)"/>
-            <field name="end_dt" eval="DateTime.now() - timedelta(minutes=15)"/>
+            <field name="end_dt" eval="DateTime.now() - timedelta(minutes=27, seconds=19)"/>
         </record>
 
         <record id="demo_call_history_2" model="discuss.call.history">

@@ -10,7 +10,21 @@ import { standardFieldProps } from "@web/views/fields/standard_field_props";
 
 export class CallDebrief extends Component {
     static template = "call_debrief.CallDebrief";
-    static props = standardFieldProps;
+    static props = {
+        ...standardFieldProps,
+        startDtField: { type: String },
+        endDtField: { type: String },
+    };
+
+    static validate(props) {
+        if (!props.startDtField) {
+            throw new Error("The 'startDtField' prop is required for the CallDebrief widget.");
+        }
+        if (!props.endDtField) {
+            throw new Error("The 'endDtField' prop is required for the CallDebrief widget.");
+        }
+    }
+
     static components = { CallDebriefTimeline };
 
     setup() {
@@ -25,9 +39,21 @@ export class CallDebrief extends Component {
         });
 
         onWillStart(async () => {
+            let totalDurationFromDates = 0;
+            const parentRecordData = this.props.record.data;
+            const startDtFieldName = this.props.startDtField;
+            const endDtFieldName = this.props.endDtField;
+
+            if (startDtFieldName && endDtFieldName && parentRecordData[startDtFieldName] && parentRecordData[endDtFieldName]) {
+                const start = new Date(parentRecordData[startDtFieldName]);
+                const end = new Date(parentRecordData[endDtFieldName]);
+                totalDurationFromDates = (end - start) / 1000;
+            }
+
             const artifactIds = this.props.record.data[this.props.name].currentIds;
 
             if (!artifactIds || !artifactIds.length) {
+                this.state.totalDuration = totalDurationFromDates; // Use date duration even if no artifacts
                 return;
             }
             const modelName = this.props.record.fields[this.props.name].relation;
@@ -42,7 +68,7 @@ export class CallDebrief extends Component {
             ]);
 
             let allParsedTranscriptLines = [];
-            let maxDuration = 0;
+            let maxArtifactTime = 0;
 
             // Process transcript artifacts
             const transcriptArtifacts = artifactsData.filter((a) => a.artifact_type === "transcript");
@@ -59,17 +85,19 @@ export class CallDebrief extends Component {
             this.state.parsedTranscript = allParsedTranscriptLines.sort((a, b) => a.startTime - b.startTime);
             this.state.hasTranscript = this.state.parsedTranscript.length > 0;
 
-            // Determine total duration from all artifacts
+            // Determine max duration from artifacts (fallback if no dates or to extend if artifacts go beyond dates)
             for (const artifact of artifactsData) {
                 const start = artifact.timestamp || 0;
                 const duration = artifact.duration || 0;
-                maxDuration = Math.max(maxDuration, start + duration);
+                maxArtifactTime = Math.max(maxArtifactTime, start + duration);
             }
             if (this.state.parsedTranscript.length > 0) {
                 const lastTranscriptLine = this.state.parsedTranscript[this.state.parsedTranscript.length - 1];
-                maxDuration = Math.max(maxDuration, lastTranscriptLine.endTime);
+                maxArtifactTime = Math.max(maxArtifactTime, lastTranscriptLine.endTime);
             }
-            this.state.totalDuration = maxDuration;
+
+            // Final total duration: prioritize dates, then artifacts
+            this.state.totalDuration = Math.max(totalDurationFromDates, maxArtifactTime);
 
             // Handle Playable Media (Video takes precedence)
             const videoArtifact = artifactsData.find((a) => a.artifact_type === "video");
@@ -155,6 +183,26 @@ export class CallDebrief extends Component {
     };
 }
 
-registry.category("fields").add("call_debrief", {
+export const callDebriefField = {
     component: CallDebrief,
-});
+    displayName: "Call Debrief",
+    supportedOptions: [
+        {
+            label: "Start Date Field",
+            name: "start_dt_field",
+            type: "string",
+        },
+        {
+            label: "End Date Field",
+            name: "end_dt_field",
+            type: "string",
+        },
+    ],
+    supportedTypes: ["one2many"],
+    extractProps: ({ options }) => ({
+        startDtField: options.start_dt_field,
+        endDtField: options.end_dt_field,
+    }),
+};
+
+registry.category("fields").add("call_debrief", callDebriefField);
