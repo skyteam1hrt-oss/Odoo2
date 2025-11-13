@@ -19,6 +19,7 @@ class TestMrpOrder(TestMrpCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, skip_consumption=True))
         cls.env.ref('mrp.route_warehouse0_manufacture').write({
             'product_selectable': True,
         })
@@ -106,11 +107,11 @@ class TestMrpOrder(TestMrpCommon):
         mo_form.qty_producing = 2.0
         man_order = mo_form.save()
 
-        action = man_order.button_mark_done()
+        action = man_order.with_context(skip_consumption=False).button_mark_done()
         self.assertEqual(man_order.state, 'progress', "Production order should be open a backorder wizard, then not done yet.")
 
-        quantity_issues = man_order._get_consumption_issues()
-        action = man_order._action_generate_consumption_wizard(quantity_issues)
+        inconsistent_moves = man_order._get_inconsistent_moves()
+        action = man_order._action_generate_consumption_wizard(inconsistent_moves)
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_close_mo()
         self.assertEqual(man_order.state, 'done', "Production order should be done.")
@@ -257,7 +258,7 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(mo.move_raw_ids[1].move_line_ids.mapped('quantity'), [5])
         self.assertEqual(mo.move_raw_ids[0].quantity, 0)
         self.assertEqual(mo.move_raw_ids[1].quantity, 5)
-        mo.with_context(skip_consumption=True).button_mark_done()
+        mo.button_mark_done()
         self.assertEqual(len(mo.move_raw_ids), 2)
         self.assertEqual(len(mo.move_raw_ids.mapped('move_line_ids')), 1)
         self.assertEqual(mo.move_raw_ids.mapped('quantity'), [0, 5])
@@ -870,18 +871,19 @@ class TestMrpOrder(TestMrpCommon):
         details_operation_form.save()
 
         # Won't accept to be done, instead return a wizard
-        mo.button_mark_done()
+        mo.with_context(skip_consumption=False).button_mark_done()
         self.assertEqual(mo.state, 'to_close')
 
-        consumption_issues = mo._get_consumption_issues()
-        action = mo._action_generate_consumption_wizard(consumption_issues)
+        inconsistent_moves = mo.with_context(skip_consumption=False)._get_inconsistent_moves()
+        action = mo._action_generate_consumption_wizard(inconsistent_moves)
         warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context']))
         warning = warning.save()
 
-        self.assertEqual(len(warning.mrp_consumption_warning_line_ids), 1)
-        self.assertEqual(warning.mrp_consumption_warning_line_ids[0].product_consumed_qty_uom, 5)
-        self.assertEqual(warning.mrp_consumption_warning_line_ids[0].product_expected_qty_uom, 4)
-        # Force the warning (as a manager or employee)
+        self.assertEqual(len(warning.inconsistent_move_ids), 1)
+        self.assertEqual(warning.inconsistent_move_ids[0].quantity, 5)
+        self.assertEqual(warning.inconsistent_move_ids[0].expected_qty, 4)
+
+        # Force the warning
         warning.action_confirm()
         self.assertEqual(mo.state, 'done')
 
@@ -1769,7 +1771,7 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(mo.move_raw_ids.mapped('state'), ['done', 'done'])
         self.assertEqual(mo.move_raw_ids.mapped('quantity'), [1, 1])
         self.assertEqual(mo.move_finished_ids.state, 'done')
-        self.assertEqual(mo.move_finished_ids.quantity, 1)
+        self.assertEqual(sum(mo.move_finished_ids.mapped('quantity')), 1)
 
     def test_immediate_validate_3(self):
         """ In a production with a serial number tracked product. Check that the immediate production only creates
@@ -2290,7 +2292,7 @@ class TestMrpOrder(TestMrpCommon):
         mo = mo_form.save()
         mo.move_raw_ids[0].quantity = 90
         mo.move_raw_ids[1].quantity = 70
-        action = mo.with_context(skip_consumption=True).button_mark_done()
+        action = mo.button_mark_done()
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_backorder()
         mo_backorder = mo.production_group_id.production_ids[-1]
@@ -2331,7 +2333,7 @@ class TestMrpOrder(TestMrpCommon):
         mo = mo_form.save()
         mo.move_raw_ids.filtered(lambda m: m.product_id == p1).quantity = 5
         mo.move_raw_ids.filtered(lambda m: m.product_id == p2).quantity = 10
-        action = mo.with_context(skip_consumption=True).button_mark_done()
+        action = mo.button_mark_done()
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_backorder()
         mo_backorder = mo.production_group_id.production_ids[-1]
@@ -3799,11 +3801,11 @@ class TestMrpOrder(TestMrpCommon):
         bom.bom_line_ids[0].product_qty = 10
         self.assertEqual(mo.move_raw_ids[0].product_uom_qty, 200)
         self.assertEqual(mo.move_raw_ids[0].quantity, 80)
-        action = mo.button_mark_done()
+        action = mo.with_context(skip_consumption=False).button_mark_done()
         warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context']))
         consumption = warning.save()
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids.product_consumed_qty_uom, 80, "qty consumed incorrectly passed to wizard")
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids.product_expected_qty_uom, 40, "expected qty should match current BoM qty for qty being produced")
+        self.assertEqual(sum(consumption.inconsistent_move_ids.mapped('quantity')), 80, "qty consumed incorrectly passed to wizard")
+        self.assertEqual(sum(consumption.inconsistent_move_ids.mapped('expected_qty')), 40, "expected qty should match current BoM qty for qty being produced")
         action = consumption.action_set_qty()
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_backorder()
@@ -3842,19 +3844,19 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(mo2.move_raw_ids[1].product_uom_qty, 50, "current MO To Consume qty should match manually set expected qty produced")
         self.assertEqual(mo2.move_raw_ids[1].quantity, 40, "current MO Consumed qty should match expected qty to produce based on manually set value")
 
-        action = mo2.button_mark_done()
+        action = mo2.with_context(skip_consumption=False).button_mark_done()
         warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context']))
         consumption = warning.save()
-        self.assertEqual(len(consumption.mrp_consumption_warning_line_ids), 3, "deleted move should also show as an consumption line diff from BoM")
-        # mrp_consumption_warning_line_ids[2] = p1 => 12 unit qty_base
-        # mrp_consumption_warning_line_ids[1] = p2 => 10 unit qty_base
-        # mrp_consumption_warning_line_ids[0] = self.product_1 => 10 unit qty_base
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids[0].product_consumed_qty_uom, 40, "additional component was not correctly passed to wizard")
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids[0].product_expected_qty_uom, 0, "additional component should have no expected qty")
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids[1].product_consumed_qty_uom, 0, "missing line was not correctly passed to wizard")
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids[1].product_expected_qty_uom, 40, "expected qty should match current BoM qty for qty being produced")
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids[2].product_consumed_qty_uom, 576, "qty consumed was not correctly converted to product's uom before passing to wizard")
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids[2].product_expected_qty_uom, 48, "expected qty should match current BoM qty for qty being produced")
+        self.assertEqual(len(consumption.inconsistent_move_ids), 3, "deleted move should also show as an consumption line diff from BoM")
+        # inconsistent_move_ids[2] = p1 => 12 unit qty_base
+        # inconsistent_move_ids[1] = p2 => 10 unit qty_base
+        # inconsistent_move_ids[0] = self.product_1 => 10 unit qty_base
+        self.assertEqual(consumption.inconsistent_move_ids[0].quantity, 40, "additional component was not correctly passed to wizard")
+        self.assertEqual(consumption.inconsistent_move_ids[0].expected_qty, 0, "additional component should have no expected qty")
+        self.assertEqual(consumption.inconsistent_move_ids[1].quantity, 0, "missing line was not correctly passed to wizard")
+        self.assertEqual(consumption.inconsistent_move_ids[1].expected_qty, 40, "expected qty should match current BoM qty for qty being produced")
+        self.assertEqual(consumption.inconsistent_move_ids[2].quantity, 576, "qty consumed was not correctly converted to product's uom before passing to wizard")
+        self.assertEqual(consumption.inconsistent_move_ids[2].expected_qty, 48, "expected qty should match current BoM qty for qty being produced")
         action = consumption.action_set_qty()
         backorder2 = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder2.save().action_backorder()
@@ -3903,12 +3905,12 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(mo3.move_raw_ids[0].quantity, 12, "BoM created comp move does not match expected Consumed qty")
         self.assertEqual(mo3.move_raw_ids[1].product_uom_qty, 5, "Manually added comp move does not match original To Consume qty")
         self.assertEqual(mo3.move_raw_ids[1].quantity, 5, "Manually added comp move was not Consumed")
-        action = mo3.button_mark_done()
+        action = mo3.with_context(skip_consumption=False).button_mark_done()
         warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context']))
         consumption = warning.save()
-        self.assertEqual(len(consumption.mrp_consumption_warning_line_ids), 1, "warning lines should be grouped by product")
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids[0].product_expected_qty_uom, 12, "BoM expected qty not correctly passed to wizard")
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids[0].product_consumed_qty_uom, 17, "total Consumed qty not correctly passed to wizard")
+        self.assertEqual(len(consumption.inconsistent_move_ids), 1, "warning lines should be grouped by product")
+        self.assertEqual(consumption.inconsistent_move_ids[0].expected_qty, 12, "BoM expected qty not correctly passed to wizard")
+        self.assertEqual(consumption.inconsistent_move_ids[0].quantity, 17, "total Consumed qty not correctly passed to wizard")
         action = consumption.action_set_qty()
         self.assertEqual(mo3.move_raw_ids[0].product_uom_qty, 12, "BoM created comp move does not match expected To Consume qty")
         self.assertEqual(mo3.move_raw_ids[0].quantity, 12, "BoM created comp move does not match expected Consumed qty")
@@ -3989,15 +3991,8 @@ class TestMrpOrder(TestMrpCommon):
         # set the qty to consume of the tracked product to 0
         mo.move_raw_ids[0].product_uom_qty = 0
         mo.move_raw_ids[0].quantity = 0
-        # Set MO Done and create backorder
+        # Set MO Done
         action = mo.button_mark_done()
-        consumption_warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context'])).save()
-
-        self.assertEqual(len(consumption_warning.mrp_consumption_warning_line_ids), 1)
-        self.assertEqual(consumption_warning.mrp_consumption_warning_line_ids[0].product_consumed_qty_uom, 0)
-        self.assertEqual(consumption_warning.mrp_consumption_warning_line_ids[0].product_expected_qty_uom, 1)
-        # Force the warning
-        consumption_warning.action_confirm()
         self.assertEqual(mo.state, 'done')
 
     def test_cancel_return(self):

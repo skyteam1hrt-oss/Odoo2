@@ -123,7 +123,7 @@ class TestMrpByProduct(common.TransactionCase):
         mnf_product_a.move_raw_ids._action_done()
         self.assertEqual(mnf_product_a.state, "progress")
         mnf_product_a.qty_producing = 2
-        mnf_product_a.button_mark_done()
+        mnf_product_a.with_context(skip_consumption=True).button_mark_done()
         self.assertTrue(mnf_product_a.move_finished_ids)
         self.assertEqual(mnf_product_a.state, "done")
 
