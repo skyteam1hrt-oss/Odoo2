@@ -40,10 +40,31 @@ class PurchaseOrder(models.Model):
             Orange: To process today\n\
             Green: On time")
 
-    @api.depends('order_line.move_ids.picking_id')
+    def _get_full_picking_chain(self, pickings):
+        """Return all pickings connected through move_dest_ids."""
+        visited = self.env["stock.picking"]
+        to_visit = pickings
+
+        while to_visit:
+            current = to_visit
+            visited |= current
+
+            # Downstream pickings
+            next_pickings = current.move_ids.move_dest_ids.picking_id - visited
+            to_visit = next_pickings
+        return visited
+
+    @api.depends('order_line.move_ids.picking_id', 'priority')
     def _compute_picking_ids(self):
         for order in self:
             order.picking_ids = order.order_line.move_ids.picking_id
+            if not order.priority:
+                continue
+            # Collect all connected pickings
+            all_pickings = self._get_full_picking_chain(order.picking_ids)
+            # Apply priority to all active pickings
+            active_pickings = all_pickings.filtered(lambda p: p.state not in ('done'))
+            active_pickings.priority = order.priority
 
     @api.depends('picking_ids')
     def _compute_incoming_picking_count(self):

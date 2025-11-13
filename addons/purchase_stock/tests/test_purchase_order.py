@@ -863,3 +863,41 @@ class TestPurchaseOrder(ValuationReconciliationTestCommon):
                 'debit': 0.0,
             },
         ])
+
+    def test_three_step_priority_flow(self):
+        """Test that PO priority propagates to all pickings in 3-step receipt flow.
+
+        In 3-step flow, pickings are created sequentially:
+        1. PO confirm creates R1 (Input)
+        2. R1 validation creates R2 (QC)
+        3. R2 validation creates R3 (Stock)
+        """
+        # Setup warehouse with 3-step reception
+        warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+        warehouse.reception_steps = 'three_steps'
+
+        po = self.env['purchase.order'].create({
+            'partner_id': self.partner.id,
+            'priority': '1',
+            'order_line': [(0, 0, {
+                'product_id': self.product_a.id,
+                'product_qty': 10.0,
+                'price_unit': 100.0,
+            })],
+        })
+
+        po.button_confirm()
+        input_picking = po.picking_ids
+        self.assertEqual(input_picking.picking_type_id, warehouse.in_type_id, "Input picking should have priority '1' after confirmation")
+        self.assertEqual(input_picking.priority, '1', "Input picking should have priority '1' after confirmation")
+        input_picking.button_validate()
+
+        qc_picking = input_picking.move_ids.move_dest_ids.picking_id
+        self.assertEqual(qc_picking.picking_type_id, warehouse.qc_type_id, "QC picking should have priority '1' after confirmation")
+        self.assertEqual(qc_picking.priority, '1', "QC picking should have priority '1' after confirmation")
+        qc_picking.button_validate()
+
+        stock_picking = qc_picking.move_ids.move_dest_ids.picking_id
+        self.assertEqual(stock_picking.picking_type_id, warehouse.store_type_id, "Stock picking should have priority '1' after confirmation")
+        self.assertEqual(stock_picking.priority, '1', "Stock picking should have priority '1' after confirmation")
+        stock_picking.button_validate()
