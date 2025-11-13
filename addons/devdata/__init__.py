@@ -16,7 +16,7 @@ def _devdata_post_init_hook(env):
         _logger.warning("Could not find 'devdata.demo_call_history' record. Skipping artifact creation.")
         return
 
-    if env['discuss.call.artifact'].search_count([('call_history_id', '=', demo_history.id)]) > 0:
+    if env['call.artifact'].search_count([('res_id', '=', demo_history.id), ('res_model', '=', 'discuss.call.history')]) > 0:
         _logger.info("Demo artifacts already exist for 'devdata.demo_call_history'. Skipping creation.")
         return
 
@@ -30,20 +30,23 @@ def _devdata_post_init_hook(env):
         with file_open('devdata/fixtures/audio.m4a', 'rb') as audio_file:
             audio = base64.b64encode(audio_file.read())
 
-        env['discuss.call.artifact'].create([
+        env['call.artifact'].create([
             {
-                'call_history_id': demo_history.id,
+                'res_id': demo_history.id,
+                'res_model': 'discuss.call.history',
                 'artifact_type': 'transcript',
                 'transcript': transcript,
             },
             {
-                'call_history_id': demo_history.id,
+                'res_id': demo_history.id,
+                'res_model': 'discuss.call.history',
                 'artifact_type': 'video',
                 'video': video,
                 'duration': 2*60+35,
             },
             {
-                'call_history_id': demo_history.id,
+                'res_id': demo_history.id,
+                'res_model': 'discuss.call.history',
                 'artifact_type': 'audio',
                 'audio': audio,
                 'duration': 2*60+35,

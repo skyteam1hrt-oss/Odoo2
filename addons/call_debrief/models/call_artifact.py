@@ -3,12 +3,13 @@
 
 from odoo import fields, models, api
 
-class DiscussCallArtifact(models.Model):
-    _name = 'discuss.call.artifact'
+class CallArtifact(models.Model):
+    _name = 'call.artifact'
     _description = 'Post-Call Artifact'
     _order = 'timestamp'
 
-    call_history_id = fields.Many2one('discuss.call.history', string='Call History', required=True, ondelete='cascade')
+    res_model = fields.Char(required=True, index=True)
+    res_id = fields.Integer(required=True, index=True)
     timestamp = fields.Float("Timestamp", help="In seconds from the start of the call")
     artifact_type = fields.Selection([
         ('video', 'Video'),

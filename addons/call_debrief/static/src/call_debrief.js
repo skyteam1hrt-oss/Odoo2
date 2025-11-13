@@ -9,7 +9,7 @@ import { useService } from "@web/core/utils/hooks";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 
 export class CallDebrief extends Component {
-    static template = "mail.CallDebrief";
+    static template = "call_debrief.CallDebrief";
     static props = standardFieldProps;
     static components = { CallDebriefTimeline };
 
@@ -30,7 +30,8 @@ export class CallDebrief extends Component {
             if (!artifactIds || !artifactIds.length) {
                 return;
             }
-            const artifactsData = await this.orm.read("discuss.call.artifact", artifactIds, [
+            const modelName = this.props.record.fields[this.props.name].relation;
+            const artifactsData = await this.orm.read(modelName, artifactIds, [
                 "artifact_type",
                 "transcript",
                 "audio",
@@ -61,7 +62,7 @@ export class CallDebrief extends Component {
             if (this.state.playableArtifact) {
                 const type = this.state.playableArtifact.artifact_type;
                 const id = this.state.playableArtifact.id;
-                this.state.playableArtifact.mediaUrl = `/web/content/discuss.call.artifact/${id}/${type}`;
+                this.state.playableArtifact.mediaUrl = `/web/content/${modelName}/${id}/${type}`;
                 // Update total duration if playable media is longer
                 if (this.state.playableArtifact.duration) {
                     this.state.totalDuration = Math.max(

@@ -59,7 +59,7 @@ For more specific needs, you may also assign custom-defined actions
 (technically: Server Actions) to be triggered for each incoming mail.
     """,
     'website': 'https://www.odoo.com/app/discuss',
-    'depends': ['base', 'base_setup', 'bus', 'web_tour', 'html_editor'],
+    'depends': ['base', 'base_setup', 'bus', 'web_tour', 'html_editor', 'call_debrief'],
     'data': [
         'data/mail_groups.xml',
         'wizard/mail_activity_schedule_views.xml',
@@ -166,8 +166,6 @@ For more specific needs, you may also assign custom-defined actions
             'mail/static/src/discuss/**/public_web/**/*',
             'mail/static/src/discuss/**/web/**/*',
             ('remove', 'mail/static/src/discuss/**/*.dark.scss'),
-            'mail/static/src/discuss/call_debrief/call_debrief_timeline.scss',
-            'mail/static/src/discuss/call_debrief/**/*',
             'mail/static/src/views/fields/**/*',
             ('remove', 'mail/static/src/views/web/activity/**'),
         ],
