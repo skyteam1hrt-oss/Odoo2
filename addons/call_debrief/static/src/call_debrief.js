@@ -38,22 +38,40 @@ export class CallDebrief extends Component {
                 "video",
                 "marker",
                 "duration",
+                "timestamp", // Include timestamp for all artifacts
             ]);
-            const allTranscripts = artifactsData
-                .filter((a) => a.artifact_type === "transcript")
-                .map((a) => a.transcript)
-                .join("\n\n"); // Join multiple transcripts together, TODO need something smarter that interleave them time-wise
 
-            if (allTranscripts) {
-                this.state.hasTranscript = true;
-                this.state.unifiedTranscript = allTranscripts;
-                this.state.parsedTranscript = parseSRT(allTranscripts);
-                const lastLine =
-                    this.state.parsedTranscript[this.state.parsedTranscript.length - 1];
-                this.state.totalDuration = lastLine ? lastLine.endTime : 0;
+            let allParsedTranscriptLines = [];
+            let maxDuration = 0;
+
+            // Process transcript artifacts
+            const transcriptArtifacts = artifactsData.filter((a) => a.artifact_type === "transcript");
+            for (const transcriptArtifact of transcriptArtifacts) {
+                const offset = transcriptArtifact.timestamp || 0;
+                const parsedLines = parseSRT(transcriptArtifact.transcript);
+                for (const line of parsedLines) {
+                    line.startTime += offset;
+                    line.endTime += offset;
+                    allParsedTranscriptLines.push(line);
+                }
             }
+            // Sort all transcript lines by their adjusted startTime
+            this.state.parsedTranscript = allParsedTranscriptLines.sort((a, b) => a.startTime - b.startTime);
+            this.state.hasTranscript = this.state.parsedTranscript.length > 0;
 
-            // 2. Handle Playable Media (Video takes precedence) TODO hangle multiple video/audio artifacts, load them somewhere
+            // Determine total duration from all artifacts
+            for (const artifact of artifactsData) {
+                const start = artifact.timestamp || 0;
+                const duration = artifact.duration || 0;
+                maxDuration = Math.max(maxDuration, start + duration);
+            }
+            if (this.state.parsedTranscript.length > 0) {
+                const lastTranscriptLine = this.state.parsedTranscript[this.state.parsedTranscript.length - 1];
+                maxDuration = Math.max(maxDuration, lastTranscriptLine.endTime);
+            }
+            this.state.totalDuration = maxDuration;
+
+            // Handle Playable Media (Video takes precedence)
             const videoArtifact = artifactsData.find((a) => a.artifact_type === "video");
             const audioArtifact = artifactsData.find((a) => a.artifact_type === "audio");
 
@@ -63,13 +81,6 @@ export class CallDebrief extends Component {
                 const type = this.state.playableArtifact.artifact_type;
                 const id = this.state.playableArtifact.id;
                 this.state.playableArtifact.mediaUrl = `/web/content/${modelName}/${id}/${type}`;
-                // Update total duration if playable media is longer
-                if (this.state.playableArtifact.duration) {
-                    this.state.totalDuration = Math.max(
-                        this.state.totalDuration || 0,
-                        this.state.playableArtifact.duration
-                    );
-                }
             }
             // Store all artifacts for the timeline component, as it needs all types (markers, etc.)
             this.state.artifacts = artifactsData;
