@@ -2,16 +2,30 @@
 <templates id="template" xml:space="preserve">
     <t t-name="pos_event.QuestionInputs">
         <div t-foreach="questions" t-as="question" t-key="question.id" class="global_question input-group mt-3">
-            <span class="input-group-text">
+            <span t-if="question.question_type !== 'checkbox'" class="input-group-text">
                 <t t-esc="question.title"/>
                 <span t-if="question.is_mandatory_answer" class="text-danger">*</span>
             </span>
-            <select t-if="question.question_type === 'simple_choice'" t-model="stateObject[question.id]" class="form-select">
+            <select t-if="['simple_choice', 'radio'].includes(question.question_type)" t-model="stateObject[question.id]" class="form-select">
                 <option value="">--- Select ---</option>
                 <option t-foreach="question.answer_ids" t-as="choice" t-key="choice.id" t-att-value="choice.id">
                     <t t-esc="choice.name"/>
                 </option>
             </select>
+            <div t-elif="question.question_type === 'checkbox'" class="d-flex">
+                <div>
+                    <div class="input-group-text">
+                        <t t-esc="question.title"/>
+                        <span t-if="question.is_mandatory_answer" class="text-danger">*</span>
+                    </div>
+                </div>
+                <div class="ms-2">
+                    <div t-foreach="question.answer_ids" t-as="answer" t-key="answer.id" class="d-flex form-check">
+                        <input type="checkbox" class="form-check-input" t-model="stateObject[question.id][answer.id]"/>
+                        <span class="ms-2" t-out="answer.name"/>
+                    </div>
+                </div>
+            </div>
             <input t-else="" t-model="stateObject[question.id]" class="form-control flex-grow-1"/>
         </div>
     </t>
