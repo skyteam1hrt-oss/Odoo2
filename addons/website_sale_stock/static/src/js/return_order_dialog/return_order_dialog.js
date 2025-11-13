@@ -74,6 +74,7 @@ export class ReturnOrderDialog extends Component {
         const companyDetails = await this.orm.call(
             'res.company', 'get_detailed_address', [session.website_company_id]
         );
+        const selectedProducts = this.state.products.filter( product => product.quantity)
         this.dialog.add(ConfirmationDialog, {
             title: _t("Instuctions"),
             body: _t(`Print the return request label.
@@ -86,7 +87,7 @@ ${companyDetails}`),
                 await download({
                     url: 'return_order/download_label',
                     data: {
-                        product_details: JSON.stringify(this.state.products),
+                        selected_products: JSON.stringify(selectedProducts),
                         return_reason: returnReason,
                     },
                 });

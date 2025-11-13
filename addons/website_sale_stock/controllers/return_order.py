@@ -64,7 +64,6 @@ class CustomerPortal(sale_portal.CustomerPortal):
 
             line_vals = {
                 **self._get_return_order_line_data(line),
-                'line_id': line.id,
                 'type': line.product_id.type,
                 'name': line.name_short,
                 'description_sale': line.product_id.description_sale or '' + line._get_sale_order_line_multiline_description_variants(),
@@ -91,18 +90,25 @@ class CustomerPortal(sale_portal.CustomerPortal):
         return result
 
     @route('/my/orders/return_order/download_label', type='http', auth="user")
-    def return_order_dowload_label(self, product_details='', return_reason='', token=False):
+    def return_order_dowload_label(self, selected_products='', return_reason='', token=False):
+        """ Download return data of picking for selected products.
         """
-        """
-        product_details = json.loads(product_details)
-        selected_lines = [
-            product['line_id'] for product in product_details if product_details.get('quantity')
-        ]
+        selected_products_list = json.loads(selected_products)
+
+        selected_products_per_delivery = defaultdict(list)
+        for product_data in selected_products_list:
+            selected_products_per_delivery[product_data['delivery_id']].append(
+                product_data['product_id']
+            )
+
+        return_data = {
+            'selected_products_per_delivery': selected_products_per_delivery,
+            'return_reason': self.env['return.reason'].browse(int(return_reason)),
+        }
+
         pdf = request.env['ir.actions.report'].sudo()._render_qweb_pdf(
             'website_sale_stock.action_report_return_slip',
-            selected_lines, data={
-                'return_reason': self.env['return.reason'].browse(int(return_reason)),
-            },
+            list(selected_products_per_delivery.keys()), data=return_data,
         )[0]
         pdfhttpheaders = [
             ('Content-Type', 'application/pdf'),
