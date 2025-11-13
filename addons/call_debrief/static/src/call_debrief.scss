@@ -1,3 +1,14 @@
+/*
+    Odoo's form renderer wraps field widgets in a container that uses
+    `display: inline-block`, which causes the container to shrink to the width
+    of its content. This is problematic when the video is absent.
+    This is allowing our component to expand correctly.
+*/
+.o_field_widget:has(> .o-CallDebrief) {
+    width: 100%;
+    display: block;
+}
+
 .o-CallDebrief {
     display: flex;
     flex-direction: column;
@@ -13,13 +24,13 @@
 
 .o-CallDebrief-transcript {
     overflow-y: auto;
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 1 1 40%; /* Grow and shrink, aiming for a 40% width basis */
+    min-width: 300px; /* Ensure it doesn't become too narrow */
     padding-right: 1rem;
 }
 .o-CallDebrief-video{
-    flex: 1 1 0; /* Grow to fill space, can shrink, start from 0 width */
-    min-width: 40%;
+    flex: 1 1 60%; /* Grow and shrink, aiming for a 60% width basis */
+    min-width: 0; /* Allow it to shrink properly */
 }
 
 .o-CallDebrief-transcript p {
