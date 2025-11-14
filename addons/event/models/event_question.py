@@ -2,6 +2,7 @@
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+# from odoo.exceptions import ValidationError
 
 
 class EventQuestion(models.Model):
@@ -37,6 +38,16 @@ class EventQuestion(models.Model):
         'CHECK(is_default IS DISTINCT FROM TRUE OR is_reusable IS TRUE)',
         "A default question must be reusable."
     )
+
+    # @api.constrains('question_type', 'answer_ids')
+    # def _check_selection_question_has_answers(self):
+    #     incomplete_questions = self.filtered(lambda question: question.question_type == 'simple_choice' and not question.answer_ids)
+    #     if incomplete_questions:
+    #         raise ValidationError(
+    #             _('The following question(s) do not have any selectable answers : %s',
+    #               ', '.join(incomplete_questions.mapped('title'))
+    #               )
+    #         )
 
     @api.depends('event_ids')
     def _compute_event_count(self):
