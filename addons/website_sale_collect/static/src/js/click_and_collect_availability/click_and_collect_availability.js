@@ -18,8 +18,8 @@ export class ClickAndCollectAvailability extends Component {
         deliveryStockData: { type: Object, optional: true},
         showSelectStoreButton: { type: Boolean, optional: true },
         countryCode: { type: String, optional: true },
-        carrierId: Number,
-        carrierType: String,
+        deliveryMethodId: Number,
+        deliveryMethodType: String,
     }
     static defaultProps = {
         active: true,
@@ -74,8 +74,8 @@ export class ClickAndCollectAvailability extends Component {
             zipCode: zip_code || this.props.zipCode,
             selectedLocationId: String(id),
             countryCode: country_code || this.props.countryCode,
-            carrierId: this.props.carrierId,
-            carrierType: this.props.carrierType,
+            deliveryMethodId: this.props.deliveryMethodId,
+            deliveryMethodType: this.props.deliveryMethodType,
             save: async location => {
                 this.state.selectedLocationData = location;
                 this.state.inStoreStockData = location.additional_data.in_store_stock_data;

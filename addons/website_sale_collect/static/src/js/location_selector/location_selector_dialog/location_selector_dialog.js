@@ -22,9 +22,9 @@ patch(LocationSelectorDialog, {
         productId: { type: Number, optional: true },
         isProductPage: { type: Boolean, optional: true },
         uomId: { type: Number, optional: true },
-        countryCode: { type: String, optional: true},
-        carrierId: Number,
-        carrierType: String,
+        countryCode: { type: String, optional: true },
+        deliveryMethodId: Number,
+        deliveryMethodType: String,
     },
 });
 
@@ -37,18 +37,18 @@ patch(LocationSelectorDialog.prototype, {
                 countries: [],
                 savedZipCodes: {},
                 selectedCountry: {},
+                allPickupLocations: []
             });
             onWillStart(async () => {
                 this.state.countries = await this._getCountries();
-                if (this.state.countries) {
+                if (this.state.countries.length > 0) {
+                    let selectedCountryCode = this.state.countries[0].value;
                     if (this.props.countryCode) {
-                        this.state.selectedCountry = this.state.countries.find(
+                        selectedCountryCode = this.state.countries.find(
                             (country) => country.value.code == this.props.countryCode
                         ).value;
                     }
-                    else {
-                        this.state.selectedCountry = this.state.countries[0].value;
-                    }
+                    this.setSelectedCountry(selectedCountryCode);
                 }
             });
 
@@ -67,7 +67,7 @@ patch(LocationSelectorDialog.prototype, {
      *
      */
     get isClickAndCollect() {
-        return this.props.carrierType == 'in_store';
+        return this.props.deliveryMethodType == 'in_store';
     },
 
     _getLocationsParams() {
@@ -76,8 +76,8 @@ patch(LocationSelectorDialog.prototype, {
             params.product_id = this.props.productId;
             params.uom_id = this.props.uomId;
         }
-        if (this.isClickAndCollect){
-            params.country_code = this.state.selectedCountry.code
+        if (this.isClickAndCollect && this.state.selectedCountry.code) {
+            params.country_code = this.state.selectedCountry.code;
         }
         return params;
     },
@@ -96,7 +96,7 @@ patch(LocationSelectorDialog.prototype, {
             this.props.countryCode !== this.state.selectedCountry.code
         )
             return _t("This address may require to recompute taxes.");
-        return ""
+        return "";
     },
 
     /**
@@ -110,7 +110,27 @@ patch(LocationSelectorDialog.prototype, {
     setSelectedCountry(value) {
         this.state.selectedCountry = value;
         this.state.zipCode = this.state.savedZipCodes[value.code];
-        this._updateLocations();
+        this.filterLocationsByCountry(true);
+    },
+
+    /**
+     * Filter locations by the selected country
+     *
+     * @returns {void}
+     */
+    filterLocationsByCountry(resetLocations = false) {
+        if (this.state.selectedCountry.code) {
+            const locations = resetLocations ? this.state.allPickupLocations : this.state.locations;
+            this.state.locations = locations.filter(
+                (l) => l.country_code == this.state.selectedCountry.code
+            );
+        }
+
+    },
+
+    setPickupLocations(locations) {
+        super.setPickupLocations(locations);
+        this.filterLocationsByCountry();
     },
 
     /**
@@ -120,9 +140,16 @@ patch(LocationSelectorDialog.prototype, {
      * @return {Object} The result values.
      */
     async _getCountries() {
-        return rpc('/shop/get_click_and_collect_countries',{
-            carrier_id: this.props.carrierId,
-        });
+        await this._updateLocations();
+        this.state.allPickupLocations = this.state.locations;
+        let countries = new Map();
+        for (const location of this.state.locations) {
+            const country_code = location.country.value.code;
+            if (!countries.has(country_code)) {
+                countries.set(country_code, location.country);
+            }
+        }
+        return [...countries.values()];
     },
 
     /**

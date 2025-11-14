@@ -173,24 +173,23 @@ export class Checkout extends Interaction {
             zipCode,
             locationId,
             countryCode,
-            carrierId,
-            carrierType,
-            pickupLocationData,
+            deliveryMethodId,
+            deliveryMethodType,
+            pickupLocationCountryCode,
         } = ev.currentTarget.dataset;
         const deliveryMethodContainer = this._getDeliveryMethodContainer(ev.currentTarget);
-        const selectedLocationData = JSON.parse(pickupLocationData)
-
         this.services.dialog.add(LocationSelectorDialog, {
             zipCode: zipCode,
             selectedLocationId: locationId,
             isFrontend: true,
-            countryCode: selectedLocationData.country_code ?? countryCode,
-            carrierId: parseInt(carrierId),
-            carrierType: carrierType,
+            countryCode: pickupLocationCountryCode ?? countryCode,
+            deliveryMethodId: parseInt(deliveryMethodId),
+            deliveryMethodType: deliveryMethodType,
             save: async locationData => {
                 const jsonLocation = JSON.stringify(locationData);
                 // Assign the selected pickup location to the order.
-                await this.waitFor(this._setPickupLocation(jsonLocation));
+                const updatedCart = await this.waitFor(this._setPickupLocation(jsonLocation));
+                this._updateCartSummaries(updatedCart);
 
                 //  Show and set the order location details.
                 this._updatePickupLocation(deliveryMethodContainer, locationData, jsonLocation);
@@ -550,9 +549,10 @@ export class Checkout extends Interaction {
             'span[name="o_pickup_location_selector"]'
         );
         if (editPickupLocationButton.dataset.pickupLocationData) {
-            await this.waitFor(
+            const updatedCart = await this.waitFor(
                 this._setPickupLocation(editPickupLocationButton.dataset.pickupLocationData)
             );
+            this._updateCartSummaries(updatedCart);
         }
 
         pickupLocation.classList.remove('d-none'); // Show the whole div.
@@ -566,11 +566,10 @@ export class Checkout extends Interaction {
      * @return {void}
      */
     async _setPickupLocation(pickupLocationData) {
-        let result = await rpc(
+        return await rpc(
             '/website_sale/set_pickup_location',
             { pickup_location_data: pickupLocationData }
         );
-        this._updateCartSummaries(result);
     }
 
     // #=== GETTERS & SETTERS ===#

@@ -50,7 +50,7 @@ export class LocationSelectorDialog extends Component {
             () => {
                 this._updateLocations();
                 return () => {
-                    this.state.locations = [];
+                    this.state.locations = []
                 };
             },
             () => [this.state.zipCode]
@@ -101,7 +101,7 @@ export class LocationSelectorDialog extends Component {
             this.state.error = error;
             console.error(error);
         } else {
-            this.state.locations = pickup_locations;
+            this.setPickupLocations(pickup_locations);
             if (!this.state.locations.find(l => String(l.id) === this.state.selectedLocationId)) {
                 this.state.selectedLocationId = this.state.locations[0]
                                                 ? String(this.state.locations[0].id)
@@ -126,6 +126,16 @@ export class LocationSelectorDialog extends Component {
      */
     get selectedLocation() {
         return this.state.locations.find(l => String(l.id) === this.state.selectedLocationId);
+    }
+
+    /**
+     * Set the locations in the state.
+     *
+     * @param {String} locations
+     * @return {void}
+     */
+    setPickupLocations(locations){
+        this.state.locations = locations
     }
 
     /**

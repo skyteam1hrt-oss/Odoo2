@@ -15,13 +15,13 @@ class InStoreDelivery(Delivery):
         locations when called from the product page. If there is no order create a temporary one to
         display pickup locations.
         """
-        in_store_dm = request.website.sudo().in_store_dm_id
-        if in_store_dm.delivery_type == 'in_store':
+        if country_code:
             kwargs['country'] = request.env['res.country'].search(
                 [('code', '=', country_code)], limit=1,
             )
         if kwargs.get('product_id'):  # Called from the product page.
             order_sudo = request.cart
+            in_store_dm = request.website.sudo().in_store_dm_id
             if not order_sudo:  # Pickup location requested without a cart creation.
                 # Create a temporary order to fetch pickup locations.
                 temp_order = request.env['sale.order'].new({'carrier_id': in_store_dm.id})
@@ -65,13 +65,3 @@ class InStoreDelivery(Delivery):
             if dm.delivery_type == 'in_store':
                 del dm_rate_mapping[dm]
         return dm_rate_mapping
-
-    @route('/shop/get_click_and_collect_countries', type='jsonrpc', auth='public', website=True)
-    def get_click_and_collect_countries(self, carrier_id):
-        """ Fetch the countries associated with a delivery carrier.
-
-        :return: The available countries to select from.
-        :rtype: dict
-        """
-        carrier_sudo = request.env['delivery.carrier'].sudo().browse(carrier_id)
-        return carrier_sudo._get_available_countries()

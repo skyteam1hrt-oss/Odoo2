@@ -67,28 +67,6 @@ class DeliveryCarrier(models.Model):
 
     # === BUSINESS METHODS ===#
 
-    def _get_available_countries(self):
-        """ Override
-        Get the formatted countries of the delivery carrier based on available warehouses
-
-        :rtype: list[dict]
-        """
-        self.ensure_one()
-        if self.delivery_type == 'in_store' and self.warehouse_ids:
-            countries = self.warehouse_ids.partner_id.country_id
-            return [
-                {
-                    'value': {
-                        'name': c.name,
-                        'code': c.code,
-                        'image_url': c.image_url,
-                        'fields': c.get_address_fields(),
-                    },
-                    'label': c.name,
-                } for c in countries
-            ]
-        return []
-
     def _in_store_get_close_locations(self, partner_address, product_id=None, uom_id=None):
         """Get the formatted close pickup locations sorted by distance to the partner address.
 
@@ -110,10 +88,7 @@ class DeliveryCarrier(models.Model):
 
         pickup_locations = []
         order_sudo = request.cart
-        warehouses = self.warehouse_ids.filtered(
-            lambda wh: wh.partner_id.country_id == partner_address.country_id
-        )
-        for wh in warehouses:
+        for wh in self.warehouse_ids:
             pickup_location_values = wh._prepare_pickup_location_data()
             if not pickup_location_values:  # Ignore warehouses with badly configured addresses.
                 continue
@@ -128,10 +103,20 @@ class DeliveryCarrier(models.Model):
             else:  # Called from the checkout page.
                 in_store_stock_data = {'in_stock': order_sudo._is_in_stock(wh.id)}
 
+            country = wh.partner_id.country_id
             # Calculate the distance between the partner address and the warehouse location.
             pickup_location_values.update({
                 'additional_data': {'in_store_stock_data': in_store_stock_data},
                 'distance': utils.calculate_partner_distance(partner_address, wh.partner_id),
+                # add country info for country selector.
+                'country': {
+                    'value': {
+                        'name': country.name,
+                        'code': country.code,
+                        'image_url': country.image_url,
+                    },
+                    'label': country.name,
+                },
             })
             pickup_locations.append(pickup_location_values)
 

@@ -90,7 +90,7 @@ class SaleOrder(models.Model):
             self.pickup_location_data = pickup_location
 
     def _get_pickup_partner_address(self, zip_code=None, country=None, **kwargs):
-        """return the address that will be used to compute the closest pickup location.
+        """Return the address that will be used to compute the closest pickup location.
 
         :param int zip_code: The zip code to look up to, optional.
         :param res.country country: The country to look up to, required if `zip_code` is provided.
@@ -109,7 +109,7 @@ class SaleOrder(models.Model):
         return partner_address
 
     def _get_pickup_locations(self, zip_code=None, country=None, **kwargs):
-        """ Return the pickup locations of the delivery method close to a given zip code.
+        """Return the pickup locations of the delivery method close to a given zip code.
 
         Use provided `zip_code` and `country` or the order's delivery address to determine the zip
         code and the country to use.
