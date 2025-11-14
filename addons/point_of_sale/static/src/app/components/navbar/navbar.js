@@ -53,6 +53,7 @@ export class Navbar extends Component {
         });
         useExternalListener(document, "keydown", this.handleKeydown.bind(this));
         this.openPresetTiming = useAsyncLockedMethod(this.openPresetTiming);
+        this.hasLocalPrinter = Boolean(window?.printer?.printReceipt);
     }
 
     handleKeydown(event) {
