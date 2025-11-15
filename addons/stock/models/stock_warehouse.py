@@ -984,6 +984,7 @@ class StockWarehouse(models.Model):
                 'sequence': max_sequence + 1,
                 'sequence_code': 'IN',
                 'company_id': self.company_id.id,
+                'auto_show_reception_report': True,
             }, 'out_type_id': {
                 'name': _('Delivery Orders'),
                 'code': 'outgoing',
