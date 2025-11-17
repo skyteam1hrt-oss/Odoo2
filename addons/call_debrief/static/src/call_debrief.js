@@ -118,7 +118,7 @@ export class CallDebrief extends Component {
 
         onMounted(() => {
             if (this.videoPlayerRef.el) {
-                this.videoPlayerRef.el.addEventListener("timeupdate", this.onTimeUpdate);
+                // Only add loadeddata listener initially; timeupdate is managed dynamically
                 this.videoPlayerRef.el.addEventListener("loadeddata", this._onMediaLoaded);
             }
         });
@@ -132,8 +132,22 @@ export class CallDebrief extends Component {
     }
 
     _onMediaLoaded = () => {
-        // When a new media file is loaded (after a switch), seek to the correct internal time
-        this.seek(this.state.currentTime);
+        // Re-attach timeupdate listener now that media is loaded and stable
+        if (this.videoPlayerRef.el) {
+            this.videoPlayerRef.el.addEventListener("timeupdate", this.onTimeUpdate);
+        }
+
+        const timestamp = this.state.currentTime;
+        const shouldPlay = this._shouldPlayAfterLoad;
+        this._shouldPlayAfterLoad = false; // Reset the flag
+
+        if (this.state.playableArtifact && this.videoPlayerRef.el) {
+            const artifactOffset = this.state.playableArtifact.timestamp || 0;
+            this.videoPlayerRef.el.currentTime = timestamp - artifactOffset;
+            if (shouldPlay) {
+                this.videoPlayerRef.el.play();
+            }
+        }
     }
 
     onTimeUpdate = (ev) => {
@@ -159,10 +173,14 @@ export class CallDebrief extends Component {
         if (targetArtifact) {
             // If the target artifact is not the one currently loaded, switch it
             if (!this.state.playableArtifact || targetArtifact.id !== this.state.playableArtifact.id) {
+                // Detach timeupdate listener before changing media source
+                if (this.videoPlayerRef.el) {
+                    this.videoPlayerRef.el.removeEventListener("timeupdate", this.onTimeUpdate);
+                }
                 const modelName = this.props.record.fields[this.props.name].relation;
                 targetArtifact.mediaUrl = `/web/content/${modelName}/${targetArtifact.id}/${targetArtifact.artifact_type}`;
                 this.state.playableArtifact = targetArtifact;
-                // Seeking will happen automatically via the _onMediaLoaded event handler
+                this._shouldPlayAfterLoad = autoplay; // Store autoplay preference
                 return;
             }
 
