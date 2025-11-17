@@ -146,7 +146,7 @@ export class CallDebrief extends Component {
         }
     };
 
-    seek = (timestamp) => {
+    seek = (timestamp, autoplay = false) => {
         // Always update the master timeline state and transcript highlight immediately
         this.state.currentTime = timestamp;
         this.updateTranscriptHighlight(timestamp);
@@ -170,6 +170,9 @@ export class CallDebrief extends Component {
             if (this.videoPlayerRef.el) {
                 const mediaTime = timestamp - (targetArtifact.timestamp || 0);
                 this.videoPlayerRef.el.currentTime = mediaTime;
+                if (autoplay) {
+                    this.videoPlayerRef.el.play();
+                }
             }
         } else {
             // If the seek is outside the bounds of any media, pause the player

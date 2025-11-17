@@ -43,6 +43,11 @@ export class CallDebriefTimeline extends Component {
         window.removeEventListener("mouseup", this.onDragEnd);
     };
 
+    onSegmentClick(ev, artifact) {
+        ev.stopPropagation(); // Prevent the mousedown on the parent from firing
+        this.props.onSeek(artifact.timestamp || 0, true);  // TODO named parameters?
+    }
+
     updateSeek(event) {
         if (!this.timelineRef.el) {
             return;
