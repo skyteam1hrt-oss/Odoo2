@@ -365,6 +365,9 @@ class PosOrder(models.Model):
 
     _unique_uuid = models.Constraint('unique (uuid)', 'An order with this uuid already exists')
 
+    def ask_for_ticket_printing(self):
+        self.config_id._notify("TICKET_PRINTING_REQUESTED", self.ids)
+
     def get_preparation_change(self):
         self.ensure_one()
         return {
@@ -1064,39 +1067,15 @@ class PosOrder(models.Model):
             line.filtered(lambda l: not l.reconciled).reconcile()
 
     @api.model
-    def get_receipt_template_for_pos_frontend(self):
-        names = [
-            'point_of_sale.pos_order_receipt_header',
-            'point_of_sale.pos_order_receipt_style',
-            'point_of_sale.pos_orderline_receipt',
-            'point_of_sale.pos_order_receipt_footer',
-            'point_of_sale.pos_order_receipt',
-        ]
-        return [[name, self.env['ir.qweb']._get_template(name)[1]] for name in names]
-
-    @api.model
     def get_example_order_data(self):
         last_order = self.env['pos.order'].search([], order='id desc', limit=1)
         return last_order.order_receipt_generate_data()
 
     def action_pos_order_receipt(self):
         self.ensure_one()
-
-        report_name = 'point_of_sale.pos_order_receipt'
-        order = self.generate_pos_order_data()
-        content = self.env['ir.qweb']._render(report_name, values=order)
-        image = self.env['ir.actions.report']._run_wkhtmltoimage([content], 400, 400)
-        attachement = self.env['ir.attachment'].create({
-            'name': f"Receipt {self.pos_reference}",
-            'type': 'binary',
-            'raw': image[0],
-            'res_model': 'pos.order',
-            'res_id': self.id,
-        })
-
         return {
             "type": "ir.actions.act_url",
-            "url": f"/web/content/{attachement.id}",
+            "url": f"/pos/receipt/{self.id}?company_id={self.company_id.id}",
             "target": "new",
         }
 
@@ -1388,33 +1367,42 @@ class PosOrder(models.Model):
             'target': 'new'
         }
 
-    def action_send_receipt(self, email, ticket_image, basic_image):
+    def action_send_receipt(self, email):
         self.ensure_one()
         self.email = email
         mail_template_id = 'point_of_sale.email_template_pos_receipt'
         mail_template = self.env.ref(mail_template_id, raise_if_not_found=False)
+        ticket_image = self.order_receipt_generate_image()
+        basic_image = self.order_receipt_generate_image(True)
         if not mail_template:
             raise UserError(_("The mail template with xmlid %s has been deleted.", mail_template_id))
-        mail_template.send_mail(self.id, force_send=True, email_values={'email_to': email,
-                                                                        'attachment_ids': self._get_mail_attachments(self.name, ticket_image, basic_image)})
+        mail_template.send_mail(
+            self.id,
+            force_send=True,
+            email_values={
+                'email_to': email,
+                'attachment_ids': self._get_mail_attachments(self.name, ticket_image, basic_image)
+            })
 
     def _get_mail_attachments(self, name, ticket, basic_ticket):
         attachments = []
-        receipt = self.env['ir.attachment'].create({
-            'name': 'Receipt-' + name + '.jpg',
-            'type': 'binary',
-            'datas': ticket,
-            'res_model': 'pos.order',
-            'res_id': self.ids[0],
-            'mimetype': 'image/jpeg',
-        })
-        attachments += [(4, receipt.id)]
+
+        if ticket:
+            receipt = self.env['ir.attachment'].create({
+                'name': 'Receipt-' + name + '.jpg',
+                'type': 'binary',
+                'datas': base64.b64encode(ticket),
+                'res_model': 'pos.order',
+                'res_id': self.ids[0],
+                'mimetype': 'image/jpeg',
+            })
+            attachments += [(4, receipt.id)]
 
         if basic_ticket:
             basic_receipt = self.env['ir.attachment'].create({
                 'name': 'Receipt-' + name + '-1' + '.jpg',
                 'type': 'binary',
-                'datas': basic_ticket,
+                'datas': base64.b64encode(basic_ticket),
                 'res_model': 'pos.order',
                 'res_id': self.ids[0],
                 'mimetype': 'image/jpeg',

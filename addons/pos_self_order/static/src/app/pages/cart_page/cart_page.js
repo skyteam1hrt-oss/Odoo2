@@ -5,7 +5,6 @@ import { PopupTable } from "@pos_self_order/app/components/popup_table/popup_tab
 import { OrderWidget } from "@pos_self_order/app/components/order_widget/order_widget";
 import { PresetInfoPopup } from "@pos_self_order/app/components/preset_info_popup/preset_info_popup";
 import { useScrollShadow } from "../../utils/scroll_shadow_hook";
-import { useTrackedAsync } from "@point_of_sale/app/hooks/hooks";
 import { CancelPopup } from "@pos_self_order/app/components/cancel_popup/cancel_popup";
 import { _t } from "@web/core/l10n/translation";
 import { GeneratePrinterData } from "@point_of_sale/app/utils/generate_printer_data";
@@ -27,7 +26,6 @@ export class CartPage extends Component {
 
         this.scrollShadow = useScrollShadow(useRef("scrollContainer"));
         this.renderer = useService("renderer");
-        this.sendReceipt = useTrackedAsync(this._sendReceiptToCustomer.bind(this));
     }
 
     get showCancelButton() {
@@ -122,24 +120,9 @@ export class CartPage extends Component {
     }
 
     generateTicketImage = async (basicReceipt = false) => {
-        const generator = new GeneratePrinterData(this.selfOrder.currentOrder);
+        const generator = new GeneratePrinterData(this.selfOrder.currentOrder, basicReceipt);
         return await generator.generateImage();
     };
-
-    async _sendReceiptToCustomer({ action, destination, mail_template_id }) {
-        const order = this.selfOrder.currentOrder;
-        const fullTicketImage = await this.generateTicketImage();
-        const basicTicketImage = this.selfOrder.config.basic_receipt
-            ? await this.generateTicketImage(true)
-            : null;
-        await this.selfOrder.data.call("pos.order", action, [
-            [order.id],
-            destination,
-            mail_template_id,
-            fullTicketImage,
-            basicTicketImage,
-        ]);
-    }
 
     selectTableDependingOnMode(table) {
         if (this.selfOrder.config.self_ordering_pay_after === "each") {

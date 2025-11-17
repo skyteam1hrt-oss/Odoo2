@@ -8,6 +8,6 @@
             </div>
         </div>
         <MainComponentsContainer/>
-        <div id="receipt-iframe-container" style="display:none" />
+        <div id="receipt-iframe-container" style="width: 1px; height: 1px; left: -1px;" class="position-absolute" />
     </t>
 </templates>

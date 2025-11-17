@@ -1,7 +1,7 @@
-import { generateQRCodeDataUrl, waitImages } from "@point_of_sale/utils";
+import { generateQRCodeDataUrl } from "@point_of_sale/utils";
 import { formatCurrency } from "@web/core/currency";
 import { renderToElement } from "@web/core/utils/render";
-import { htmlToCanvas } from "@point_of_sale/app/services/render_service";
+import { toCanvas } from "@point_of_sale/app/utils/html-to-image";
 
 /**
  * This class is a JS copy of the class PosOrderReceipt in Python.
@@ -11,11 +11,12 @@ export class GeneratePrinterData {
         this.setup(...arguments);
     }
 
-    setup(order) {
+    setup(order, basicReceipt = false) {
         this.order = order;
         this.company = order.company;
         this.config = order.config;
         this.currency = order.currency;
+        this.basicReceipt = basicReceipt;
     }
 
     formatCurrency(amount) {
@@ -47,14 +48,22 @@ export class GeneratePrinterData {
     }
 
     generateLineData() {
-        return this.order.lines.map((line) => ({
-            ...line.serializeForIndexedDB(),
-            product_data: line.product_id.serializeForIndexedDB(),
-            product_uom_name: line.product_id.uom_id?.name || "",
-            unit_price: line.currencyDisplayPriceUnit,
-            product_unit_price: this.formatCurrency(line.product_id.lst_price),
-            price_subtotal_incl: line.currencyDisplayPrice,
-        }));
+        return this.order.lines.map((line) => {
+            const productData = line.product_id.serializeForIndexedDB();
+            productData.display_name = line.getFullProductName();
+
+            return {
+                ...line.serializeForIndexedDB(),
+                product_data: productData,
+                product_uom_name: line.product_id.uom_id?.name || "",
+                unit_price: line.currencyDisplayPriceUnit,
+                product_unit_price: this.formatCurrency(line.product_id.lst_price),
+                price_subtotal_incl: line.currencyDisplayPrice,
+                lot_names: line.pack_lot_ids?.length
+                    ? line.pack_lot_ids.map((l) => l.lot_name)
+                    : false,
+            };
+        });
     }
 
     generatePaymentData() {
@@ -84,6 +93,7 @@ export class GeneratePrinterData {
                 logo: this.order.config.uiState.receiptLogoDataUrl,
             },
             conditions: {
+                basic_receipt: this.basicReceipt,
                 display_vat: this.order.config._IS_VAT,
                 display_qr_code: useQrCode,
                 display_url: company.point_of_sale_ticket_portal_url_display_mode != "qr_code",
@@ -119,7 +129,12 @@ export class GeneratePrinterData {
         await new Promise((resolve) => (iframe.onload = resolve));
         const doc = iframe.contentDocument || iframe.contentWindow.document;
         const iframeEl = doc.getElementById("pos-receipt");
-        await waitImages(doc);
-        return await htmlToCanvas(iframeEl, {});
+        const sizes = iframeEl.getBoundingClientRect();
+        return await toCanvas(iframeEl, {
+            backgroundColor: "#ffffff",
+            height: Math.ceil(sizes.height),
+            width: Math.ceil(sizes.width),
+            pixelRatio: 1,
+        });
     }
 }

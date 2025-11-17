@@ -11,9 +11,20 @@ class PosOrderReceipt(models.AbstractModel):
     _description = 'Point of Sale Order Receipt Generator'
 
     @api.model
+    def get_receipt_template_for_pos_frontend(self):
+        names = [
+            'point_of_sale.pos_order_receipt_header',
+            'point_of_sale.pos_order_receipt_style',
+            'point_of_sale.pos_orderline_receipt_information',
+            'point_of_sale.pos_orderline_receipt',
+            'point_of_sale.pos_order_receipt_footer',
+            'point_of_sale.pos_order_receipt',
+        ]
+        return [[name, self.env['ir.qweb']._get_template(name)[1]] for name in names]
+
+    @api.model
     def _order_receipt_format_currency(self, amount):
-        rounded_amount = self.currency_id.round(amount)
-        return self.currency_id.format(rounded_amount).replace('\xa0', ' ')  # Wkhtmltoimage does not support non-breaking spaces
+        return self.currency_id.format(amount).replace('\xa0', ' ')  # Wkhtmltoimage does not support non-breaking spaces
 
     def _order_receipt_generate_taxe_data(self):
         tax_totals = self._get_order_tax_totals()  # Use account helpers to compute tax totals
@@ -56,6 +67,7 @@ class PosOrderReceipt(models.AbstractModel):
         for line in self.lines:
             data = line.read(lines_fields, load=False)[0]
             data['product_data'] = product_by_id[data['product_id']]
+            data['lot_names'] = line.pack_lot_ids.mapped('lot_name') if line.pack_lot_ids else False
             data['product_uom_name'] = line.product_id.uom_id.name
             data['unit_price'] = self._order_receipt_format_currency(data['price_unit'])
             data['product_unit_price'] = self._order_receipt_format_currency(data['product_data']['lst_price'])
@@ -92,7 +104,7 @@ class PosOrderReceipt(models.AbstractModel):
         img.save(buffer, format="PNG")
         return 'data:image/png;base64,' + base64.b64encode(buffer.getvalue()).decode("utf-8")
 
-    def order_receipt_generate_data(self):
+    def order_receipt_generate_data(self, basic_receipt=False):
         self.ensure_one()
 
         company_fields = self.env['res.company']._load_pos_data_fields(self.config_id)
@@ -119,6 +131,7 @@ class PosOrderReceipt(models.AbstractModel):
                 'invoice_qr_code': self._order_receipt_generate_qr_code(qr_code_value) if use_qr_code else False,
             },
             'conditions': {
+                'basic_receipt': basic_receipt,
                 'display_vat': self.company_id.country_id.id in self.env.ref("base.europe").country_ids.ids,
                 'display_qr_code': use_qr_code,
                 'display_url': self.company_id.point_of_sale_ticket_portal_url_display_mode != 'qr_code',
@@ -128,19 +141,19 @@ class PosOrderReceipt(models.AbstractModel):
             'extra_data': {
                 'self_invoicing_url': f"{self.env.company.get_base_url()}/pos/ticket",
                 'prices': self._order_receipt_generate_taxe_data(),
-                'cashier_name': self.user_id.name,
+                'cashier_name': self.user_id.name.split(' ')[0] if self.user_id else '',
                 'state_name': company.state_id.name if company.state_id else False,
                 'country_name': company.country_id.name if company.country_id else False,
             },
         }
 
-    def order_receipt_generate_html(self):
+    def order_receipt_generate_html(self, basic_receipt=False):
         last_order = self.env['pos.order'].search([], order='id desc', limit=1)
         report_name = 'point_of_sale.pos_order_receipt'
-        return last_order.env['ir.qweb']._render(report_name, values=self.order_receipt_generate_data())
+        return last_order.env['ir.qweb']._render(report_name, values=self.order_receipt_generate_data(basic_receipt))
 
-    def order_receipt_generate_image(self, width=400, height=0):
-        content = self.order_receipt_generate_html()
+    def order_receipt_generate_image(self, basic_receipt=False, width=500, height=0):
+        content = self.order_receipt_generate_html(basic_receipt)
         return self.env['ir.actions.report']._run_wkhtmltoimage(
             [content],
             width,
