@@ -128,16 +128,34 @@ export class CallDebrief extends Component {
     }
 
     onTimeUpdate = (ev) => {
-        this.state.currentTime = ev.target.currentTime;
-        this.updateTranscriptHighlight(this.state.currentTime);
+        if (this.state.playableArtifact) {
+            const artifactOffset = this.state.playableArtifact.timestamp || 0;
+            const mediaCurrentTime = ev.target.currentTime;
+            // Convert media time back to master call time
+            this.state.currentTime = mediaCurrentTime + artifactOffset;
+            this.updateTranscriptHighlight(this.state.currentTime);
+        }
     };
 
     seek = (timestamp) => {
-        if (this.videoPlayerRef.el) {
-            this.videoPlayerRef.el.currentTime = timestamp;
-        }
+        // Always update the master timeline state and transcript highlight immediately
         this.state.currentTime = timestamp;
         this.updateTranscriptHighlight(timestamp);
+
+        if (this.state.playableArtifact && this.videoPlayerRef.el) {
+            const artifactOffset = this.state.playableArtifact.timestamp || 0;
+            const artifactDuration = this.state.playableArtifact.duration || 0;
+
+            // Check if the seek target is within the currently loaded media's time range
+            if (timestamp >= artifactOffset && timestamp < artifactOffset + artifactDuration) {
+                const mediaTime = timestamp - artifactOffset;
+                this.videoPlayerRef.el.currentTime = mediaTime;
+            } else {
+                // If the seek is outside the bounds of our current media, we can't play anything.
+                // Pausing ensures the old audio doesn't continue playing.
+                this.videoPlayerRef.el.pause();
+            }
+        }
     };
 
     updateTranscriptHighlight = (timestamp) => {
