@@ -6,7 +6,6 @@ import { useService } from "@web/core/utils/hooks";
 import { useTrackedAsync } from "@point_of_sale/app/hooks/hooks";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 import { isValidEmail } from "@point_of_sale/utils";
-import { GeneratePrinterData } from "@point_of_sale/app/utils/generate_printer_data";
 
 export class SendReceiptPopup extends Component {
     static template = "point_of_sale.SendReceiptPopup";
@@ -50,11 +49,6 @@ export class SendReceiptPopup extends Component {
         return this.state.phone && /^\+?[()\d\s-.]{8,18}$/.test(this.state.phone);
     }
 
-    async generateTicketImage(basicReceipt = false) {
-        const generator = new GeneratePrinterData(this.order);
-        return generator.generateImage();
-    }
-
     async _sendReceiptToCustomer({ action, destination }) {
         if (!this.order.isSynced) {
             this.dialog.add(ConfirmationDialog, {
@@ -65,16 +59,7 @@ export class SendReceiptPopup extends Component {
             });
             return Promise.reject();
         }
-        const fullTicketImage = await this.generateTicketImage();
-        const basicTicketImage = this.pos.config.basic_receipt
-            ? await this.generateTicketImage(true)
-            : null;
-        await this.pos.data.call("pos.order", action, [
-            [this.order.id],
-            destination,
-            fullTicketImage,
-            basicTicketImage,
-        ]);
+        await this.pos.data.call("pos.order", action, [[this.order.id], destination]);
     }
 
     get sendList() {

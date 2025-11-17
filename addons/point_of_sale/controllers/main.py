@@ -15,9 +15,9 @@ _logger = logging.getLogger(__name__)
 
 class PosController(PortalAccount):
 
-    @http.route('/pos/receipt', type='http', auth='user', sitemap=False, website=True)
-    def pos_receipt_test(self):
-        last_order = request.env['pos.order'].search([], order='id desc', limit=1)
+    @http.route('/pos/receipt/<order_id>', type='http', auth='user', sitemap=False, website=True)
+    def pos_receipt_test(self, order_id=None):
+        last_order = request.env['pos.order'].sudo().browse(int(order_id))
         image = last_order.order_receipt_generate_image()
 
         return request.make_response(image, [
