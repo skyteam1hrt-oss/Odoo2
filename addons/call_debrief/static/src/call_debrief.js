@@ -99,11 +99,13 @@ export class CallDebrief extends Component {
             // Final total duration: prioritize dates, then artifacts
             this.state.totalDuration = Math.max(totalDurationFromDates, maxArtifactTime);
 
-            // Handle Playable Media (Video takes precedence)
-            const videoArtifact = artifactsData.find((a) => a.artifact_type === "video");
-            const audioArtifact = artifactsData.find((a) => a.artifact_type === "audio");
+            // Handle all playable media
+            this.state.playableArtifacts = artifactsData
+                .filter((a) => a.artifact_type === "video" || a.artifact_type === "audio")
+                .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)); // Sort by start time
 
-            this.state.playableArtifact = videoArtifact || audioArtifact;
+            // Set the initial playable artifact
+            this.state.playableArtifact = this.state.playableArtifacts[0] || null;
 
             if (this.state.playableArtifact) {
                 const type = this.state.playableArtifact.artifact_type;
@@ -117,14 +119,21 @@ export class CallDebrief extends Component {
         onMounted(() => {
             if (this.videoPlayerRef.el) {
                 this.videoPlayerRef.el.addEventListener("timeupdate", this.onTimeUpdate);
+                this.videoPlayerRef.el.addEventListener("loadeddata", this._onMediaLoaded);
             }
         });
 
         onWillUnmount(() => {
             if (this.videoPlayerRef.el) {
                 this.videoPlayerRef.el.removeEventListener("timeupdate", this.onTimeUpdate);
+                this.videoPlayerRef.el.removeEventListener("loadeddata", this._onMediaLoaded);
             }
         });
+    }
+
+    _onMediaLoaded = () => {
+        // When a new media file is loaded (after a switch), seek to the correct internal time
+        this.seek(this.state.currentTime);
     }
 
     onTimeUpdate = (ev) => {
@@ -142,17 +151,29 @@ export class CallDebrief extends Component {
         this.state.currentTime = timestamp;
         this.updateTranscriptHighlight(timestamp);
 
-        if (this.state.playableArtifact && this.videoPlayerRef.el) {
-            const artifactOffset = this.state.playableArtifact.timestamp || 0;
-            const artifactDuration = this.state.playableArtifact.duration || 0;
+        const targetArtifact = this.state.playableArtifacts.find(artifact =>
+            timestamp >= (artifact.timestamp || 0) &&
+            timestamp < (artifact.timestamp || 0) + (artifact.duration || 0)
+        );
 
-            // Check if the seek target is within the currently loaded media's time range
-            if (timestamp >= artifactOffset && timestamp < artifactOffset + artifactDuration) {
-                const mediaTime = timestamp - artifactOffset;
+        if (targetArtifact) {
+            // If the target artifact is not the one currently loaded, switch it
+            if (!this.state.playableArtifact || targetArtifact.id !== this.state.playableArtifact.id) {
+                const modelName = this.props.record.fields[this.props.name].relation;
+                targetArtifact.mediaUrl = `/web/content/${modelName}/${targetArtifact.id}/${targetArtifact.artifact_type}`;
+                this.state.playableArtifact = targetArtifact;
+                // Seeking will happen automatically via the _onMediaLoaded event handler
+                return;
+            }
+
+            // If the correct artifact is already loaded, just seek within it
+            if (this.videoPlayerRef.el) {
+                const mediaTime = timestamp - (targetArtifact.timestamp || 0);
                 this.videoPlayerRef.el.currentTime = mediaTime;
-            } else {
-                // If the seek is outside the bounds of our current media, we can't play anything.
-                // Pausing ensures the old audio doesn't continue playing.
+            }
+        } else {
+            // If the seek is outside the bounds of any media, pause the player
+            if (this.videoPlayerRef.el) {
                 this.videoPlayerRef.el.pause();
             }
         }
