@@ -63,12 +63,13 @@ export class SavePlugin extends Plugin {
     async save({ alwaysSkipAfterSaveHandlers = true } = {}) {
         let success;
         try {
+            // These handlers can be asynchronous so we can't call `dispatchTo`.
             await Promise.all(this.getResource("before_save_handlers").map((handler) => handler()));
             await this._save();
             success = true;
         } finally {
             if (!(alwaysSkipAfterSaveHandlers || success)) {
-                this.getResource("after_save_handlers").forEach((handler) => handler());
+                this.dispatchTo("after_save_handlers");
             }
         }
     }
@@ -106,12 +107,14 @@ export class SavePlugin extends Plugin {
                 }
             }
             for (const cleanedEl of cleanedEls) {
+                // These handlers can be asynchronous so we can't call `dispatchTo`.
                 for (const saveElementHandler of this.getResource("save_element_handlers")) {
                     await saveElementHandler(cleanedEl);
                 }
             }
         });
         // used to track dirty out of the editable scope, like header, footer or wrapwrap
+        // These handlers can be asynchronous so we can't call `dispatchTo`.
         const willSaves = this.getResource("save_handlers").map((c) => c());
         await Promise.all(saveProms.concat(willSaves));
         this.dependencies.history.reset();

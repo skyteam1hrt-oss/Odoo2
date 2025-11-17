@@ -197,8 +197,8 @@ export class Editor {
         for (const plugin of this.plugins) {
             plugin.setup();
         }
-        this.resources["normalize_handlers"].forEach((cb) => cb(this.editable));
-        this.resources["start_edition_handlers"].forEach((cb) => cb());
+        this.dispatchTo("normalize_handlers", this.editable);
+        this.dispatchTo("start_edition_handlers");
     }
 
     getDependencies(dependencies) {
@@ -331,7 +331,7 @@ export class Editor {
 
     getElContent() {
         const el = this.editable.cloneNode(true);
-        this.resources["clean_for_save_handlers"].forEach((cb) => cb({ root: el }));
+        this.dispatchTo("clean_for_save_handlers", { root: el });
         return el;
     }
 

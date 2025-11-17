@@ -217,6 +217,7 @@ export class MediaPlugin extends Plugin {
                     ? selection
                     : [selection]
                 : [];
+            // These handlers can be asynchronous so we can't call `dispatchTo`.
             for (const onMediaDialogSaved of this.getResource("on_media_dialog_saved_handlers")) {
                 await onMediaDialogSaved(elements, { node: params.node });
             }

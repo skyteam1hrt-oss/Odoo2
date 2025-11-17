@@ -97,6 +97,7 @@ export class ClonePlugin extends Plugin {
             cloneEl.scrollIntoView({ behavior: "smooth", block: "center" });
         }
 
+        // These handlers can be asynchronous so we can't call `dispatchTo`.
         for (const onCloned of this.getResource("on_cloned_handlers")) {
             await onCloned({ cloneEl, originalEl: el });
         }

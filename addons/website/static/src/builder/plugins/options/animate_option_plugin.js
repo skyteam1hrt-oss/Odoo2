@@ -378,6 +378,7 @@ export class SetAnimationModeAction extends BuilderAction {
             // Use getResource instead of this.dependencies as imageHover is not
             // included in translation. This implementation is a hack and could
             // be improved.
+            // These handlers can be asynchronous so we can't call `dispatchTo`.
             await this.getResource("remove_hover_effect_handlers")[0](editingElement);
         }
 
@@ -402,6 +403,7 @@ export class SetAnimationModeAction extends BuilderAction {
             // Use getResource instead of this.dependencies as imageHover is not
             // included in translation. This implementation is a hack and could
             // be improved.
+            // These handlers can be asynchronous so we can't call `dispatchTo`.
             await this.getResource("set_hover_effect_handlers")[0](editingElement);
         }
         if (forceAnimation) {
