@@ -87,7 +87,7 @@ def _devdata_post_init_hook(env):
                     'res_model': 'discuss.call.history',
                     'artifact_type': 'transcript',
                     'transcript': file_open('devdata/fixtures/transcript_from_60_to_100s.srt').read(),
-                    'timestamp': 40.0,
+                    'timestamp': 60.0,
                 }
             ])
             with file_open('devdata/fixtures/audio_from_60_to_100s.m4a', 'rb') as audio_file:
