@@ -225,7 +225,7 @@
                                 <div class="row">
                                     <div class="col-md-auto">
                                         <field name="mailing_model_id" options="{'no_open': True, 'no_create': True}"
-                                            readonly="state in ('sending', 'done')"/>
+                                            readonly="state in ('sending', 'done')" placeholder="Select a Target"/>
                                     </div>
                                     <div invisible="not mailing_on_mailing_list" class="o_mass_mailing_contact_list_ids col-md-auto pt-1">
                                         <label for="contact_list_ids" string="Mailing Lists:" class="oe_edit_only pe-3"/>
@@ -239,6 +239,11 @@
                                                 name="action_view_mailing_contacts" title="Add Mailing Contacts"/>
                                         </div>
                                     </div>
+                                    <div class="col-md-auto pt-1" invisible="mailing_on_mailing_list or not mailing_model_id">
+                                        <field name="mailing_domain" widget="domain"
+                                            options="{'model': 'mailing_model_real', 'in_dialog': True, 'foldable': True}"
+                                            readonly="state in ('sending', 'done')"/>
+                                    </div>
                                     <div invisible="mailing_on_mailing_list" class="col-md-auto o_mailing_filter_width">
                                         <field name="mailing_filter_id" placeholder="Reload a favorite filter"
                                                class="o_mailing_filter_readonly_width" widget="mailing_filter"
@@ -251,10 +256,6 @@
                                 <field name="mailing_model_name" invisible="1"/>
                                 <field name="mailing_on_mailing_list" invisible="1"/>
                                 <field name="mailing_model_real" invisible="1"/>
-                                <field name="mailing_domain" widget="domain"
-                                    options="{'model': 'mailing_model_real', 'foldable': true}"
-                                    invisible="mailing_on_mailing_list"
-                                    readonly="state in ('sending', 'done')"/>
                             </div>
                         </group>
                         <notebook>
