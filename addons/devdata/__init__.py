@@ -42,14 +42,14 @@ def _devdata_post_init_hook(env):
                 'res_model': 'discuss.call.history',
                 'artifact_type': 'video',
                 'video': video,
-                'duration': 2*60+35,
+                'duration': 2*60+41,
             },
             {
                 'res_id': demo_history.id,
                 'res_model': 'discuss.call.history',
                 'artifact_type': 'audio',
                 'audio': audio,
-                'duration': 2*60+35,
+                'duration': 2*60+41,
             },
         ])
 
