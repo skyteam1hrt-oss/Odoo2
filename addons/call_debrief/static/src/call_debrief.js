@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState, onWillStart, useRef, onMounted, onWillUnmount } from "@odoo/owl";
+import { Component, useState, onWillStart, useRef, onMounted, onWillUnmount, onWillUpdateProps } from "@odoo/owl";
 import { formatTimestamp } from "./call_debrief_utils";
 import { CallDebriefTimeline } from "./call_debrief_timeline";
 import { parseSRT } from "./parse_srt";
@@ -36,84 +36,21 @@ export class CallDebrief extends Component {
         this.state = useState({
             artifacts: [],
             currentTime: 0,
+            totalDuration: 0,
+            playableArtifact: null,
+            playableArtifacts: [],
+            parsedTranscript: [],
+            hasTranscript: false,
         });
 
-        onWillStart(async () => {
-            let totalDurationFromDates = 0;
-            const parentRecordData = this.props.record.data;
-            const startDtFieldName = this.props.startDtField;
-            const endDtFieldName = this.props.endDtField;
+        onWillStart(() => this._loadData(this.props));
 
-            if (startDtFieldName && endDtFieldName && parentRecordData[startDtFieldName] && parentRecordData[endDtFieldName]) {
-                const start = new Date(parentRecordData[startDtFieldName]);
-                const end = new Date(parentRecordData[endDtFieldName]);
-                totalDurationFromDates = (end - start) / 1000;
+        onWillUpdateProps(async (nextProps) => {
+            const oldIds = JSON.stringify(this.props.record.data[this.props.name]?.currentIds || []);
+            const newIds = JSON.stringify(nextProps.record.data[nextProps.name]?.currentIds || []);
+            if (oldIds !== newIds) {
+                await this._loadData(nextProps);
             }
-
-            const artifactIds = this.props.record.data[this.props.name].currentIds;
-
-            if (!artifactIds || !artifactIds.length) {
-                this.state.totalDuration = totalDurationFromDates; // Use date duration even if no artifacts
-                return;
-            }
-            const modelName = this.props.record.fields[this.props.name].relation;
-            const artifactsData = await this.orm.read(modelName, artifactIds, [
-                "artifact_type",
-                "transcript",
-                "audio",
-                "video",
-                "marker",
-                "duration",
-                "timestamp", // Include timestamp for all artifacts
-            ]);
-
-            let allParsedTranscriptLines = [];
-            let maxArtifactTime = 0;
-
-            // Process transcript artifacts
-            const transcriptArtifacts = artifactsData.filter((a) => a.artifact_type === "transcript");
-            for (const transcriptArtifact of transcriptArtifacts) {
-                const offset = transcriptArtifact.timestamp || 0;
-                const parsedLines = parseSRT(transcriptArtifact.transcript);
-                for (const line of parsedLines) {
-                    line.startTime += offset;
-                    line.endTime += offset;
-                    allParsedTranscriptLines.push(line);
-                }
-            }
-            // Sort all transcript lines by their adjusted startTime
-            this.state.parsedTranscript = allParsedTranscriptLines.sort((a, b) => a.startTime - b.startTime);
-            this.state.hasTranscript = this.state.parsedTranscript.length > 0;
-
-            // Determine max duration from artifacts (fallback if no dates or to extend if artifacts go beyond dates)
-            for (const artifact of artifactsData) {
-                const start = artifact.timestamp || 0;
-                const duration = artifact.duration || 0;
-                maxArtifactTime = Math.max(maxArtifactTime, start + duration);
-            }
-            if (this.state.parsedTranscript.length > 0) {
-                const lastTranscriptLine = this.state.parsedTranscript[this.state.parsedTranscript.length - 1];
-                maxArtifactTime = Math.max(maxArtifactTime, lastTranscriptLine.endTime);
-            }
-
-            // Final total duration: prioritize dates, then artifacts
-            this.state.totalDuration = Math.max(totalDurationFromDates, maxArtifactTime);
-
-            // Handle all playable media
-            this.state.playableArtifacts = artifactsData
-                .filter((a) => a.artifact_type === "video" || a.artifact_type === "audio")
-                .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)); // Sort by start time
-
-            // Set the initial playable artifact
-            this.state.playableArtifact = this.state.playableArtifacts[0] || null;
-
-            if (this.state.playableArtifact) {
-                const type = this.state.playableArtifact.artifact_type;
-                const id = this.state.playableArtifact.id;
-                this.state.playableArtifact.mediaUrl = `/web/content/${modelName}/${id}/${type}`;
-            }
-            // Store all artifacts for the timeline component, as it needs all types (markers, etc.)
-            this.state.artifacts = artifactsData;
         });
 
         onMounted(() => {
@@ -129,6 +66,93 @@ export class CallDebrief extends Component {
                 this.videoPlayerRef.el.removeEventListener("loadeddata", this._onMediaLoaded);
             }
         });
+    }
+
+    async _loadData(props) {
+        let totalDurationFromDates = 0;
+        const parentRecordData = props.record.data;
+        const startDtFieldName = props.startDtField;
+        const endDtFieldName = props.endDtField;
+
+        if (startDtFieldName && endDtFieldName && parentRecordData[startDtFieldName] && parentRecordData[endDtFieldName]) {
+            const start = new Date(parentRecordData[startDtFieldName]);
+            const end = new Date(parentRecordData[endDtFieldName]);
+            totalDurationFromDates = (end - start) / 1000;
+        }
+
+        const artifactIds = parentRecordData[props.name].currentIds;
+
+        if (!artifactIds || !artifactIds.length) {
+            this.state.totalDuration = totalDurationFromDates; // Use date duration even if no artifacts
+            // Reset state when there are no artifacts
+            this.state.artifacts = [];
+            this.state.playableArtifact = null;
+            this.state.playableArtifacts = [];
+            this.state.parsedTranscript = [];
+            this.state.hasTranscript = false;
+            this.state.currentTime = 0;
+            return;
+        }
+        const modelName = props.record.fields[props.name].relation;
+        const artifactsData = await this.orm.read(modelName, artifactIds, [
+            "artifact_type",
+            "transcript",
+            "audio",
+            "video",
+            "marker",
+            "duration",
+            "timestamp", // Include timestamp for all artifacts
+        ]);
+
+        let allParsedTranscriptLines = [];
+        let maxArtifactTime = 0;
+
+        // Process transcript artifacts
+        const transcriptArtifacts = artifactsData.filter((a) => a.artifact_type === "transcript");
+        for (const transcriptArtifact of transcriptArtifacts) {
+            const offset = transcriptArtifact.timestamp || 0;
+            const parsedLines = parseSRT(transcriptArtifact.transcript);
+            for (const line of parsedLines) {
+                line.startTime += offset;
+                line.endTime += offset;
+                allParsedTranscriptLines.push(line);
+            }
+        }
+        // Sort all transcript lines by their adjusted startTime
+        this.state.parsedTranscript = allParsedTranscriptLines.sort((a, b) => a.startTime - b.startTime);
+        this.state.hasTranscript = this.state.parsedTranscript.length > 0;
+
+        // Determine max duration from artifacts (fallback if no dates or to extend if artifacts go beyond dates)
+        for (const artifact of artifactsData) {
+            const start = artifact.timestamp || 0;
+            const duration = artifact.duration || 0;
+           maxArtifactTime = Math.max(maxArtifactTime, start + duration);
+        }
+        if (this.state.parsedTranscript.length > 0) {
+            const lastTranscriptLine = this.state.parsedTranscript[this.state.parsedTranscript.length - 1];
+            maxArtifactTime = Math.max(maxArtifactTime, lastTranscriptLine.endTime);
+        }
+
+        // Final total duration: prioritize dates, then artifacts
+        this.state.totalDuration = Math.max(totalDurationFromDates, maxArtifactTime);
+ 
+        // Handle all playable media
+        this.state.playableArtifacts = artifactsData
+            .filter((a) => a.artifact_type === "video" || a.artifact_type === "audio")
+            .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)); // Sort by start time
+
+        // Set the initial playable artifact
+        this.state.playableArtifact = this.state.playableArtifacts[0] || null;
+
+        if (this.state.playableArtifact) {
+            const type = this.state.playableArtifact.artifact_type;
+            const id = this.state.playableArtifact.id;
+            this.state.playableArtifact.mediaUrl = `/web/content/${modelName}/${id}/${type}`;
+        }
+        // Store all artifacts for the timeline component, as it needs all types (markers, etc.)
+        this.state.artifacts = artifactsData;
+        // Reset currentTime when loading new data
+        this.state.currentTime = 0;
     }
 
     _onMediaLoaded = () => {
