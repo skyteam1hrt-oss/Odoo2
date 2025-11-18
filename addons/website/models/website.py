@@ -2054,7 +2054,10 @@ class Website(models.Model):
         total_count = 0
         for search_detail in search_details:
             model = self.env[search_detail['model']]
-            results, count = model._search_fetch(search_detail, search, limit, order)
+            if model._table == 'website_page':
+                results, count = model._search_fetch(search_detail, search, limit, order)
+            else:
+                results, count = model._search_custom_query(search_detail, search, limit, order)
             search_detail['results'] = results
             total_count += count
             search_detail['count'] = count

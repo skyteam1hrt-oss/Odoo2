@@ -672,6 +672,45 @@ class WebsiteSearchableMixin(models.AbstractModel):
         count = model.search_count(domain) if limit and limit == len(results) else len(results)
         return results, count
 
+    @api.model
+    def _search_custom_query(self, search_detail, search, limit, order):
+        fields = search_detail['search_fields']
+        base_domain = search_detail['base_domain']
+        domain = self._search_build_domain(base_domain, search, fields, search_detail.get('search_extra'))
+        model = self.sudo() if search_detail.get('requires_sudo') else self
+        table = model._table
+        tokens = [f"'%{t.strip()}%'" for t in search.split() if t.strip()]
+        required_search_terms = len(tokens)
+        if len(tokens) <= 2:
+            required_search_terms = len(tokens)
+        elif len(tokens) <= 5:
+            required_search_terms = len(tokens) - 1
+        else:
+            required_search_terms = len(tokens) - 2
+        fields_with_table_name = [f"{table}.{field}" for field in fields]
+        outer = ""
+        for token in tokens:
+            inner = ""
+            for field in fields_with_table_name:
+                inner += f"({field}::text ILIKE {token})::int,"
+            inner = inner[:-1]  # remove last ','
+            outer += f"GREATEST({inner}) + "
+        outer = outer[:-3]  # remove last ' + '
+        query = f"""
+            SELECT id FROM {table}
+            WHERE ({outer}) >= {required_search_terms}
+        """
+        self.env.cr.execute(query)
+        result_ids = [row[0] for row in self.env.cr.fetchall()]
+        domain = Domain(base_domain) & Domain('id', 'in', result_ids)
+        results = model.search(
+                    domain,
+                    limit=limit,
+                    order=search_detail.get('order', order)
+                )
+        count = len(result_ids) if limit and limit == len(results) else len(results)
+        return results, count
+
     def _search_render_results(self, fetch_fields, mapping, icon, limit):
         results_data = self.read(fetch_fields)[:limit]
         for result in results_data:
