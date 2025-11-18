@@ -7,7 +7,7 @@ import {
 import { isImageSupportedForStyle } from "@html_builder/plugins/image/replace_media_option";
 
 /**
- * @typedef {((el: HTMLElement) => Promise<boolean>)[]} hover_effect_allowed_predicates
+ * @typedef {((el: HTMLElement) => Promise<boolean>)[]} hover_effect_allowed_async_predicates
  */
 
 export class AnimateOption extends BaseOptionComponent {
@@ -83,7 +83,7 @@ export class AnimateOption extends BaseOptionComponent {
     }
     async canHaveHoverEffect(el) {
         // These predicates can be asynchronous so we can't call `checkPredicates`.
-        const proms = this.getResource("hover_effect_allowed_predicates").map((p) => p(el));
+        const proms = this.getResource("hover_effect_allowed_async_predicates").map((p) => p(el));
         const settledProms = await Promise.all(proms);
         return settledProms.length && settledProms.every(Boolean);
     }

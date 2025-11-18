@@ -72,7 +72,7 @@ export class ImageShapeOptionPlugin extends Plugin {
         },
         process_image_warmup_handlers: this.processImageWarmup.bind(this),
         process_image_post_handlers: this.processImagePost.bind(this),
-        hover_effect_allowed_predicates: (el) => this.canHaveHoverEffect(el),
+        hover_effect_allowed_async_predicates: (el) => this.canHaveHoverEffect(el),
     };
     setup() {
         this.shapeSvgTextCache = {};
