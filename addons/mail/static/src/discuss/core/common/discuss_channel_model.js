@@ -190,6 +190,8 @@ export class DiscussChannel extends Record {
         this.store.insert(data);
     }
 
+    onPinStateUpdated() {}
+
     /**
      * @returns {boolean} true if the channel was opened, false otherwise
      */
