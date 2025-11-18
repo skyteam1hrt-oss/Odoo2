@@ -27,7 +27,7 @@ import { isProtected, isProtecting } from "@html_editor/utils/dom_info";
  */
 
 /**
- * @typedef {((link: HTMLLinkElement) => boolean)[]} ineligible_link_for_selection_indication_predicates
+ * @typedef {((link: HTMLLinkElement) => boolean | void)[]} eligible_link_for_selection_indication_predicates
  * @typedef {((link: HTMLLinkElement) => boolean)[]} ineligible_link_for_zwnbsp_predicates
  */
 
@@ -52,6 +52,7 @@ export class LinkSelectionPlugin extends Plugin {
                 return false;
             }
         },
+        eligible_link_for_selection_indication_predicates: (link) => !!link, // default: all links are eligible
     };
 
     addFeffsToLinks(root, cursors) {
@@ -74,7 +75,7 @@ export class LinkSelectionPlugin extends Plugin {
     isLinkEligibleForVisualIndication(link) {
         return (
             this.isLinkEligibleForZwnbsp(link) &&
-            !this.predicateAnyOf("ineligible_link_for_selection_indication_predicates", link)
+            this.checkPredicates("eligible_link_for_selection_indication_predicates", link)
         );
     }
 

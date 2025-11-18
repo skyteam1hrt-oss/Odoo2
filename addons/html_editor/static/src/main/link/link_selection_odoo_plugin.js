@@ -11,6 +11,6 @@ export class OdooLinkSelectionPlugin extends Plugin {
                     (el) => el.nodeName === "IMG" || isBlock(el)
                 ),
         ],
-        ineligible_link_for_selection_indication_predicates: (link) => link.matches(".btn"),
+        eligible_link_for_selection_indication_predicates: (link) => !link.matches(".btn"),
     };
 }
