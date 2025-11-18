@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<templates xml:space="preserve">
+    <t t-name="website_slides.search_items_slides">
+        <div
+            class="o_before_search_result_item_detail d-flex align-items-center justify-content-baseline flex-column flex-shrink-0">
+            <t t-call="website.search_image_item"/>
+        </div>
+        <div class="o_search_result_item_detail px-3" style="max-width: 100%; width: 60%;">
+            <div class="h6 fw-bold mb-0" t-out="result['name']"/>
+            <div class="rating">
+                <t t-set="count" t-value="result['rating']"/>
+                <t t-set="count" t-value="1"/>
+                <t t-set="items" t-value="Array(count).fill(0)"/>
+                <i t-foreach="items" t-as="i" t-key="i" class="fa fa-star" style="color: #f3cc00;"/>
+            </div>
+        </div>
+        <div class="o_after_search_result_item_detail flex-shrink-0 ms-auto align-items-center">
+            <!-- <b t-if="result['course_price']" class="text-nowrap">
+                <t t-out="result['course_price']"/>
+            </b>
+            <br/>
+            <b t-if="result['course_duration']" class="text-nowrap bg-secondary p-1 rounded">
+                <t t-out="result['course_duration']"/>
+            </b> -->
+            <b>Free </b>
+            <br/>
+            <b class="bg-secondary p-1 rounded">30 mins</b>
+        </div>
+    </t>
+
+    <t t-inherit="website.s_searchbar.autocomplete" t-inherit-mode="extension">
+        <xpath expr="//t[@t-call='website.search_items']" position="replace">
+            <!-- <t t-if="result['module_model'] == ''"> -->
+            <t t-if="false">
+                <t t-call="website_slides.search_items_slides"/>
+            </t>
+            <t t-else="">
+                <t t-call="website.search_items"/>
+            </t>
+        </xpath>
+    </t>
+
+</templates>

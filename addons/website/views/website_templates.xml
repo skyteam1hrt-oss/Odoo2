@@ -3071,6 +3071,30 @@ Sitemap: <t t-out="url_root"/>sitemap.xml
     </t>
 </template>
 
+<template id="website.search_image_item_view">
+    <div class="d-flex align-items-center justify-content-baseline flex-column">
+        <img t-if="result['image_url']" t-att-src="result['image_url']"
+            class="flex-shrink-0 o_image_64_contain"/>
+        <i t-else="" t-attf-class="o_image_64_contain text-center pt16 fa #{result['_fa']}"
+            style="font-size: 34px;"/>
+    </div>
+</template>
+
+<template id="website.search_description_item_view">
+    <t t-set="description" t-value="result['description']"/>
+    <p t-if="description" class="mb-0 w-100 text-truncate" t-out="description"/>
+</template>
+
+<template id="website.search_items_view">
+    <div class="o_before_search_result_item_detail d-flex align-items-center justify-content-baseline flex-column flex-shrink-0"/>
+    <div class="o_search_result_item_detail px-3" style="max-width: 100%; width: 60%;">
+        <div t-attf-class="h6 fw-bold #{description ? '' : 'mb-0'}" t-out="result['name']"/>
+            <!-- There is no separate module for website.page  -->
+        <t t-if="result['module_model'] == 'website.page'" t-call="website.search_description_item_view"/>
+    </div>
+    <div class="o_after_search_result_item_detail flex-shrink-0 ms-auto" style="font-size: 13px;"/>
+</template>
+
 <template id="list_hybrid" name="Any Search Results">
     <t t-call="website.layout">
         <div id="wrap">
@@ -3098,7 +3122,33 @@ Sitemap: <t t-out="url_root"/>sitemap.xml
                     </div>
                 </t>
                 <div t-if="results" class="table-responsive">
-                    <t t-call="website.one_hybrid" t-foreach="results" t-as="result" t-key="result_index"/>
+                    <!-- <t t-foreach="results" t-as="grp" t-key="grp.group">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="px-3 py-2 fw-bold">
+                                <t t-out="grp.group"/>
+                            </div>
+                            <div t-if="grp.items.length > perGroupLimit"
+                                class="text-center my-1">
+                                <button type="button"
+                                    class="dropdown-item text-primary-emphasis fw-semibold"
+                                    t-att-data-group-name="grp.group">
+                                    View More
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="row g-0 px-2 py-2">
+                            <div t-foreach="grp.items" t-as="result"
+                                t-key="result['website_url']"
+                                class="col-12 col-md-4">
+                                <a t-att-href="result['website_url']"
+                                    class="dropdown-item o_search_result_item p-2 text-wrap w-100 h-100 d-flex align-items-center justify-content-baseline flex-nowrap text-truncate">
+                                    <t t-call="website.search_items_view"/>
+                                </a>
+                            </div>
+                        </div>
+                    </t> -->
+                        <t t-call="website.one_hybrid" t-foreach="results" t-as="result" t-key="result_index"/>
                 </div>
                 <div t-if="pager" class="o_portal_pager d-flex justify-content-center">
                     <t t-call="website.pager"/>
