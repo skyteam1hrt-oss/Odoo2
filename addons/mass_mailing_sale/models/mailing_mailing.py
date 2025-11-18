@@ -33,9 +33,9 @@ class MailingMailing(models.Model):
     def _compute_sale_invoiced_amount(self):
         if self.source_id.ids:
             query_res = self.env.execute_query_dict(SQL(
-                """SELECT mailing_id, SUM(amount_untaxed_total_signed) AS amount_untaxed_total_signed_sum
+                """SELECT mailing_id, SUM(amount_total_signed) AS amount_total_signed_sum
                      FROM (
-                         SELECT mailing.id AS mailing_id, move.amount_untaxed_in_currency_signed / currency.rate AS amount_untaxed_total_signed
+                         SELECT mailing.id AS mailing_id, move.amount_total_in_currency_signed / currency.rate AS amount_total_signed
                            FROM account_move move
                            LEFT JOIN (
                                %(rates_query)s
@@ -58,7 +58,7 @@ class MailingMailing(models.Model):
         MailingMailing = self.env['mailing.mailing'].with_prefetch(self.ids)
         for datum in query_res:
             mailing = MailingMailing.browse(datum['mailing_id'])
-            mailing.sale_invoiced_amount = datum['amount_untaxed_total_signed_sum']
+            mailing.sale_invoiced_amount = datum['amount_total_signed_sum']
             MailingMailing |= mailing
         for mailing in (self - MailingMailing):
             mailing.sale_invoiced_amount = 0

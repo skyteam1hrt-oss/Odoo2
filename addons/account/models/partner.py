@@ -456,9 +456,9 @@ class ResPartner(models.Model):
     def _invoice_total(self):
         if self.ids:
             query_res = self.env.execute_query_dict(SQL(
-                """SELECT partner_id, SUM(amount_untaxed_total_signed) AS amount_untaxed_total_signed_sum
+                """SELECT partner_id, SUM(amount_total_signed) AS amount_total_signed_sum
                      FROM (
-                         SELECT move.partner_id, move.amount_untaxed_total_in_currency_signed / COALESCE(currency_rate.rate, 1) AS amount_untaxed_total_signed
+                         SELECT move.partner_id, move.amount_total_in_currency_signed / COALESCE(currency_rate.rate, 1) AS amount_total_signed
                            FROM account_move move
                            LEFT JOIN (
                                SELECT id, COALESCE(company_id, %(partner_default_company_id)s) AS company_id 
@@ -489,7 +489,7 @@ class ResPartner(models.Model):
         ResPartner = self.env['res.partner'].with_prefetch(self.ids)
         for datum in query_res:
             partner = ResPartner.browse(datum['partner_id'])
-            partner.total_invoiced = datum['amount_untaxed_total_signed_sum']
+            partner.total_invoiced = datum['amount_total_signed_sum']
             ResPartner |= partner
         for partner in (self - ResPartner):
             partner.total_invoiced = 0
