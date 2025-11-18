@@ -799,7 +799,7 @@ class MailingMailing(models.Model):
         action = self.env['ir.actions.actions']._for_xml_id('mass_mailing.mailing_contact_import_action')
         if self.contact_list_ids:
             action['context'] = {
-                'default_mailing_list_ids': self.contact_list_ids[0].ids,
+                'default_mailing_list_ids': self.contact_list_ids.ids,
                 'default_subscription_ids': [(0, 0, {'list_id': self.contact_list_ids[0].id})],
             }
         action['domain'] = [('list_ids', 'in', self.contact_list_ids.ids)]
