@@ -138,7 +138,7 @@ export class PowerButtonsPlugin extends Plugin {
             !this.services.ui.isSmall &&
             !closestElement(editableSelection.anchorNode, "td, th, li") &&
             !block.style.textAlign &&
-            this.predicateAllOf("power_buttons_visibility_predicates", editableSelection)
+            this.checkPredicates("power_buttons_visibility_predicates", editableSelection)
         ) {
             this.powerButtonsContainer.classList.remove("d-none");
             const direction = closestElement(element, "[dir]")?.getAttribute("dir");

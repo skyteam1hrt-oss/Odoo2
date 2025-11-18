@@ -51,7 +51,6 @@ import { setElementContent } from "@web/core/utils/html";
  * @property { Editor['delegateTo'] } delegateTo
  * @property { Editor['processThrough'] } processThrough
  * @property { Editor['predicateAnyOf'] } predicateAnyOf
- * @property { Editor['predicateAllOf'] } predicateAllOf
  * @property { Editor['checkPredicates'] } checkPredicates
  */
 
@@ -269,7 +268,6 @@ export class Editor {
             delegateTo: this.delegateTo.bind(this),
             processThrough: this.processThrough.bind(this),
             predicateAnyOf: this.predicateAnyOf.bind(this),
-            predicateAllOf: this.predicateAllOf.bind(this),
             checkPredicates: this.checkPredicates.bind(this),
         };
     }
@@ -361,11 +359,8 @@ export class Editor {
         return item;
     }
     predicateAnyOf(resourceId, ...args) {
+        // 1 truthy value makes the whole true
         return this.getResource(resourceId).some((p) => p(...args));
-    }
-    predicateAllOf(resourceId, ...args) {
-        const resources = this.getResource(resourceId);
-        return resources.length && resources.every((p) => p(...args));
     }
     /**
      * Test the given arguments against all the predicates registered under

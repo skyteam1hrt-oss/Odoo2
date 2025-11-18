@@ -29,6 +29,7 @@ export class ContentEditablePlugin extends Plugin {
     resources = {
         normalize_handlers: withSequence(5, this.normalize.bind(this)),
         clean_for_save_handlers: withSequence(Infinity, this.cleanForSave.bind(this)),
+        valid_contenteditable_predicates: (node) => !!node, // default: true
     };
 
     normalize(root) {
@@ -44,7 +45,7 @@ export class ContentEditablePlugin extends Plugin {
             contentEditableEls.push(...fn(root));
         }
         const filteredContentEditableEls = contentEditableEls.filter((contentEditableEl) =>
-            this.predicateAllOf("valid_contenteditable_predicates", contentEditableEl)
+            this.checkPredicates("valid_contenteditable_predicates", contentEditableEl)
         );
         for (const contentEditableEl of filteredContentEditableEls) {
             if (

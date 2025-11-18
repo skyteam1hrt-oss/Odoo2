@@ -42,8 +42,6 @@ export class Plugin {
         this.processThrough = context.processThrough;
         /** @type { EditorContext['predicateAnyOf'] } **/
         this.predicateAnyOf = context.predicateAnyOf;
-        /** @type { EditorContext['predicateAllOf'] } **/
-        this.predicateAllOf = context.predicateAllOf;
         /** @type { EditorContext['checkPredicates'] } **/
         this.checkPredicates = context.checkPredicates;
 
