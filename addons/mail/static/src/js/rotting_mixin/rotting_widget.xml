@@ -9,7 +9,7 @@
 
     <t t-name="mail.ListBadgeSelectionRotting" t-inherit="web.ListBadgeSelectionField" t-inherit-mode="primary">
         <t t-else="" position="after">
-            <span class="badge rounded-pill text-bg-danger ms-2" t-if="props.record.data.is_rotting">
+            <span class="badge rounded-pill text-bg-danger flex-shrink-0" t-if="props.record.data.is_rotting">
                 <t t-out="dayCount"/>
         </span>
         </t>
