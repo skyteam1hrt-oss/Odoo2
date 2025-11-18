@@ -44,8 +44,8 @@ export class Plugin {
         this.predicateAnyOf = context.predicateAnyOf;
         /** @type { EditorContext['predicateAllOf'] } **/
         this.predicateAllOf = context.predicateAllOf;
-        /** @type { EditorContext['predicateTernary'] } **/
-        this.predicateTernary = context.predicateTernary;
+        /** @type { EditorContext['checkPredicates'] } **/
+        this.checkPredicates = context.checkPredicates;
 
         this._cleanups = [];
         this.isDestroyed = false;

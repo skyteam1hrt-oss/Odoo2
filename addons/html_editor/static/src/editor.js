@@ -52,7 +52,7 @@ import { setElementContent } from "@web/core/utils/html";
  * @property { Editor['processThrough'] } processThrough
  * @property { Editor['predicateAnyOf'] } predicateAnyOf
  * @property { Editor['predicateAllOf'] } predicateAllOf
- * @property { Editor['predicateTernary'] } predicateTernary
+ * @property { Editor['checkPredicates'] } checkPredicates
  */
 
 /**
@@ -270,7 +270,7 @@ export class Editor {
             processThrough: this.processThrough.bind(this),
             predicateAnyOf: this.predicateAnyOf.bind(this),
             predicateAllOf: this.predicateAllOf.bind(this),
-            predicateTernary: this.predicateTernary.bind(this),
+            checkPredicates: this.checkPredicates.bind(this),
         };
     }
 
@@ -367,15 +367,26 @@ export class Editor {
         const resources = this.getResource(resourceId);
         return resources.length && resources.every((p) => p(...args));
     }
-    predicateTernary(resourceId, defaultReturnValue, ...args) {
+    /**
+     * Test the given arguments against all the predicates registered under
+     * `resourceId` (which ends with "_predicates" by convention), and return
+     * true if any predicate returns `true` and none returns `false` (ignoring
+     * those that return `undefined`).
+     *
+     * Warning: This function also will return `undefined` if it found no
+     * predicate so if that's not the desired behavior, make sure to declare a
+     * resource wherever this function is called, with the appropriate default
+     * value in case there's no other resource.
+     *
+     * @param {string} resourceId
+     * @param  {...any} args The arguments to pass to the predicates.
+     * @returns {boolean}
+     */
+    checkPredicates(resourceId, ...args) {
         const results = this.getResource(resourceId)
-            .map((p) => p(...args))
+            .map((predicate) => predicate(...args))
             .filter((result) => result !== undefined);
-        if (results.length) {
-            return results.every(Boolean);
-        } else {
-            return defaultReturnValue;
-        }
+        return results.length ? results.every(Boolean) : undefined;
     }
 
     getContent() {

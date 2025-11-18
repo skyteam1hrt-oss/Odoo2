@@ -79,14 +79,10 @@ export class SelectionPlaceholderPlugin extends Plugin {
      */
     updatePlaceholders() {
         const isSelectionBlocker = (node) =>
-            this.predicateTernary("selection_blocker_predicates", false, node);
+            this.checkPredicates("selection_blocker_predicates", node);
         const placeholderParents = [this.editable, ...this.editable.querySelectorAll("*")].filter(
             (container) =>
-                this.predicateTernary(
-                    "selection_placeholder_container_predicates",
-                    false,
-                    container
-                )
+                this.checkPredicates("selection_placeholder_container_predicates", container)
         );
 
         // 1. Update current placeholders.

@@ -1073,11 +1073,8 @@ export class SelectionPlugin extends Plugin {
     }
 
     isNodeEditable(node) {
-        return this.predicateTernary(
-            "is_node_editable_predicates",
-            !!node.parentElement?.isContentEditable,
-            node
-        );
+        const result = this.checkPredicates("is_node_editable_predicates", node);
+        return typeof result === "undefined" ? !!node.parentElement?.isContentEditable : result;
     }
 
     focusEditable() {
