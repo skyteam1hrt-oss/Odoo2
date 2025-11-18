@@ -52,3 +52,21 @@ class StockMove(models.Model):
             if float_is_zero(valuation_total_qty, precision_rounding=related_aml.product_uom_id.rounding or related_aml.product_id.uom_id.rounding):
                 raise UserError(_('Odoo is not able to generate the anglo saxon entries. The total valuation of %s is zero.', related_aml.product_id.display_name))
         return valuation_price_unit_total, valuation_total_qty
+
+    def _get_qty_received_without_self(self):
+        line = self.purchase_line_id
+        if not line:
+            return super()._get_qty_received_without_self()
+
+        boms = self.env['mrp.bom']._bom_find(line.product_id, company_id=line.company_id.id, bom_type='phantom')
+        kit_bom = boms.get(line.product_id) if boms else False
+        if not kit_bom:
+            return super()._get_qty_received_without_self()
+
+        moves = line.move_ids.filtered(lambda m: m.state == 'done' and not m.scrapped and m != self)
+        order_qty = line.product_uom._compute_quantity(line.product_uom_qty, kit_bom.product_uom_id)
+        filters = {
+            'incoming_moves': lambda m: m.location_id.usage == 'supplier' and (not m.origin_returned_move_id or (m.origin_returned_move_id and m.to_refund)),
+            'outgoing_moves': lambda m: m.location_id.usage != 'supplier' and m.to_refund,
+        }
+        return moves._compute_kit_quantities(line.product_id, order_qty, kit_bom, filters)
