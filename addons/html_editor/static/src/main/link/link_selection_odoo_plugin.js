@@ -5,9 +5,9 @@ export class OdooLinkSelectionPlugin extends Plugin {
     static id = "odooLinkSelection";
     /** @type {import("plugins").EditorResources} */
     resources = {
-        ineligible_link_for_zwnbsp_predicates: [
+        eligible_link_for_zwnbsp_predicates: [
             (link) =>
-                [link, ...link.querySelectorAll("*")].some(
+                ![link, ...link.querySelectorAll("*")].some(
                     (el) => el.nodeName === "IMG" || isBlock(el)
                 ),
         ],
