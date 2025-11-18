@@ -1,7 +1,7 @@
 import { startInteractions, setupInteractionWhiteList } from "@web/../tests/public/helpers";
 
 import { describe, expect, test } from "@odoo/hoot";
-import { animationFrame, click, press, queryAll } from "@odoo/hoot-dom";
+import { animationFrame, click, leave, press, queryAll } from "@odoo/hoot-dom";
 import { advanceTime } from "@odoo/hoot-mock";
 
 setupInteractionWhiteList(["website.gallery", "website.base_lightbox"]);
@@ -25,6 +25,43 @@ const defaultGallery = `
                     <div class="o_masonry_col o_snippet_not_selectable col-lg-4">
                         <img class="img img-fluid d-block rounded" src="/web/image/website.library_image_14" data-index="2" data-name="Image" alt="" loading="lazy" data-mimetype="image/webp" data-attachment-id="215" data-original-id="215" data-original-src="/website/static/src/img/library/library_image_14.webp" data-mimetype-before-conversion="image/webp"/>
                         <img class="img img-fluid d-block rounded" src="/web/image/website.library_image_16" data-index="5" data-name="Image" alt="" loading="lazy" data-mimetype="image/webp" data-attachment-id="217" data-original-id="217" data-original-src="/website/static/src/img/library/library_image_16.webp" data-mimetype-before-conversion="image/webp"/>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+`;
+
+const galleryWithCarousel = `
+    <div id="wrapwrap">
+        <section class="s_image_gallery o_slideshow pt24 pb24 s_image_gallery_controllers_outside s_image_gallery_controllers_outside_arrows_right s_image_gallery_indicators_dots s_image_gallery_arrows_default o_image_popup o_colored_level" data-vcss="002" data-columns="3" data-snippet="s_image_gallery" data-name="Image Gallery" contenteditable="false">
+            <div class="o_container_small overflow-hidden" contenteditable="true">
+               <div id="slideshow_203" class="carousel carousel-dark slide" data-bs-ride="carousel" data-bs-interval="1000">
+                    <div class="carousel-inner">
+                        <div class="carousel-item active" style="min-height: 460.568px;">
+                            <img class="img img-fluid d-block mh-100 mw-100 mx-auto rounded object-fit-cover" src="/web/image/website.library_image_08" data-name="Image" data-index="0" alt="" data-mimetype="image/jpeg" style="">
+                        </div>
+                        <div class="carousel-item" style="min-height: 460.568px;">
+                            <img class="img img-fluid d-block mh-100 mw-100 mx-auto rounded object-fit-cover" src="/web/image/website.library_image_03" data-name="Image" data-index="1" alt="" data-mimetype="image/webp" style="">
+                        </div>
+                        <div class="carousel-item" style="min-height: 460.568px;">
+                            <img class="img img-fluid d-block mh-100 mw-100 mx-auto rounded object-fit-cover" src="/web/image/website.library_image_02" data-name="Image" data-index="2" alt="" data-mimetype="image/jpeg" style="">
+                        </div>
+                    </div>
+                    <div class="o_carousel_controllers">
+                        <button class="carousel-control-prev o_not_editable" data-bs-slide="prev" aria-label="Previous" title="Previous" data-bs-target="#slideshow_203" contenteditable="false">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Previous</span>
+                        </button>
+                        <div class="carousel-indicators">
+                            <button type="button" data-bs-target="#slideshow_203" data-bs-slide-to="0" style="background-image: url(/web/image/website.library_image_08)" class="active" aria-label="Carousel indicator" aria-current="true"></button>
+                            <button type="button" style="background-image: url(/web/image/website.library_image_03)" data-bs-target="#slideshow_203" data-bs-slide-to="1" aria-label="Carousel indicator"></button>
+                            <button type="button" style="background-image: url(/web/image/website.library_image_02)" data-bs-target="#slideshow_203" data-bs-slide-to="2" aria-label="Carousel indicator"></button>
+                        </div>
+                        <button class="carousel-control-next o_not_editable" data-bs-slide="next" aria-label="Next" title="Next" data-bs-target="#slideshow_203" contenteditable="false">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Next</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -82,4 +119,21 @@ test("gallery interaction opens lightbox on click, then use mouse", async () => 
         previous: async (lightboxEl) =>
             await click(lightboxEl.querySelector(".carousel-control-prev")),
     });
+});
+
+test("pause slider when lightbox is opened", async () => {
+    const { core } = await startInteractions(galleryWithCarousel);
+    expect(core.interactions).toHaveLength(1);
+    expect(".carousel .carousel-item:nth-child(1)").toHaveClass("active");
+    expect(".carousel .carousel-item:nth-child(2)").not.toHaveClass("active");
+    expect(".carousel .carousel-item:nth-child(3)").not.toHaveClass("active");
+    await click(".carousel .carousel-item.active img");
+    await animationFrame();
+    expect(".o_image_lightbox").not.toBe(null);
+    // Trigger a mouseleave event to simulate the carousel's autoplay behavior
+    await leave(".carousel .carousel-item.active img");
+    await advanceTime(1000);
+    expect(".carousel .carousel-item:nth-child(1)").toHaveClass("active");
+    expect(".carousel .carousel-item:nth-child(2)").not.toHaveClass("active");
+    expect(".carousel .carousel-item:nth-child(3)").not.toHaveClass("active");
 });
