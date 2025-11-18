@@ -19,7 +19,7 @@ class CoverPropertiesOptionPlugin extends Plugin {
         },
         savable_selectors: "#wrapwrap .o_record_cover_container[data-res-model]",
         before_save_handlers: this.savePendingBackgroundImage.bind(this),
-        save_element_handlers: this.saveCoverProperties.bind(this),
+        save_element_async_handlers: this.saveCoverProperties.bind(this),
     };
 
     async savePendingBackgroundImage(editableEl = this.editable) {

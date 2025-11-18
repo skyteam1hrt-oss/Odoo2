@@ -15,13 +15,13 @@ import { uniqueId } from "@web/core/utils/functions";
  * @typedef {((el?: HTMLElement) => Promise<void>)[]} before_save_handlers
  * Called at the very beginning of the save process.
  *
- * @typedef {((el: HTMLElement) => Promise<void>)[]} save_element_handlers
+ * @typedef {((el: HTMLElement) => Promise<void>)[]} save_element_async_handlers
  * Called when saving an element (in parallel to saving the view).
  *
  * @typedef {(() => Promise<boolean>)[]} save_handlers
  * Called at the very end of the save process.
  *
- * @typedef {((cleanedEls: HTMLElement[]) => Promise<boolean>)[]} save_elements_overrides
+ * @typedef {((cleanedEls: HTMLElement[]) => Promise<boolean>)[]} save_elements_async_overrides
  *
  * @typedef {(() => HTMLElement[] | NodeList)[]} get_dirty_els
  *
@@ -101,14 +101,14 @@ export class SavePlugin extends Plugin {
                 this.dispatchTo("clean_for_save_handlers", { root: cleanedEl });
                 return cleanedEl;
             });
-            for (const saveElementsOverride of this.getResource("save_elements_overrides")) {
+            for (const saveElementsOverride of this.getResource("save_elements_async_overrides")) {
                 if (await saveElementsOverride(cleanedEls)) {
                     return;
                 }
             }
             for (const cleanedEl of cleanedEls) {
                 // These handlers can be asynchronous so we can't call `dispatchTo`.
-                for (const saveElementHandler of this.getResource("save_element_handlers")) {
+                for (const saveElementHandler of this.getResource("save_element_async_handlers")) {
                     await saveElementHandler(cleanedEl);
                 }
             }

@@ -8,7 +8,7 @@ export class SaveTranslationPlugin extends Plugin {
 
     /** @type {import("plugins").WebsiteResources} */
     resources = {
-        save_elements_overrides: withSequence(20, this.saveTranslationElements.bind(this)),
+        save_elements_async_overrides: withSequence(20, this.saveTranslationElements.bind(this)),
     };
 
     /**
