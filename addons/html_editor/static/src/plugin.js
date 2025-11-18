@@ -40,6 +40,12 @@ export class Plugin {
         this.delegateTo = context.delegateTo;
         /** @type { EditorContext['processThrough'] } **/
         this.processThrough = context.processThrough;
+        /** @type { EditorContext['predicateAnyOf'] } **/
+        this.predicateAnyOf = context.predicateAnyOf;
+        /** @type { EditorContext['predicateAllOf'] } **/
+        this.predicateAllOf = context.predicateAllOf;
+        /** @type { EditorContext['predicateTernary'] } **/
+        this.predicateTernary = context.predicateTernary;
 
         this._cleanups = [];
         this.isDestroyed = false;

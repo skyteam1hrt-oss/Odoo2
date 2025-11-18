@@ -86,7 +86,7 @@ export class RemovePlugin extends Plugin {
 
     isEmptyAndRemovable(el, optionsTargetEls) {
         return (
-            this.getResource("empty_node_predicates").some((predicate) => predicate(el)) &&
+            this.predicateAnyOf("empty_node_predicates", el) &&
             !el.classList.contains("oe_structure") &&
             !el.parentElement.classList.contains("carousel-item") &&
             (!optionsTargetEls.includes(el) ||

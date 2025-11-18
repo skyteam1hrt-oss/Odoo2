@@ -82,6 +82,7 @@ export class AnimateOption extends BaseOptionComponent {
         return hasDirection;
     }
     async canHaveHoverEffect(el) {
+        // These predicates can be asynchronous so we can't call `checkPredicates`.
         const proms = this.getResource("hover_effect_allowed_predicates").map((p) => p(el));
         const settledProms = await Promise.all(proms);
         return settledProms.length && settledProms.every(Boolean);

@@ -57,7 +57,7 @@ function isFormatted(formatPlugin, format) {
 
 export class FormatPlugin extends Plugin {
     static id = "format";
-    static dependencies = ["selection", "history", "input", "split"];
+    static dependencies = ["selection", "history", "input", "split", "delete"];
     // TODO ABD: refactor to handle Knowledge comments inside this plugin without sharing mergeAdjacentInlines.
     static shared = [
         "isSelectionFormat",
@@ -208,7 +208,7 @@ export class FormatPlugin extends Plugin {
         if (
             !emptyZWS ||
             !emptyZWS.parentElement.isContentEditable ||
-            this.getResource("unremovable_node_predicates").some((p) => p(emptyZWS))
+            this.predicateAnyOf("unremovable_node_predicates", emptyZWS)
         ) {
             return insertedNode;
         }
@@ -275,9 +275,7 @@ export class FormatPlugin extends Plugin {
                 return true;
             }
         }
-        return targetedNodes.some((node) =>
-            this.getResource("has_format_predicates").some((predicate) => predicate(node))
-        );
+        return targetedNodes.some((node) => this.predicateAnyOf("has_format_predicates", node));
     }
 
     formatSelection(formatName, options) {
@@ -353,7 +351,7 @@ export class FormatPlugin extends Plugin {
             // with a class that is not indicated as splittable.
             const isClassListSplittable = (classList) =>
                 [...classList].every((className) =>
-                    this.getResource("format_class_predicates").some((cb) => cb(className))
+                    this.predicateAnyOf("format_class_predicates", className)
                 );
 
             while (
@@ -549,13 +547,11 @@ export class FormatPlugin extends Plugin {
             this.cleanZWS(element, { preserveSelection });
             return;
         }
-        if (this.getResource("unremovable_node_predicates").some((p) => p(element))) {
+        if (this.predicateAnyOf("unremovable_node_predicates", element)) {
             return;
         }
         if (
-            ![...element.classList].every((c) =>
-                this.getResource("format_class_predicates").some((p) => p(c))
-            )
+            ![...element.classList].every((c) => this.predicateAnyOf("format_class_predicates", c))
         ) {
             // Original comment from web_editor:
             // We only remove the empty element if it has no class, to ensure we
@@ -669,7 +665,7 @@ export class FormatPlugin extends Plugin {
     shouldBeMergedWithPreviousSibling(node) {
         const isMergeable = (node) =>
             FORMATTABLE_TAGS.includes(node.nodeName) &&
-            !this.getResource("unsplittable_node_predicates").some((predicate) => predicate(node));
+            !this.dependencies.delete.isUnmergeable(node);
         return (
             !isSelfClosingElement(node) &&
             areSimilarElements(node, node.previousSibling) &&

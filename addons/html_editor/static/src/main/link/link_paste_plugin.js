@@ -108,7 +108,7 @@ export class LinkPastePlugin extends Plugin {
         if (
             link?.parentElement?.isContentEditable &&
             cleanZWChars(selection.textContent()) === cleanZWChars(link.innerText) &&
-            !this.getResource("unremovable_node_predicates").some((p) => p(link))
+            !this.predicateAnyOf("unremovable_node_predicates", link)
         ) {
             this.dependencies.selection.setSelection({
                 anchorNode: link.parentElement,

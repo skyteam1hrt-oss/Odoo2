@@ -50,7 +50,7 @@ export class BaseContainerPlugin extends Plugin {
      * in a specific case: see `isCandidateForBaseContainerAllowUnsplittable`.
      */
     isUnsplittablePredicate = (element) =>
-        this.getResource("unsplittable_node_predicates").some((fn) => fn(element));
+        this.predicateAnyOf("unsplittable_node_predicates", element);
     /** @type {import("plugins").EditorResources} */
     resources = {
         clean_for_save_handlers: this.cleanForSave.bind(this),
@@ -113,7 +113,7 @@ export class BaseContainerPlugin extends Plugin {
         if (
             anchorNode === closestEditable(node) ||
             !SUPPORTED_BASE_CONTAINER_NAMES.includes(anchorNode.nodeName) ||
-            this.getResource("unremovable_node_predicates").some((p) => p(anchorNode))
+            this.predicateAnyOf("unremovable_node_predicates", anchorNode)
         ) {
             return;
         }
@@ -140,7 +140,7 @@ export class BaseContainerPlugin extends Plugin {
      * This function considers unsplittable and childNodes.
      */
     isCandidateForBaseContainer(element) {
-        return !this.getResource("invalid_for_base_container_predicates").some((fn) => fn(element));
+        return !this.predicateAnyOf("invalid_for_base_container_predicates", element);
     }
 
     /**

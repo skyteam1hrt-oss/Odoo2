@@ -762,9 +762,7 @@ export class SelectionPlugin extends Plugin {
         const lastLeafNode = lastLeaf(node);
         return (
             // Custom rules
-            this.getResource("fully_selected_node_predicates").some((cb) =>
-                cb(node, selection, range)
-            ) ||
+            this.predicateAnyOf("fully_selected_node_predicates", node, selection, range) ||
             // Default rule
             (range.isPointInRange(firstLeafNode, 0) &&
                 range.isPointInRange(lastLeafNode, nodeSize(lastLeafNode)))
@@ -1004,16 +1002,17 @@ export class SelectionPlugin extends Plugin {
                     ? ["anchorNode", "anchorOffset"]
                     : ["focusNode", "focusOffset"];
 
-            // Whether the character next to the cursor should be skipped.
-            const shouldSkipCallbacks = this.getResource(
-                "intangible_char_for_keyboard_navigation_predicates"
-            );
             let adjacentCharacter = getAdjacentCharacter(
                 selection[edgeNode],
                 selection[edgeOffset],
                 domDirection
             );
-            let shouldSkip = shouldSkipCallbacks.some((cb) => cb(ev, adjacentCharacter));
+            // Whether the character next to the cursor should be skipped.
+            let shouldSkip = this.predicateAnyOf(
+                "intangible_char_for_keyboard_navigation_predicates",
+                ev,
+                adjacentCharacter
+            );
 
             while (shouldSkip) {
                 const { focusNode: nodeBefore, focusOffset: offsetBefore } = selection;
@@ -1031,7 +1030,12 @@ export class SelectionPlugin extends Plugin {
 
                 shouldSkip =
                     hasSelectionChanged &&
-                    shouldSkipCallbacks.some((cb) => cb(ev, adjacentCharacter, lastSkippedChar));
+                    this.predicateAnyOf(
+                        "intangible_char_for_keyboard_navigation_predicates",
+                        ev,
+                        adjacentCharacter,
+                        lastSkippedChar
+                    );
             }
         }
 
@@ -1069,13 +1073,11 @@ export class SelectionPlugin extends Plugin {
     }
 
     isNodeEditable(node) {
-        const results = this.getResource("is_node_editable_predicates")
-            .map((p) => p(node))
-            .filter((r) => r !== undefined);
-        if (!results.length) {
-            return node.parentElement?.isContentEditable;
-        }
-        return results.every((r) => r);
+        return this.predicateTernary(
+            "is_node_editable_predicates",
+            !!node.parentElement?.isContentEditable,
+            node
+        );
     }
 
     focusEditable() {

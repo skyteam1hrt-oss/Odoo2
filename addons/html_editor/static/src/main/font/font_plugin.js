@@ -561,7 +561,7 @@ export class FontPlugin extends Plugin {
             return;
         }
         // Check if unremovable.
-        if (this.getResource("unremovable_node_predicates").some((p) => p(closestHandledElement))) {
+        if (this.predicateAnyOf("unremovable_node_predicates", closestHandledElement)) {
             return;
         }
         const baseContainer = this.dependencies.baseContainer.createBaseContainer();

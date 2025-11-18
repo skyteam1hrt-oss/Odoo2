@@ -433,7 +433,7 @@ export class LinkPlugin extends Plugin {
     }
 
     isLinkAllowedOnSelection() {
-        if (this.getResource("link_compatible_selection_predicates").some((p) => p())) {
+        if (this.predicateAnyOf("link_compatible_selection_predicates")) {
             return true;
         }
         const targetedNodes = this.dependencies.selection.getTargetedNodes();
@@ -819,8 +819,9 @@ export class LinkPlugin extends Plugin {
             }
         } else {
             const closestLinkElement = closestElement(selection.anchorNode, "A");
-            const isLinkEditable = this.getResource("is_link_editable_predicates").some((p) =>
-                p(closestLinkElement)
+            const isLinkEditable = this.predicateAnyOf(
+                "is_link_editable_predicates",
+                closestLinkElement
             );
             if (closestLinkElement && closestLinkElement.isContentEditable) {
                 if (closestLinkElement !== this.linkInDocument || !this.currentOverlay.isOpen) {
@@ -858,7 +859,7 @@ export class LinkPlugin extends Plugin {
     }
 
     isUnremovable(linkEl) {
-        return this.getResource("unremovable_node_predicates").some((p) => p(linkEl));
+        return this.predicateAnyOf("unremovable_node_predicates", linkEl);
     }
 
     /**
@@ -1034,7 +1035,7 @@ export class LinkPlugin extends Plugin {
                 [...link.childNodes].some(isVisible) ||
                 !link.parentElement.isContentEditable ||
                 this.isUnremovable(link) ||
-                this.getResource("legit_empty_link_predicates").some((p) => p(link))
+                this.predicateAnyOf("legit_empty_link_predicates", link)
             ) {
                 continue;
             }

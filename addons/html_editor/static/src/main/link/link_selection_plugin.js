@@ -67,16 +67,14 @@ export class LinkSelectionPlugin extends Plugin {
             this.editable.contains(link) &&
             !isProtected(link) &&
             !isProtecting(link) &&
-            !this.getResource("ineligible_link_for_zwnbsp_predicates").some((p) => p(link))
+            !this.predicateAnyOf("ineligible_link_for_zwnbsp_predicates", link)
         );
     }
 
     isLinkEligibleForVisualIndication(link) {
         return (
             this.isLinkEligibleForZwnbsp(link) &&
-            !this.getResource("ineligible_link_for_selection_indication_predicates").some(
-                (predicate) => predicate(link)
-            )
+            !this.predicateAnyOf("ineligible_link_for_selection_indication_predicates", link)
         );
     }
 

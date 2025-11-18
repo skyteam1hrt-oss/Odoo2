@@ -747,8 +747,8 @@ export class HistoryPlugin extends Plugin {
      */
     filterAndAdjustHistoryMutationRecords(records) {
         this.dispatchTo("before_filter_mutation_record_handlers", records);
-        const savableRecordPredicates = this.getResource("savable_mutation_record_predicates");
-        const isRecordSavable = (record) => savableRecordPredicates.every((p) => p(record));
+        const isRecordSavable = (record) =>
+            this.predicateAllOf("savable_mutation_record_predicates", record);
         const result = [];
         for (const record of records) {
             if (!this.isObservedNode(record.target)) {
@@ -1239,9 +1239,7 @@ export class HistoryPlugin extends Plugin {
         if (!step) {
             return false;
         }
-        return !this.getResource("unreversible_step_predicates").some((predicate) =>
-            predicate(step)
-        );
+        return !this.predicateAnyOf("unreversible_step_predicates", step);
     }
     /**
      * Get the step index in the history to redo.

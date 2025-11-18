@@ -44,7 +44,7 @@ export class ContentEditablePlugin extends Plugin {
             contentEditableEls.push(...fn(root));
         }
         const filteredContentEditableEls = contentEditableEls.filter((contentEditableEl) =>
-            this.getResource("valid_contenteditable_predicates").every((p) => p(contentEditableEl))
+            this.predicateAllOf("valid_contenteditable_predicates", contentEditableEl)
         );
         for (const contentEditableEl of filteredContentEditableEls) {
             if (

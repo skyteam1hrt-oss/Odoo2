@@ -152,8 +152,7 @@ export class FeffPlugin extends Plugin {
         const feffNodesToKeep = new Set([...feffNodesBasedOnSelectors, ...customFeffNodes]);
         this.removeFeffs(root, cursors, {
             exclude: (node) =>
-                feffNodesToKeep.has(node) ||
-                this.getResource("legit_feff_predicates").some((predicate) => predicate(node)),
+                feffNodesToKeep.has(node) || this.predicateAnyOf("legit_feff_predicates", node),
         });
         cursors.restore();
     }

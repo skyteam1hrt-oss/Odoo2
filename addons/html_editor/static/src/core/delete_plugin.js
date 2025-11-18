@@ -61,6 +61,7 @@ import { normalizeDeepCursorPosition, normalizeFakeBR } from "@html_editor/utils
  * @property { DeletePlugin['deleteSelection'] } deleteSelection
  * @property { DeletePlugin['deleteBackward'] } deleteBackward
  * @property { DeletePlugin['deleteForward'] } deleteForward
+ * @property { DeletePlugin['isUnmergeable'] } isUnmergeable
  */
 
 /**
@@ -99,7 +100,14 @@ export const unremovableNodePredicates = [
 export class DeletePlugin extends Plugin {
     static dependencies = ["baseContainer", "selection", "history", "input", "userCommand"];
     static id = "delete";
-    static shared = ["deleteBackward", "deleteForward", "deleteRange", "deleteSelection", "delete"];
+    static shared = [
+        "deleteBackward",
+        "deleteForward",
+        "deleteRange",
+        "deleteSelection",
+        "delete",
+        "isUnmergeable",
+    ];
     /** @type {import("plugins").EditorResources} */
     resources = {
         user_commands: [
@@ -629,7 +637,7 @@ export class DeletePlugin extends Plugin {
     // conditionally unremovable (e.g. a table cell is only removable if its
     // ancestor table is also being removed).
     isUnremovable(node, root = undefined) {
-        return this.getResource("unremovable_node_predicates").some((p) => p(node, root));
+        return this.predicateAnyOf("unremovable_node_predicates", node, root);
     }
 
     // Returns true if the entire subtree rooted at node was removed.
@@ -749,7 +757,7 @@ export class DeletePlugin extends Plugin {
      * merge are reverse operations from one another).
      */
     isUnmergeable(node) {
-        return this.getResource("unsplittable_node_predicates").some((p) => p(node));
+        return this.predicateAnyOf("unsplittable_node_predicates", node);
     }
 
     joinBlocks(left, right, commonAncestor) {
@@ -1215,11 +1223,7 @@ export class DeletePlugin extends Plugin {
         if (leaf.nodeName === "BR" && isFakeLineBreak(leaf)) {
             return true;
         }
-        if (
-            this.getResource("functional_empty_node_predicates").some((predicate) =>
-                predicate(leaf)
-            )
-        ) {
+        if (this.predicateAnyOf("functional_empty_node_predicates", leaf)) {
             return false;
         }
         if (isEmpty(leaf) || isZWS(leaf)) {
@@ -1382,7 +1386,7 @@ export class DeletePlugin extends Plugin {
 
         if (
             (isEmpty(closestUnmergeable) ||
-                this.getResource("is_empty_predicates").some((p) => p(closestUnmergeable))) &&
+                this.predicateAnyOf("is_empty_predicates", closestUnmergeable)) &&
             !this.isUnremovable(closestUnmergeable)
         ) {
             closestUnmergeable.remove();

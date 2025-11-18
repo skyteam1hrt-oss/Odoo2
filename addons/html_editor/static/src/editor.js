@@ -50,6 +50,9 @@ import { setElementContent } from "@web/core/utils/html";
  * @property { Editor['dispatchTo'] } dispatchTo
  * @property { Editor['delegateTo'] } delegateTo
  * @property { Editor['processThrough'] } processThrough
+ * @property { Editor['predicateAnyOf'] } predicateAnyOf
+ * @property { Editor['predicateAllOf'] } predicateAllOf
+ * @property { Editor['predicateTernary'] } predicateTernary
  */
 
 /**
@@ -265,6 +268,9 @@ export class Editor {
             dispatchTo: this.dispatchTo.bind(this),
             delegateTo: this.delegateTo.bind(this),
             processThrough: this.processThrough.bind(this),
+            predicateAnyOf: this.predicateAnyOf.bind(this),
+            predicateAllOf: this.predicateAllOf.bind(this),
+            predicateTernary: this.predicateTernary.bind(this),
         };
     }
 
@@ -353,6 +359,23 @@ export class Editor {
             item = processor(item, ...args) || item;
         });
         return item;
+    }
+    predicateAnyOf(resourceId, ...args) {
+        return this.getResource(resourceId).some((p) => p(...args));
+    }
+    predicateAllOf(resourceId, ...args) {
+        const resources = this.getResource(resourceId);
+        return resources.length && resources.every((p) => p(...args));
+    }
+    predicateTernary(resourceId, defaultReturnValue, ...args) {
+        const results = this.getResource(resourceId)
+            .map((p) => p(...args))
+            .filter((result) => result !== undefined);
+        if (results.length) {
+            return results.every(Boolean);
+        } else {
+            return defaultReturnValue;
+        }
     }
 
     getContent() {
