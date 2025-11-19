@@ -1,5 +1,5 @@
 import { isColorGradient } from "@web/core/utils/colors";
-import { Component, useState } from "@odoo/owl";
+import { Component, useRef, useState } from "@odoo/owl";
 import {
     useColorPicker,
     DEFAULT_COLORS,
@@ -9,7 +9,7 @@ import { effect } from "@web/core/utils/reactive";
 import { toolbarButtonProps } from "../toolbar/toolbar";
 import { getCSSVariableValue, getHtmlStyle } from "@html_editor/utils/formatting";
 import { useChildRef } from "@web/core/utils/hooks";
-import { useDropdownAutoVisibility } from "@html_editor/dropdown_autovisibility_hook";
+import { useDropdownAutoVisibility } from "@html_editor/toolbar_dropdown_hook";
 
 export class ColorSelector extends Component {
     static template = "html_editor.ColorSelector";
@@ -58,6 +58,7 @@ export class ColorSelector extends Component {
         );
 
         const colorPickerRef = useChildRef();
+        const colorSelectorBtn = useRef("root");
         this.colorPicker = useColorPicker(
             "root",
             {
@@ -75,6 +76,7 @@ export class ColorSelector extends Component {
                 onClose: () => {
                     this.props.applyColorResetPreview();
                     this.props.onClose();
+                    colorSelectorBtn.el?.focus();
                 },
                 ref: colorPickerRef,
             }
