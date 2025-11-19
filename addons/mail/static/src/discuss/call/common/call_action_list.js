@@ -4,10 +4,11 @@ import { isMobileOS } from "@web/core/browser/feature_detection";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 import { useCallActions } from "@mail/discuss/call/common/call_actions";
+import { CALL_PROMOTE_FULLSCREEN } from "@mail/discuss/call/common/thread_model_patch";
+import { attClassObjectToString } from "@mail/utils/common/format";
 import { usePopover } from "@web/core/popover/popover_hook";
 import { Tooltip } from "@web/core/tooltip/tooltip";
 import { ActionList } from "@mail/core/common/action_list";
-import { ACTION_TAGS } from "@mail/core/common/action";
 
 export class CallActionList extends Component {
     static components = { ActionList };
@@ -16,6 +17,7 @@ export class CallActionList extends Component {
 
     setup() {
         super.setup();
+        this.CALL_PROMOTE_FULLSCREEN = CALL_PROMOTE_FULLSCREEN;
         this.store = useService("mail.store");
         this.rtc = useService("discuss.rtc");
         this.pipService = useService("discuss.pip_service");
@@ -27,22 +29,26 @@ export class CallActionList extends Component {
         });
         onWillRender(() => {
             const partition = toRaw(this.callActions).partition;
-            const other = partition.other.filter((a) => !a.tags.includes(ACTION_TAGS.CALL_LAYOUT));
             const group2 = [];
             for (const groupActions of partition.group) {
-                const filtered = groupActions.filter(
-                    (a) => !a.tags.includes(ACTION_TAGS.CALL_LAYOUT)
-                );
-                const sequenceGroup = filtered[0].sequenceGroup;
-                const maxQuickActions = sequenceGroup === 200 ? 1 : 4;
-                const quickActions = filtered.slice(0, maxQuickActions);
-                const moreActions = filtered.slice(maxQuickActions);
+                const sequenceGroup = groupActions[0].sequenceGroup;
+                const maxQuickActions = sequenceGroup === 200 ? 0 : 4;
+                const quickActions = groupActions.slice(0, maxQuickActions);
+                const moreActions = groupActions.slice(maxQuickActions);
                 const newGroup = moreActions?.length
                     ? [
                           ...quickActions,
                           this.callActions.more(
                               {
                                   actions: moreActions,
+                                  btnClass: ({ owner }) =>
+                                      attClassObjectToString({
+                                          "o-discuss-CallActionList-pulse": Boolean(
+                                              !owner.env.pipWindow &&
+                                                  this.props.channel.promoteFullscreen ===
+                                                      CALL_PROMOTE_FULLSCREEN.ACTIVE
+                                          ),
+                                      }),
                                   dropdownMenuClass: "m-0 mb-1",
                                   dropdownPosition: "top-end",
                                   name: this.MORE,
@@ -53,7 +59,7 @@ export class CallActionList extends Component {
                     : quickActions;
                 group2.push(newGroup);
             }
-            this.actions = [...group2, other];
+            this.actions = [...group2];
         });
     }
 

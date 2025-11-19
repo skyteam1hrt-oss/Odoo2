@@ -5,7 +5,6 @@ import { registry } from "@web/core/registry";
 import { QuickVoiceSettings } from "@mail/discuss/call/common/quick_voice_settings";
 import { QuickVideoSettings } from "@mail/discuss/call/common/quick_video_settings";
 import { attClassObjectToString } from "@mail/utils/common/format";
-import { CALL_PROMOTE_FULLSCREEN } from "@mail/discuss/call/common/thread_model_patch";
 
 export const callActionsRegistry = registry.category("discuss.call/actions");
 export const CALL_ICON_DEAFEN = "fa fa-deaf";
@@ -62,7 +61,8 @@ export const muteAction = {
 };
 registerCallAction("mute", muteAction);
 export const quickActionSettings = {
-    condition: ({ channel, store }) => channel?.eq(store.rtc?.channel),
+    condition: ({ channel, owner, store }) =>
+        channel?.eq(store.rtc?.channel) && !owner.env.pipWindow,
     dropdown: true,
     dropdownComponent: QuickVoiceSettings,
     dropdownMenuClass: "p-2",
@@ -115,7 +115,8 @@ export const cameraOnAction = {
 };
 registerCallAction("camera-on", cameraOnAction);
 export const quickVideoSettings = {
-    condition: ({ channel, store }) => channel?.eq(store.rtc?.channel),
+    condition: ({ channel, owner, store }) =>
+        channel?.eq(store.rtc?.channel) && !owner.env.pipWindow,
     dropdown: true,
     dropdownComponent: QuickVideoSettings,
     dropdownMenuClass: "p-2",
@@ -144,8 +145,8 @@ registerCallAction("raise-hand", {
     isTracked: true,
     icon: "fa fa-hand-paper-o",
     onSelected: ({ store }) => store.rtc.raiseHand(!store.rtc.selfSession.raisingHand),
-    sequence: 50,
-    sequenceGroup: 200,
+    sequence: 40,
+    sequenceGroup: 160,
 });
 registerCallAction("share-screen", {
     condition: ({ channel, store }) => channel?.eq(store.rtc?.channel) && !isMobileOS(),
@@ -161,27 +162,12 @@ registerCallAction("share-screen", {
     icon: "fa fa-desktop",
     onSelected: ({ owner, store }) => store.rtc.toggleVideo("screen", { env: owner.env }),
     sequence: 40,
-    sequenceGroup: 200,
+    sequenceGroup: 150,
     tags: ({ action }) => (action.isActive ? ACTION_TAGS.SUCCESS : undefined),
 });
-registerCallAction("auto-focus", {
-    condition: ({ channel, store }) => channel?.eq(store.rtc?.channel),
-    name: ({ store }) =>
-        store.settings.useCallAutoFocus ? _t("Disable speaker autofocus") : _t("Autofocus speaker"),
-    isActive: ({ store }) => store.settings?.useCallAutoFocus,
-    icon: ({ action }) => (action.isActive ? "fa fa-eye" : "fa fa-eye-slash"),
-    onSelected: ({ store }) => (store.settings.useCallAutoFocus = !store.settings.useCallAutoFocus),
-    sequence: 50,
-    sequenceGroup: 200,
-});
 registerCallAction("fullscreen", {
-    btnClass: ({ owner, channel }) =>
-        attClassObjectToString({
-            "o-discuss-CallActionList-pulse": Boolean(
-                !owner.env.pipWindow && channel.promoteFullscreen === CALL_PROMOTE_FULLSCREEN.ACTIVE
-            ),
-        }),
-    condition: ({ channel, store }) => channel?.eq(store.rtc?.channel),
+    condition: ({ channel, owner, store }) =>
+        channel?.eq(store.rtc?.channel) && !owner.env.pipWindow,
     name: ({ store }) => (store.rtc.isFullscreen ? _t("Exit Fullscreen") : _t("Fullscreen")),
     isActive: ({ store }) => store.rtc.isFullscreen,
     icon: ({ action }) => (action.isActive ? "fa fa-compress" : "fa fa-expand"),
@@ -193,14 +179,15 @@ registerCallAction("fullscreen", {
             store.rtc.enterFullscreen();
         }
     },
-    sequence: 80,
-    tags: ACTION_TAGS.CALL_LAYOUT,
+    sequence: 70,
+    sequenceGroup: 200,
 });
 registerCallAction("picture-in-picture", {
-    condition: ({ channel, store }) =>
+    condition: ({ channel, owner, store }) =>
         channel?.eq(store.rtc?.channel) &&
         store.env.services["discuss.pip_service"] &&
-        !store.env?.isSmall,
+        !store.env?.isSmall &&
+        !owner.env.pipWindow,
     disabledCondition: ({ store }) => store.rtc?.isRemote,
     name: ({ store }) =>
         store.rtc?.isPipMode ? _t("Exit Picture in Picture") : _t("Picture in Picture"),
@@ -214,8 +201,8 @@ registerCallAction("picture-in-picture", {
             store.rtc.openPip({ context: owner });
         }
     },
-    sequence: 70,
-    tags: ACTION_TAGS.CALL_LAYOUT,
+    sequence: 80,
+    sequenceGroup: 200,
 });
 export const acceptWithCamera = {
     condition: ({ channel }) =>

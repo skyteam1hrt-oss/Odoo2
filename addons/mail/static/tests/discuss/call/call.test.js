@@ -51,21 +51,19 @@ test("basic rendering", async () => {
     await contains(".o-discuss-CallParticipantCard[aria-label='Mitchell Admin']");
     await contains(".o-discuss-CallActionList");
     await contains(".o-discuss-CallMenu-buttonContent");
-    await contains(".o-discuss-CallActionList button", { count: 7 });
+    await contains(".o-discuss-CallActionList button", { count: 8 });
     await contains("button[aria-label='Unmute'], button[aria-label='Mute']"); // FIXME depends on current browser permission
     await contains("button[aria-label='Voice Settings']");
     await contains(".o-discuss-CallActionList button[aria-label='Turn camera on']");
     await contains("button[aria-label='Video Settings']");
     await contains(".o-discuss-CallActionList button[aria-label='Share Screen']");
+    await contains(".o-discuss-CallActionList button[aria-label='Raise Hand']");
     await contains("[title='More']");
     await contains(".o-discuss-CallActionList button[aria-label='Disconnect']");
     await click("[title='More']");
     await contains(".o-dropdown-item", { count: 2 });
-    await contains(".o-dropdown-item:contains('Raise Hand')");
-    await contains(".o-dropdown-item:contains('Disable speaker autofocus')");
-    await contains(".o-discuss-Call-layoutActions button", { count: 2 });
-    await contains(".o-discuss-Call-layoutActions button[title='Picture in Picture']");
-    await contains(".o-discuss-Call-layoutActions button[title='Fullscreen']");
+    await contains(".o-dropdown-item:contains('Fullscreen')");
+    await contains(".o-dropdown-item:contains('Picture in Picture')");
 });
 
 test("mobile UI", async () => {
@@ -88,7 +86,8 @@ test("keep the `more` popover active when hovering it", async () => {
     await click("[title='Start Call']");
     await contains(".o-discuss-Call");
     await contains(".o-discuss-CallActionList");
-    const enterFullScreenSelector = "button[title='Fullscreen']";
+    await click("[title='More']");
+    const enterFullScreenSelector = ".o-dropdown-item:contains('Fullscreen')";
     await contains(enterFullScreenSelector);
     await hover(queryFirst(enterFullScreenSelector));
     await contains(enterFullScreenSelector);
@@ -366,7 +365,8 @@ test("'New Meeting' in mobile", async () => {
     await click(".o-discuss-ChannelInvitation-selectable", { text: "Partner 2" });
     await click("button:not([disabled])", { text: "Invite to Group Chat" });
     await contains(".o-discuss-Call");
-    await click("[title='Exit Fullscreen']");
+    await click("[title='More']");
+    await click(".o-dropdown-item:contains('Exit Fullscreen')");
     // dropdown requires an extra delay before click (because handler is registered in useEffect)
     await contains("[title='Open Actions Menu']");
     await click("[title='Open Actions Menu']");
@@ -392,8 +392,7 @@ test("Systray icon shows latest action", async () => {
     await click("[title='Share Screen']");
     await contains(".o-discuss-CallMenu-buttonContent .fa-desktop");
     await triggerEvents(".o-discuss-Call-mainCards", ["mousemove"]); // show overlay
-    await click("[title='More']");
-    await click(".o-dropdown-item:contains('Raise Hand')");
+    await click(".o-discuss-CallActionList button[aria-label='Raise Hand']");
     await contains(".o-discuss-CallMenu-buttonContent .fa-hand-paper-o");
 });
 
@@ -720,7 +719,8 @@ test("shows warning on infinite mirror effect (screen-sharing then fullscreen)",
     await click("[title='Share Screen']");
     await contains("video");
     await triggerEvents(".o-discuss-Call-mainCards", ["mousemove"]); // show overlay
-    await click("button[title='Fullscreen']");
+    await click("[title='More']");
+    await click(".o-dropdown-item:contains('Fullscreen')");
     await contains(".o-discuss-CallInfiniteMirroringWarning");
     await contains(
         ".o-discuss-CallInfiniteMirroringWarning:contains('To avoid the infinite mirror effect, please share a specific window or tab or another monitor.')"
@@ -821,11 +821,9 @@ test("dynamic focus switches to talking participant", async () => {
     await contains(".o-discuss-CallParticipantCard[title='Alice']");
     rtc.updateSessionInfo({ [aliceSessionId]: { isTalking: false } });
     await contains(".o-discuss-CallParticipantCard[title='Bob']");
-    await click("[title='More']");
-    await click(".o-dropdown-item:contains('Disable speaker autofocus')");
-    await contains(".o-dropdown-item", { count: 0 });
-    await click("[title='More']");
-    await contains(".o-dropdown-item:contains('Autofocus speaker')");
+    await click("button[aria-label='Video Settings']");
+    await click(".o-discuss-QuickVideoSettings button", { text: "Video Settings" });
+    await click("input[title='Auto Focus Speaker']:checked");
 });
 
 test("should not show context menu on participant card when not in a call", async () => {

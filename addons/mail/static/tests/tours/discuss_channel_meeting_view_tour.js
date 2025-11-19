@@ -59,7 +59,11 @@ function getMeetingViewTourSteps({ inWelcomePage = false } = {}) {
         },
         { trigger: ".o-mail-Meeting:not(:has(.o-mail-ActionPanel))" },
         {
-            trigger: ".o-mail-Meeting [title='Exit Fullscreen']",
+            trigger: ".o-mail-Meeting [title='More']",
+            run: "click",
+        },
+        {
+            trigger: ".o-dropdown-item:contains('Exit Fullscreen')",
             run: "click",
         },
         { trigger: "body:not(:has(.o-mail-Meeting))" },

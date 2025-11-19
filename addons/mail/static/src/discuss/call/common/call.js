@@ -12,7 +12,6 @@ import { useService } from "@web/core/utils/hooks";
 import { isEventHandled, markEventHandled } from "@web/core/utils/misc";
 import { useCallActions } from "@mail/discuss/call/common/call_actions";
 import { ActionList } from "@mail/core/common/action_list";
-import { ACTION_TAGS } from "@mail/core/common/action";
 import { inDiscussCallViewProps, useInDiscussCallView } from "@mail/utils/common/hooks";
 
 /**
@@ -75,15 +74,6 @@ export class Call extends Component {
         useHotkey("shift+d", () => this.rtc.toggleDeafen());
         useHotkey("shift+m", () => this.rtc.toggleMicrophone());
         useInDiscussCallView();
-    }
-
-    get layoutActions() {
-        if (!this.isActiveCall) {
-            return [];
-        }
-        return this.callActions.actions.filter((action) =>
-            action.tags.includes(ACTION_TAGS.CALL_LAYOUT)
-        );
     }
 
     get isFullSize() {
