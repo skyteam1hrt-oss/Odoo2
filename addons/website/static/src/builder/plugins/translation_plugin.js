@@ -218,20 +218,22 @@ export class TranslationPlugin extends Plugin {
         // Hack: we add a temporary element to handle option's text translations
         // from the linked <select/>. The final values are copied to the
         // original element right before save.
-        const selectEls = editableEls.filter((editableEl) =>
-            editableEl.matches("[data-oe-translation-source-sha] > select")
+        const selectEls = new Set(
+            editableEls
+                .filter((el) => el.matches("select > option > [data-oe-translation-source-sha]"))
+                .map((el) => el.closest("select"))
         );
         this.translateSelectEls = [];
         for (const selectEl of selectEls) {
             const selectTranslationEl = document.createElement("div");
-            selectTranslationEl.className = "o_translation_select";
-            const optionNames = [...selectEl.options].map((option) => option.text);
-            for (const optionName of optionNames) {
-                const optionEl = document.createElement("div");
-                optionEl.textContent = optionName;
-                optionEl.dataset.initialTranslationValue = optionName;
-                optionEl.className = "o_translation_select_option";
-                selectTranslationEl.appendChild(optionEl);
+            selectTranslationEl.className = "o_translation_select form-control";
+            for (const optionEl of selectEl.options) {
+                const optionTranslationEl = document.createElement("div");
+                optionTranslationEl.appendChild(
+                    optionEl.querySelector("[data-oe-translation-source-sha]")
+                );
+                optionTranslationEl.dataset.initialTranslationValue = optionEl.text;
+                selectTranslationEl.appendChild(optionTranslationEl);
             }
             this.translateSelectEls.push(selectTranslationEl);
             selectEl.before(selectTranslationEl);
@@ -353,7 +355,7 @@ export class TranslationPlugin extends Plugin {
             const selectOptions = selectEl.tagName === "SELECT" ? [...selectEl.options] : [];
             if (selectOptions.length === translatedOptions.length) {
                 selectOptions.map((option, i) => {
-                    option.text = translatedOptions[i].textContent;
+                    option.appendChild(translatedOptions[i].firstChild);
                 });
             }
             optionsEl.remove();

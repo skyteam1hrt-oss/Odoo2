@@ -22,14 +22,14 @@ export class SelectTranslateDialog extends Component {
     }
 
     get optionEls() {
-        return this.props.node.querySelectorAll(".o_translation_select_option");
+        return this.props.node.querySelectorAll("[data-oe-translation-source-sha]");
     }
 
     addStepAndClose() {
         for (const [index, newValue] of Object.entries(this.modifiedOptions)) {
-            const optionEl = this.optionEls[index];
-            optionEl.textContent = newValue;
-            optionEl.classList.add("oe_translated");
+            const optionTextEl = this.optionEls[index];
+            optionTextEl.textContent = newValue;
+            optionTextEl.classList.add("o_dirty");
         }
         this.props.addStep();
         this.props.close();
