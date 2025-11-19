@@ -37,7 +37,7 @@ export class CallDebrief extends Component {
             artifacts: [],
             currentTime: 0,
             totalDuration: 0,
-            playableArtifact: null,
+            playableArtifact: null, // maybe call it selectedPlayableArtifact ?
             playableArtifacts: [],
             parsedTranscript: [],
             hasTranscript: false,
@@ -184,15 +184,30 @@ export class CallDebrief extends Component {
         }
     };
 
-    seek = (timestamp, autoplay = false) => {
+    seek = (timestamp, options = {}) => {  // TODO Maybe move timestamp to options as well, so we just pass an object?
+        const { play: autoplay = false, artifactId = null } = options;
+
         // Always update the master timeline state and transcript highlight immediately
         this.state.currentTime = timestamp;
         this.updateTranscriptHighlight(timestamp);
 
-        const targetArtifact = this.state.playableArtifacts.find(artifact =>
-            timestamp >= (artifact.timestamp || 0) &&
-            timestamp < (artifact.timestamp || 0) + (artifact.duration || 0)
-        );
+        let targetArtifact;
+        if (artifactId) {
+            // 1. Prioritize explicit ID from click
+            targetArtifact = this.state.playableArtifacts.find(artifact => artifact.id === artifactId);
+        } else {
+            // 2. If dragging, check if we're still within the currently active artifact
+            const current = this.state.playableArtifact;
+            if (current && timestamp >= (current.timestamp || 0) && timestamp < (current.timestamp || 0) + (current.duration || 0)) {
+                targetArtifact = current;
+            } else {
+                // 3. If we've dragged outside, find the next available one
+                targetArtifact = this.state.playableArtifacts.find(artifact =>
+                    timestamp >= (artifact.timestamp || 0) &&
+                    timestamp < (artifact.timestamp || 0) + (artifact.duration || 0)
+                );
+            }
+        }
 
         if (targetArtifact) {
             // If the target artifact is not the one currently loaded, switch it
