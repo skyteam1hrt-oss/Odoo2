@@ -4,6 +4,15 @@ import { registry } from "@web/core/registry";
 export class DynamicSnippetProducts extends DynamicSnippetCarousel {
     static selector = ".s_dynamic_snippet_products";
 
+    setup() {
+        super.setup();
+        this.el.classList.add("o_carousel_multi_items"); // force single mode
+        const orientation = this.el.dataset.orientation || "carousel";
+        this.templateKey = orientation === "grid"
+            ? "website.s_dynamic_snippet.grid"
+            : "website.s_dynamic_snippet.carousel";
+    }
+
     /**
      * Gets the category search domain
      */
