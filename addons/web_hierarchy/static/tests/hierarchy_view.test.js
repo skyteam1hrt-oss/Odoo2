@@ -1081,7 +1081,7 @@ test("drag node to scroll", async () => {
         "E\nD",
     ]);
     await animationFrame();
-    const content = queryOne(".o_content");
+    const content = queryOne(".o_hierarchy_view.o_action");
     await scroll(content, { top: 0 });
 
     // Limit the height and enable scrolling
