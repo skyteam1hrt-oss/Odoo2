@@ -9,6 +9,7 @@ import { clamp } from "@web/core/utils/numbers";
 import { debounce, useThrottleForAnimation } from "@web/core/utils/timing";
 
 import { Component, onMounted, onWillUpdateProps, useExternalListener, useRef } from "@odoo/owl";
+import { normalizeCSSColor } from "../utils/colors";
 
 const DEFAULT_COLOR = "#FF0000";
 
@@ -94,7 +95,9 @@ export class Colorpicker extends Component {
             const newSelectedColor = newProps.selectedColor
                 ? newProps.selectedColor
                 : newProps.defaultColor;
-            this.setSelectedColor(newSelectedColor);
+            if (normalizeCSSColor(newSelectedColor) !== this.colorComponents.cssColor) {
+                this.setSelectedColor(newSelectedColor);
+            }
         });
     }
 
