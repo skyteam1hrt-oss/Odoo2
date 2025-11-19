@@ -2128,7 +2128,7 @@ class SaleOrder(models.Model):
         )
         res = super()._get_product_catalog_order_data(products, **kwargs)
         for product in products:
-            res[product.id]['price'] = pricelist.get(product.id)
+            res[product.id]['price'] = res[product.id]['productUnitPrice'] = pricelist.get(product.id)
             if product.sale_line_warn_msg:
                 res[product.id]['warning'] = product.sale_line_warn_msg
         return res
@@ -2163,8 +2163,8 @@ class SaleOrder(models.Model):
         :param int quantity: The quantity selected in the catalog.
         :param int section_id: The id of section selected in the catalog.
         :return: The unit price of the product, based on the pricelist of the
-                 sale order and the quantity selected.
-        :rtype: float
+                 sale order and the quantity selected, and the price per product unit.
+        :rtype: dict
         """
         request.update_context(catalog_skip_tracking=True)
         sol = self.order_line.filtered(
@@ -2183,7 +2183,7 @@ class SaleOrder(models.Model):
                     **kwargs,
                 )
                 sol.unlink()
-                return price_unit
+                return {'price': price_unit}
             else:
                 sol.product_uom_qty = 0
         elif quantity > 0:
@@ -2193,7 +2193,8 @@ class SaleOrder(models.Model):
                 'product_uom_qty': quantity,
                 'sequence': self._get_new_line_sequence(child_field, section_id),
             })
-        return sol._get_discounted_price()
+        discounted_price = sol._get_discounted_price()
+        return {'price': discounted_price, 'productUnitPrice': sol.product_uom_id._compute_price(discounted_price, sol.product_id.uom_id)}
 
     # === Product Documents === #
 

@@ -3514,8 +3514,10 @@ class AccountMoveLine(models.Model):
             {
                 'quantity': float,
                 'price': float,
+                'productUnitPrice': float
                 'readOnly': bool,
                 'min_qty': int, (optional)
+                'productUomDisplayName': string
             }
         """
         if self:
@@ -3532,6 +3534,8 @@ class AccountMoveLine(models.Model):
                 ),
                 'readOnly': self.move_id._is_readonly() or len(self) > 1,
                 'uomDisplayName': len(self) == 1 and self.product_uom_id.display_name or self.product_id.uom_id.display_name,
+                'productUomDisplayName': self.product_id.uom_id.display_name,
+                'productUnitPrice': self[0].product_uom_id._compute_price(self[0].price_unit, self[0].product_id.uom_id),
             }
         return {
             'quantity': 0,

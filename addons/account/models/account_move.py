@@ -2847,8 +2847,10 @@ class AccountMove(models.Model):
             We will check the sellers set on the product and update the price and min_qty for it if needed.
         """
         self.ensure_one()
-        product_infos = {'price': product.list_price if self.is_sale_document() else product.standard_price}
-
+        product_infos = {
+            'price': product.list_price if self.is_sale_document() else product.standard_price,
+            'uomDisplayName': product.uom_id.display_name
+        }
         # Check if there is a price and a minimum quantity for the order's vendor.
         if self.is_purchase_document() and self.partner_id:
             seller = product._select_seller(
@@ -2860,9 +2862,16 @@ class AccountMove(models.Model):
                 params={'order_id': self}
             )
             if seller:
+                seller_price = seller.price_discounted
+                if seller.currency_id != self.currency_id:
+                    seller_price = seller.currency_id._convert(
+                        seller_price, self.currency_id, self.company_id, fields.Date.today())
                 product_infos.update(
-                    price=seller.price,
+                    price=product.uom_id._compute_price(seller_price, seller.product_uom_id),
                     min_qty=seller.min_qty,
+                    uomDisplayName=seller.product_uom_id.display_name,
+                    productUomDisplayName=product.uom_id.display_name,
+                    productUnitPrice=seller_price
                 )
         return product_infos
 
@@ -2892,8 +2901,8 @@ class AccountMove(models.Model):
         :param int quantity: The quantity selected in the catalog
         :param int section_id: The id of section selected in the catalog.
         :return: The unit price of the product, based on the pricelist of the
-                 sale order and the quantity selected.
-        :rtype: float
+                 sale order or purchase order and the quantity selected, and the price per product unit.
+        :rtype: dict
         """
         move_line = self.line_ids.filtered(
             lambda line: line.product_id.id == product_id
@@ -2903,12 +2912,13 @@ class AccountMove(models.Model):
             if quantity != 0:
                 move_line.quantity = quantity
             elif self.state in {'draft', 'sent'}:
-                price_unit = self._get_product_price_and_data(move_line.product_id)['price']
+                price_unit = move_line.price_unit
+                price_per_product_unit = move_line.product_uom_id._compute_price(move_line.price_unit, move_line.product_id.uom_id)
                 # The catalog is designed to allow the user to select products quickly.
                 # Therefore, sometimes they may select the wrong product or decide to remove
                 # some of them from the quotation. The unlink is there for that reason.
                 move_line.unlink()
-                return price_unit
+                return {'price': price_unit, 'productUnitPrice': price_per_product_unit}
             else:
                 move_line.quantity = 0
         elif quantity > 0:
@@ -2918,7 +2928,23 @@ class AccountMove(models.Model):
                 'product_id': product_id,
                 'sequence': self._get_new_line_sequence(child_field, section_id),
             })
-        return move_line.price_unit
+            if self.is_purchase_document() and self.partner_id:
+                seller = move_line.product_id._select_seller(
+                        partner_id=self.partner_id,
+                        quantity=None,
+                        date=self.invoice_date,
+                        uom_id=move_line.product_uom_id,
+                        ordered_by='min_qty',
+                )
+                if seller:
+                    # Fix the accounting line's price, UoM and quantity on the seller's one.
+                    move_line.price_unit = move_line.product_id.uom_id._compute_price(seller.price_discounted, seller.product_uom_id)
+                    move_line.product_uom_id = seller.product_uom_id
+                    move_line.quantity = quantity
+                    if seller.currency_id != self.currency_id:
+                        move_line.price_unit = seller.currency_id._convert(
+                            move_line.price_unit, self.currency_id, self.company_id, self.date_order or fields.Date.today())
+        return {'price': move_line.price_unit, 'productUnitPrice': move_line.product_uom_id._compute_price(move_line.price_unit, move_line.product_id.uom_id)}
 
     def _is_readonly(self):
         """
