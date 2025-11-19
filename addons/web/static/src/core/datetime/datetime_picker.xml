@@ -59,6 +59,7 @@
                     minutesRounding="props.rounding"
                     showSeconds="props.rounding === 0"
                     inputCssClass="'o_input'"
+                    cssClass="props.timePickerClass"
                 />
                 <i t-if="state.timeValues[0] and state.timeValues[1]" class="fa fa-long-arrow-right"/>
                 <TimePicker
@@ -68,6 +69,7 @@
                     minutesRounding="props.rounding"
                     showSeconds="props.rounding === 0"
                     inputCssClass="'o_input'"
+                    cssClass="props.timePickerClass"
                 />
             </div>
             <t t-slot="buttons" />

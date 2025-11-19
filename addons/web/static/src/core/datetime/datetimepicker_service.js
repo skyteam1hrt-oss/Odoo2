@@ -59,8 +59,6 @@ function stringifyProps(props) {
     return copy;
 }
 
-const FOCUS_CLASSNAME = "text-primary";
-
 const formatters = {
     date: formatDate,
     datetime: formatDateTime,
@@ -313,19 +311,6 @@ export const datetimePickerService = {
                 }
 
                 /**
-                 * Updates class names on given inputs according to the currently selected input.
-                 *
-                 * @param {HTMLInputElement | null} input
-                 */
-                function setFocusClass(input) {
-                    for (const el of getInputs()) {
-                        if (el) {
-                            el.classList.toggle(FOCUS_CLASSNAME, isOpen() && el === input);
-                        }
-                    }
-                }
-
-                /**
                  * Applies class names to all inputs according to whether they are focused or not.
                  *
                  * @param {HTMLInputElement} inputEl
@@ -333,8 +318,6 @@ export const datetimePickerService = {
                 function setInputFocus(inputEl) {
                     inputEl.selectionStart = 0;
                     inputEl.selectionEnd = inputEl.value.length;
-
-                    setFocusClass(inputEl);
 
                     shouldFocus = false;
                 }
@@ -484,7 +467,6 @@ export const datetimePickerService = {
                         if (abort) {
                             return;
                         }
-                        setFocusClass(null);
                         restoreTargetMargin?.();
                         restoreTargetMargin = null;
                         await apply();
