@@ -26,10 +26,22 @@ export class ReferencesCarouselOptionPlugin extends Plugin {
 
         // Add or remove the 'snippet-selected' class to all references carousels
         allReferencesCarouselEls.forEach(carouselEl => {
-            carouselEl.classList.toggle(
-                'snippet-selected',
-                containers.some(container => container.element === carouselEl)
-            );
+            const wasSelected = carouselEl.classList.contains('snippet-selected');
+            const isSelected = containers.some(container => container.element === carouselEl);
+
+            carouselEl.classList.toggle('snippet-selected', isSelected);
+
+            // If we're deselecting the snippet, restart animations
+            // to ensure newly cloned items are properly positioned
+            if (wasSelected && !isSelected) {
+                requestAnimationFrame(() => {
+                    const itemEls = carouselEl.querySelectorAll('.s_references_carousel_item');
+                    // Restart animations: set to 'none', force reflow, then clear
+                    itemEls.forEach(itemEl => itemEl.style.animation = 'none');
+                    carouselEl.offsetHeight; // Force browser reflow
+                    itemEls.forEach(itemEl => itemEl.style.animation = '');
+                });
+            }
         });
     }
 
