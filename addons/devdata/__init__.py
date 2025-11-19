@@ -102,6 +102,89 @@ def _devdata_post_init_hook(env):
                     }
                 ])
 
+        # Call 3 with overlapping artifacts
+        demo_call_history_3 = env.ref('devdata.demo_call_history_3', raise_if_not_found=False)
+        if demo_call_history_3 and not env['call.artifact'].search([('res_id', '=', demo_call_history_3.id), ('res_model', '=', 'discuss.call.history')]):
+            _logger.info("Creating partial artifacts for 'devdata.demo_call_history_3'...")
+            env['call.artifact'].create([
+                {
+                    'res_id': demo_call_history_3.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'transcript',
+                    'transcript': file_open('devdata/fixtures/oxp/00_00-03_00.srt').read(),
+                    'timestamp': 0.0,
+                },
+                {
+                    'res_id': demo_call_history_3.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'transcript',
+                    'transcript': file_open('devdata/fixtures/oxp/15_00-15_30.srt').read(),
+                    'timestamp': 15*60,
+                },
+                {
+                    'res_id': demo_call_history_3.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'transcript',
+                    'transcript': file_open('devdata/fixtures/oxp/23_00-35_00.srt').read(),
+                    'timestamp': 23*60,
+                },
+            ])
+            with file_open('devdata/fixtures/oxp/audio_01-01_30_orig.m4a', 'rb') as f:
+                env['call.artifact'].create({
+                    'res_id': demo_call_history_3.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'audio',
+                    'audio': base64.b64encode(f.read()),
+                    'timestamp': 1*60,
+                    'duration': 30,
+                })
+            with file_open('devdata/fixtures/oxp/audio_05-07_low.m4a', 'rb') as f:
+                env['call.artifact'].create({
+                    'res_id': demo_call_history_3.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'audio',
+                    'audio': base64.b64encode(f.read()),
+                    'timestamp': 5*60,
+                    'duration': 2*60,
+                })
+            with file_open('devdata/fixtures/oxp/audio_06-07_orig.m4a', 'rb') as f:
+                env['call.artifact'].create({
+                    'res_id': demo_call_history_3.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'audio',
+                    'audio': base64.b64encode(f.read()),
+                    'timestamp': 6*60,
+                    'duration': 1*60,
+                })
+            with file_open('devdata/fixtures/oxp/video_02-02_30.mp4', 'rb') as f:
+                env['call.artifact'].create({
+                    'res_id': demo_call_history_3.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'video',
+                    'video': base64.b64encode(f.read()),
+                    'timestamp': 2*60,
+                    'duration': 30,
+                })
+            with file_open('devdata/fixtures/oxp/video_10-12.mp4', 'rb') as f:
+                env['call.artifact'].create({
+                    'res_id': demo_call_history_3.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'video',
+                    'video': base64.b64encode(f.read()),
+                    'timestamp': 10*60,
+                    'duration': 2*60,
+                })
+            with file_open('devdata/fixtures/oxp/video_11-13.mp4', 'rb') as f:
+                env['call.artifact'].create({
+                    'res_id': demo_call_history_3.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'video',
+                    'video': base64.b64encode(f.read()),
+                    'timestamp': 11*60,
+                    'duration': 2*60,
+                })
+
+
         _logger.info("Successfully created demo artifacts.")
     except Exception as e:
         _logger.error("Failed to create demo artifacts: %s", e)
