@@ -69,10 +69,12 @@
 }
 
 .o-CallDebriefTimeline-line-segment--video::after {
+    background-color: rgba(168, 85, 247, 0.7);
     content: "\f03d"; // fa-video
 }
 
 .o-CallDebriefTimeline-line-segment--audio::after {
+    background-color: rgba(59, 131, 246, 0.7);
     content: "\f025"; // fa-headphones
 }
 
