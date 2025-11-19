@@ -222,7 +222,6 @@ class WebsiteSale(payment_portal.PaymentPortal):
         tags=None,
         min_price=0.0,
         max_price=0.0,
-        conversion_rate=1,
         **post,
     ):
         return {
@@ -354,12 +353,6 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 request.session['website_sale_pricelist_time'] = now
 
         filter_by_price_enabled = website.is_view_active('website_sale.filter_products_price')
-        if filter_by_price_enabled:
-            company_currency = website.company_id.sudo().currency_id
-            conversion_rate = request.env['res.currency']._get_conversion_rate(
-                company_currency, website.currency_id, request.website.company_id, fields.Date.today())
-        else:
-            conversion_rate = 1
 
         if search:
             post['search'] = search
@@ -369,7 +362,6 @@ class WebsiteSale(payment_portal.PaymentPortal):
             attribute_value_dict=attribute_value_dict,
             min_price=min_price,
             max_price=max_price,
-            conversion_rate=conversion_rate,
             display_currency=website.currency_id,
             **post
         )
@@ -379,30 +371,29 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
         filter_by_price_enabled = website.is_view_active('website_sale.filter_products_price')
         if filter_by_price_enabled:
-            ProductProductPrice = request.env['product.product.price']
-            # TODO Find an alternative way to obtain the domain through the search metadata.
-            Product = request.env['product.template'].with_context(bin_size=True)
-            search_term = fuzzy_search_term if fuzzy_search_term else search
-            domain = self._get_shop_domain(search_term, category, attribute_value_dict)
+            if not request.pricelist:
+                # TODO Find an alternative way to obtain the domain through the search metadata.
+                Product = request.env['product.template'].with_context(bin_size=True)
+                search_term = fuzzy_search_term if fuzzy_search_term else search
+                domain = self._get_shop_domain(search_term, category, attribute_value_dict)
 
-            # This is ~4 times more efficient than a search for the cheapest and most expensive products
-            query = Product._search(domain)
-            # Join with product.product.price on id=product_tmpl_id
-            current_pricelist = request.pricelist
+                # This is ~4 times more efficient than a search for the cheapest and most expensive products
+                query = Product._search(domain)
+                sql = query.select(
+                    SQL("COALESCE(MIN(list_price), 0), COALESCE(MAX(list_price), 0)")
+                )
+                available_min_price, available_max_price = request.env.execute_query(sql)[0]
+            else:
+                ProductProductPrice = request.env['product.product.price']
+                available_min_price, available_max_price = ProductProductPrice._read_group(
+                    [
+                        Domain('product_tmpl_id', 'in', search_product.ids)
+                        & Domain('pricelist_id', '=', request.pricelist.id)
+                    ],
+                    groupby=[],
+                    aggregates=['price:min', 'price:max'],
+                )[0]
 
-            ppp_alias = query.left_join(
-                Product._table, 'id', ProductProductPrice._table, 'product_tmpl_id', 'ppp'
-            )
-            # Add the where condition for pricelist filtering
-            query.add_where(
-                SQL("%s = %s", SQL.identifier(ppp_alias, 'pricelist_id'), current_pricelist.id)
-            )
-            sql = query.select(SQL(
-                "COALESCE(MIN(%s), 0), COALESCE(MAX(%s), 0)",
-                SQL.identifier(ppp_alias, 'price'),
-                SQL.identifier(ppp_alias, 'price'),
-            ))
-            available_min_price, available_max_price = request.env.execute_query(sql)[0]
             if min_price or max_price:
                 # The if/else condition in the min_price / max_price value assignment
                 # tackles the case where we switch to a list of products with different

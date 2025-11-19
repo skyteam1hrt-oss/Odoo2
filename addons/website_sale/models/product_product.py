@@ -13,11 +13,6 @@ class ProductProduct(models.Model):
 
     variant_ribbon_id = fields.Many2one(string="Variant Ribbon", comodel_name='product.ribbon')
     website_id = fields.Many2one(related='product_tmpl_id.website_id', readonly=False)
-    product_price_ids = fields.One2many(
-        comodel_name='product.product.price',
-        inverse_name='product_product_id',
-        string="Pricelist Prices",
-    )
 
     product_variant_image_ids = fields.One2many(
         string="Extra Variant Images",
@@ -224,14 +219,15 @@ class ProductProduct(models.Model):
         res._create_product_price()
 
     def _create_product_price(self):
-        all_pricelists = self.env['product.pricelist'].search([])
-        ProductPrice = self.env['product.product.price']
-        for product_product_id in self:
-            ProductPrice.create([{
-                'product_product_id': product_product_id.id,
-                'pricelist_id': pricelist_id.id,
-            } for pricelist_id in all_pricelists])
-        ProductPrice._run_cron_calculate_price_for_pricelist_products()
+        if self.env['res.groups']._is_feature_enabled('product.group_product_pricelist'):
+            all_pricelists = self.env['product.pricelist'].search([])
+            ProductPrice = self.env['product.product.price']
+            for product_product_id in self:
+                ProductPrice.create([{
+                    'product_product_id': product_product_id.id,
+                    'pricelist_id': pricelist_id.id,
+                } for pricelist_id in all_pricelists])
+            ProductPrice._run_cron_calculate_price_for_pricelist_products()
 
     def write(self, vals):
         if 'active' in vals and not vals['active']:
@@ -243,10 +239,11 @@ class ProductProduct(models.Model):
             ]).unlink()
         res = super().write(vals)
         if 'list_price' in vals or 'price_extra' in vals:
-            res._invalidate_price()
+            res._recompute_product_price()
         return res
 
-    def _invalidate_price(self):
-        ProductProductPrice = self.env['product.product.price']
-        ProductProductPrice.search([('product_product_id', 'in', self.ids)])._invalidate_price()
-        ProductProductPrice._run_cron_calculate_price_for_pricelist_products()
+    def _recompute_product_price(self):
+        if self.env['res.groups']._is_feature_enabled('product.group_product_pricelist') and self:
+            ProductProductPrice = self.env['product.product.price']
+            ProductProductPrice.search([('product_product_id', 'in', self.ids)])._invalidate_price()
+            ProductProductPrice._run_cron_calculate_price_for_pricelist_products()

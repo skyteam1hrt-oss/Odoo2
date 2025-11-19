@@ -166,11 +166,6 @@ class ProductTemplate(models.Model):
     )
     description = fields.Html(index='trigram')
     description_sale = fields.Text(index='trigram')
-    product_price_ids = fields.One2many(
-        comodel_name='product.product.price',
-        inverse_name='product_tmpl_id',
-        string="Pricelist Prices"
-    )
 
     # === INDEXES === #
 
@@ -261,6 +256,10 @@ class ProductTemplate(models.Model):
             )
 
     #=== CRUD METHODS ===#
+    def create(self, vals_list):
+        templates = super().create(vals_list)
+        templates.product_variant_ids._create_product_price()
+        return templates
 
     def write(self, vals):
         # Clear empty ecommerce description content to avoid side-effects on product pages
@@ -270,6 +269,38 @@ class ProductTemplate(models.Model):
         return super().write(vals)
 
     #=== BUSINESS METHODS ===#
+
+    def _order_to_sql(self, order, query, alias=None, reverse=False):
+        """Sort by the price of the current pricelist.
+
+        When a `pricelist` is present in the context, products are ordered by the
+        corresponding row in `product_product_price`. If no pricelist is present,
+        fallback to the default implementation.
+        """
+        base_order = super()._order_to_sql(order, query, alias=alias, reverse=reverse)
+        if 'list_price' in order and (pricelist := request.pricelist):
+            pricelist_id = int(pricelist)
+
+            table_alias = alias or self._table
+            price_expr = SQL(
+                "("
+                "SELECT MIN(ppp.price) "
+                "FROM product_product_price ppp "
+                "WHERE ppp.product_tmpl_id = %s "
+                "AND ppp.pricelist_id = %s"
+                ")",
+                SQL.identifier(table_alias, "id"),
+                pricelist_id,
+            )
+
+            direction = SQL(" DESC") if 'list_price DESC' else SQL(" ASC")
+            return SQL(
+                "%(product_price)s%(direction)s, %(base_order)s",
+                product_price=price_expr,
+                direction=direction,
+                base_order=base_order,
+            )
+        return base_order
 
     def _prepare_variant_values(self, combination):
         variant_dict = super()._prepare_variant_values(combination)
@@ -870,13 +901,21 @@ class ProductTemplate(models.Model):
                 Domain('product_variant_ids.additional_product_tag_ids', 'in', tags),
             ]))
         if min_price or max_price:
-            price_domain = Domain('pricelist_id', 'in', request.pricelist.id)
-            if min_price:
-                price_domain &= Domain('price', '>=', min_price)
-            if max_price:
-                price_domain &= Domain('price', '<=', max_price)
-            product_prices = self.env['product.product.price'].search_fetch(price_domain, ['product_tmpl_id'])
-            domains.append(Domain('id', 'in', set(product_prices.product_tmpl_id.ids)))
+            if cur_pricelist := request.pricelist:
+                price_domain = Domain('pricelist_id', 'in', cur_pricelist.id)
+                if min_price:
+                    price_domain &= Domain('price', '>=', min_price)
+                if max_price:
+                    price_domain &= Domain('price', '<=', max_price)
+                product_prices = self.env['product.product.price'].search_fetch(
+                    price_domain, ['product_tmpl_id']
+                )
+                domains.append(Domain('id', 'in', set(product_prices.product_tmpl_id.ids)))
+            else:
+                if min_price:
+                    domains.append([('list_price', '>=', min_price)])
+                if max_price:
+                    domains.append([('list_price', '<=', max_price)])
         if attribute_value_dict:
             domains.extend(self._get_attribute_value_domain(attribute_value_dict))
         search_fields = ['name', 'default_code', 'variants_default_code']

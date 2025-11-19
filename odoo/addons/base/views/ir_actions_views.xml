@@ -379,6 +379,7 @@
                         <h1 class="oe_title">
                             <field name="automated_name" invisible="1"/> <!-- needed for name compute -->
                             <field name="name" placeholder="Set an explicit name"/>
+                            <field name="active"/>
                         </h1>
                         <group invisible="context.get('is_modal')">
                             <group>

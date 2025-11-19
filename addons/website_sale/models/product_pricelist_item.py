@@ -8,16 +8,19 @@ class ProductPricelistItem(models.Model):
 
     def create(self, vals):
         res = super().create(vals)
-        for item in res:
-            products = item._get_pricelist_products()
-            # TODO invalidate corresponding product prices and run cron?
-        # if res:
-        #     self.env['product.product.price']._run_cron_calculate_price_for_pricelist_products()
+        res._recompute_related_product_prices()
         return res
 
     def write(self, vals):
-        # Todo invalidate corresponding product prices and run cron?
-        return super().write(vals)
+        self._recompute_related_product_prices()
+        res = super().write(vals)
+        self._recompute_related_product_prices()
+        return res
+
+    def _recompute_related_product_prices(self):
+        for item in self:
+            products = item._get_pricelist_products()
+            products._recompute_product_price()
 
     def _get_pricelist_products(self):
         if self.applied_on == '3_global':
