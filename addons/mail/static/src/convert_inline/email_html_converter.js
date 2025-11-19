@@ -70,7 +70,7 @@ export class EmailHtmlConverter extends PluginManager {
     }
 
     getElContent() {
-        return this.editable.cloneNode(true);
+        return this.shared.vDomPlugin.renderEmailHtml();
     }
 
     async htmlConversion() {
@@ -81,7 +81,8 @@ export class EmailHtmlConverter extends PluginManager {
                 .flat()
         );
         // 2 notify plugins that the reference is ready to be used as such (e.g. for style computations)
-        this.getResource("reference_content_loaded_handlers").forEach((job) => job());
+        this.dispatchTo("reference_content_loaded_handlers");
+        // 3 notify plugins that
 
         // Old toInline
         // TODO EGGMAIL: adapt usage, use plugin instead of old method
