@@ -7,11 +7,23 @@
         </div>
     </t>
 
+<<<<<<< 931d5683849e9ca100790287fbdcbe43582d1963
     <t t-name="mail.ListBadgeSelectionRotting" t-inherit="web.ListBadgeSelectionField" t-inherit-mode="primary">
         <t t-else="" position="after">
             <span class="badge rounded-pill text-bg-danger ms-2" t-if="props.record.data.is_rotting">
+||||||| 98d2264c2dc11ba4648dd1067c1ae5f84a505de7
+    <t t-name="mail.ListBadgeSelectionRotting" t-inherit="web.ListBadgeSelectionField" t-inherit-mode="primary">
+        <t t-else="" position="after">
+            <span class="badge rounded-pill o_mail_resource_rotting_bg ms-2" t-if="props.record.data.is_rotting">
+=======
+    <t t-name="mail.Many2OneFieldRotting">
+        <div class="d-inline-flex">
+            <Many2One t-props="m2oProps"/>
+            <span class="badge rounded-pill o_mail_resource_rotting_bg ms-2" t-if="props.record.data.is_rotting">
+>>>>>>> 4fa54ddab43372238406c79be7e81dad85acb0a2
                 <t t-out="dayCount"/>
-        </span>
-        </t>
+            </span>
+
+        </div>
     </t>
 </templates>
