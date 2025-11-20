@@ -361,7 +361,9 @@ export class Checkout extends Interaction {
         const amountUntaxed = targetEl.querySelector(
             'tr[name="o_order_total_untaxed"] .monetary_field'
         );
-        const amountTax = targetEl.querySelector('tr[name="o_order_total_taxes"] .monetary_field');
+        const amountUntaxedTr = targetEl.querySelector(
+            'tr[name="o_order_total_untaxed"]'
+        );
         const amountTotal = targetEl.parentElement.querySelectorAll(
             'tr[name="o_order_total"] .monetary_field, #amount_total_summary.monetary_field'
         );
@@ -374,7 +376,22 @@ export class Checkout extends Interaction {
 
         amountDelivery.innerHTML = result.amount_delivery;
         amountUntaxed.innerHTML = result.amount_untaxed;
-        amountTax.innerHTML = result.amount_tax;
+
+        targetEl.querySelectorAll('tr[name="o_order_total_taxes"]').forEach(row => row.remove());
+
+        result.amount_tax_lines.forEach(taxLine => {
+            const tr = document.createElement('tr');
+            tr.setAttribute('name', 'o_order_total_taxes');
+
+            tr.innerHTML = `
+                <td colspan="2" class="text-muted border-0 p-0 pe-3 pb-2">${taxLine.group_name}</td>
+                <td class="text-end border-0 p-0 ps-3 pb-2">
+                <span class="monetary_field" style="white-space: nowrap;">${taxLine.tax_amount}</span>
+            `;
+
+            amountUntaxedTr.insertAdjacentElement('afterend', tr);
+        });
+
         amountTotal.forEach(total => total.innerHTML = result.amount_total);
     }
 
