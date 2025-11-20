@@ -104,7 +104,7 @@ class TestAuditTrail(AccountTestInvoicingCommon, MailCase):
             self._new_msgs, {
                 'body': '<p>Journal Entry created</p>',
                 'message_type': 'notification',
-                'tracking_values': [],
+                'tracking_values_fmt': [],
             }
         )
 
@@ -116,7 +116,7 @@ class TestAuditTrail(AccountTestInvoicingCommon, MailCase):
                 'account_audit_log_preview': 'Updated\nFalse ⇨ MISC/2021/04/0001 (Number)\nDraft ⇨ Posted (Status)',
                 'body': '',
                 'message_type': 'notification',
-                'tracking_values': [
+                'tracking_values_fmt': [
                     ('name', 'char', False, 'MISC/2021/04/0001'),
                     ('state', 'selection', 'Draft', 'Posted'),
                 ],
@@ -131,7 +131,7 @@ class TestAuditTrail(AccountTestInvoicingCommon, MailCase):
                 'account_audit_log_preview': 'Updated\nPosted ⇨ Draft (Status)',
                 'body': '',
                 'message_type': 'notification',
-                'tracking_values': [
+                'tracking_values_fmt': [
                     ('state', 'selection', 'Posted', 'Draft'),
                 ],
             }
@@ -145,7 +145,7 @@ class TestAuditTrail(AccountTestInvoicingCommon, MailCase):
                 'account_audit_log_preview': 'Updated\nMISC/2021/04/0001 ⇨ nawak (Number)',
                 'body': '',
                 'message_type': 'notification',
-                'tracking_values': [
+                'tracking_values_fmt': [
                     ('name', 'char', 'MISC/2021/04/0001', 'nawak'),
                 ],
             }
@@ -166,21 +166,21 @@ class TestAuditTrail(AccountTestInvoicingCommon, MailCase):
             {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[0].id} updated\n100.0 ⇨ 300.0 (Balance)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[0].id}">#{move.line_ids[0].id}</a> updated</p>',
-                'tracking_values': [('balance', 'float', 100, 300)],
+                'tracking_values_fmt': [(('balance', 'Balance'), 'monetary', '100.0', '300.0')],
             },
             # update 2
             {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[1].id} updated\n-100.0 ⇨ -200.0 (Balance)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[1].id}">#{move.line_ids[1].id}</a> updated</p>',
-                'tracking_values': [('balance', 'float', -100, -200)],
+                'tracking_values_fmt': [(('balance', 'Balance'), 'monetary', '-100.0', '-200.0')],
             },
             # new line
             {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[2].id} created\n ⇨ 400000 Product Sales (Account)\n0.0 ⇨ -100.0 (Balance)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[2].id}">#{move.line_ids[2].id}</a> created</p>',
-                'tracking_values': [
-                    ('balance', 'float', 0, -100),
-                    ('account_id', 'many2one', False, self.company_data['default_account_revenue']),
+                'tracking_values_fmt': [
+                    (('balance', 'Balance'), 'monetary', '0.0', '-100.0'),
+                    (('account_id', 'Account'), 'many2one', False, self.company_data['default_account_revenue']),
                 ],
             },
         ], strict=True):
@@ -200,26 +200,26 @@ class TestAuditTrail(AccountTestInvoicingCommon, MailCase):
             {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[0].id} updated\n ⇨ 15% (Taxes)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[0].id}">#{move.line_ids[0].id}</a> updated</p>',
-                'tracking_values': [('tax_ids', 'many2many', '', '15%')],
+                'tracking_values_fmt': [(('tax_ids', 'Taxes'), 'many2many', '', '15%')],
             },
             # new line
             {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[3].id} created\n ⇨ 131000 Tax Paid (Account)\n0.0 ⇨ 45.0 (Balance)\nFalse ⇨ 15% (Label)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[3].id}">#{move.line_ids[3].id}</a> created</p>',
-                'tracking_values': [
-                    ('name', 'char', False, '15%'),
-                    ('balance', 'float', 0, 45),
-                    ('account_id', 'many2one', False, self.company_data['default_account_tax_purchase']),
+                'tracking_values_fmt': [
+                    (('name', 'Label'), 'char', False, '15%'),
+                    (('balance', 'Balance'), 'monetary', '0.0', '45.0'),
+                    (('account_id', 'Account'), 'many2one', False, self.company_data['default_account_tax_purchase']),
                 ],
             },
             # new line
             {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[4].id} created\n ⇨ {suspense_account.code} Bank Suspense Account (Account)\n0.0 ⇨ -45.0 (Balance)\nFalse ⇨ Automatic Balancing Line (Label)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[4].id}">#{move.line_ids[4].id}</a> created</p>',
-                'tracking_values': [
-                    ('name', 'char', False, "Automatic Balancing Line"),
-                    ('balance', 'float', 0, -45),
-                    ('account_id', 'many2one', False, suspense_account),
+                'tracking_values_fmt': [
+                    (('name', 'Label'), 'char', False, "Automatic Balancing Line"),
+                    (('balance', 'Balance'), 'monetary', '0.0', '-45.0'),
+                    (('account_id', 'Account'), 'many2one', False, suspense_account),
                 ],
             },
         ], strict=True):
@@ -234,40 +234,40 @@ class TestAuditTrail(AccountTestInvoicingCommon, MailCase):
             {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[0].id} deleted\n400000 Product Sales ⇨  (Account)\n300.0 ⇨ 0.0 (Balance)\n15% ⇨  (Taxes)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[0].id}">#{move.line_ids[0].id}</a> deleted</p>',
-                'tracking_values': [
-                    ('account_id', 'many2one', self.company_data['default_account_revenue'], False),
-                    ('balance', 'float', 300, 0),
-                    ('tax_ids', 'many2many', '15%', ''),
+                'tracking_values_fmt': [
+                    (('account_id', 'Account'), 'many2one', self.company_data['default_account_revenue'], False),
+                    (('balance', 'Balance'), 'monetary', '300.0', '0.0'),
+                    (('tax_ids', 'Taxes'), 'many2many', '15%', ''),
                 ],
             }, {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[1].id} deleted\n400000 Product Sales ⇨  (Account)\n-200.0 ⇨ 0.0 (Balance)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[1].id}">#{move.line_ids[1].id}</a> deleted</p>',
-                'tracking_values': [
-                    ('account_id', 'many2one', self.company_data['default_account_revenue'], False),
-                    ('balance', 'float', -200, 0),
+                'tracking_values_fmt': [
+                    (('account_id', 'Account'), 'many2one', self.company_data['default_account_revenue'], False),
+                    (('balance', 'Balance'), 'monetary', '-200.0', '0.0'),
                 ],
             }, {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[2].id} deleted\n400000 Product Sales ⇨  (Account)\n-100.0 ⇨ 0.0 (Balance)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[2].id}">#{move.line_ids[2].id}</a> deleted</p>',
-                'tracking_values': [
-                    ('account_id', 'many2one', self.company_data['default_account_revenue'], False),
-                    ('balance', 'float', -100, 0),
+                'tracking_values_fmt': [
+                    (('account_id', 'Account'), 'many2one', self.company_data['default_account_revenue'], False),
+                    (('balance', 'Balance'), 'monetary', '-100.0', '0.0'),
                 ],
             }, {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[3].id} deleted\n131000 Tax Paid ⇨  (Account)\n45.0 ⇨ 0.0 (Balance)\n15% ⇨ False (Label)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[3].id}">#{move.line_ids[3].id}</a> deleted</p>',
-                'tracking_values': [
-                    ('account_id', 'many2one', self.company_data['default_account_tax_purchase'], False),
-                    ('balance', 'float', 45, 0),
-                    ('name', 'char', '15%', False),
+                'tracking_values_fmt': [
+                    (('account_id', 'Account'), 'many2one', self.company_data['default_account_tax_purchase'], False),
+                    (('balance', 'Balance'), 'monetary', '45.0', '0.0'),
+                    (('name', 'Label'), 'char', '15%', False),
                 ],
             }, {
                 'account_audit_log_preview': f'Journal Item #{move.line_ids[4].id} deleted\n{suspense_account.code} Bank Suspense Account ⇨  (Account)\n-45.0 ⇨ 0.0 (Balance)\nAutomatic Balancing Line ⇨ False (Label)',
                 'body': f'<p>Journal Item <a href="#" data-oe-model="account.move.line" data-oe-id="{move.line_ids[4].id}">#{move.line_ids[4].id}</a> deleted</p>',
-                'tracking_values': [
-                    ('account_id', 'many2one', suspense_account, False),
-                    ('balance', 'float', -45, -0),
-                    ('name', 'char', "Automatic Balancing Line", False),
+                'tracking_values_fmt': [
+                    (('account_id', 'Account'), 'many2one', suspense_account, False),
+                    (('balance', 'Balance'), 'monetary', '-45.0', '0.0'),
+                    (('name', 'Label'), 'char', "Automatic Balancing Line", False),
                 ],
             },
         ]
@@ -290,7 +290,7 @@ class TestAuditTrail(AccountTestInvoicingCommon, MailCase):
                 'account_audit_log_preview': 'Updated\nFalse ⇨ True (Restrictive Audit Trail)',
                 'body': '',
                 'message_type': 'notification',
-                'tracking_values': [('restrictive_audit_trail', 'boolean', False, True)],
+                'tracking_values_fmt': [('restrictive_audit_trail', 'boolean', 'False', 'True')],
             }
         )
 
