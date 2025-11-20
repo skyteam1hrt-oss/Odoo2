@@ -145,12 +145,6 @@ class WebsiteSale(payment_portal.PaymentPortal):
         'state_id',
     ]
 
-    def _get_search_order(self, post):
-        # OrderBy will be parsed in orm and so no direct sql injection
-        # id is added to be sure that order is a unique sort key
-        order = post.get('order') or request.env['website'].get_current_website().shop_default_sort
-        return 'is_published desc, %s, id desc' % order
-
     def _add_search_subdomains_hook(self, search):
         return []
 
@@ -241,11 +235,12 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
     def _shop_lookup_products(self, options, post, search, website):
         # No limit because attributes are obtained from complete product list
+        order = post.get('order') or request.env['website'].get_current_website().shop_default_sort
         product_count, details, fuzzy_search_term = website._search_with_fuzzy(
             "products_only",
             search,
             limit=None,
-            order=self._get_search_order(post),
+            order=order,
             options=options
         )
         search_result = details[0].get('results', request.env['product.template']).with_context(bin_size=True)
@@ -351,8 +346,6 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 request.session.pop(PRICELIST_SESSION_CACHE_KEY, None)
                 # restart the counter
                 request.session['website_sale_pricelist_time'] = now
-
-        filter_by_price_enabled = website.is_view_active('website_sale.filter_products_price')
 
         if search:
             post['search'] = search

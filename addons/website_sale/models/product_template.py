@@ -293,14 +293,14 @@ class ProductTemplate(models.Model):
                 pricelist_id,
             )
 
-            direction = SQL(" DESC") if 'list_price DESC' else SQL(" ASC")
+            direction = SQL(" DESC") if 'list_price desc' in order else SQL(" ASC")
             return SQL(
-                "%(product_price)s%(direction)s, %(base_order)s",
+                "is_published ASC, %(product_price)s%(direction)s, id DESC",
                 product_price=price_expr,
                 direction=direction,
                 base_order=base_order,
             )
-        return base_order
+        return SQL("is_published ASC, %s, id DESC", base_order)
 
     def _prepare_variant_values(self, combination):
         variant_dict = super()._prepare_variant_values(combination)

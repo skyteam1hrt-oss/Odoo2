@@ -6,6 +6,14 @@ from odoo import models
 class ProductTemplateAttributeValue(models.Model):
     _inherit = 'product.template.attribute.value'
 
+    def write(self, vals):
+        """Override to recompute prices of related products on extra price change."""
+        res = super().write(vals)
+        if 'price_extra' in vals:
+            self.ptav_product_variant_ids._invalidate_product_price()
+            self.env['product.product.price']._run_cron_calculate_price_for_pricelist_products()
+        return res
+
     def _get_extra_price(self, combination_info):
         self.ensure_one()
         if not self.show_price_extra:

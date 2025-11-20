@@ -215,6 +215,7 @@ class ProductProduct(models.Model):
         ]
 
     def create(self, vals_list):
+        """Override to create the product price when creating the product."""
         res = super().create(vals_list)
         res._create_product_price()
 
@@ -238,12 +239,19 @@ class ProductProduct(models.Model):
                 ('order_id', 'any', [('website_id', '!=', False)]),
             ]).unlink()
         res = super().write(vals)
-        if 'list_price' in vals or 'price_extra' in vals:
-            res._recompute_product_price()
+        if 'list_price' in vals:
+            # Recompute product price for pricelists on price change.
+            res._invalidate_product_price()
+            self.env['product.product.price']._run_cron_calculate_price_for_pricelist_products()
         return res
 
-    def _recompute_product_price(self):
+    def unlink(self):
+        """Unlink the product price when deleting the product."""
+        self.env['product.product.price'].search([('product_product_id', 'in', self.ids)]).unlink()
+        super().unlink()
+
+    def _invalidate_product_price(self):
         if self.env['res.groups']._is_feature_enabled('product.group_product_pricelist') and self:
-            ProductProductPrice = self.env['product.product.price']
-            ProductProductPrice.search([('product_product_id', 'in', self.ids)])._invalidate_price()
-            ProductProductPrice._run_cron_calculate_price_for_pricelist_products()
+            self.env['product.product.price'].search([
+                ('product_product_id', 'in', self.ids)
+            ])._invalidate_price()

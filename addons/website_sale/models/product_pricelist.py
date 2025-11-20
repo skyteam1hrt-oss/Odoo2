@@ -87,6 +87,7 @@ class ProductPricelist(models.Model):
         return res
 
     def unlink(self):
+        self.env['product.product.price'].search([('pricelist_id', 'in', self.ids )]).unlink()
         res = super().unlink()
         self and self.env.registry.clear_cache()
         return res

@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import fields, models
+from odoo import models
 
 
 class ProductPricelistItem(models.Model):
@@ -8,19 +8,28 @@ class ProductPricelistItem(models.Model):
 
     def create(self, vals):
         res = super().create(vals)
-        res._recompute_related_product_prices()
+        res._invalidate_related_product_prices()
+        self.env['product.product.price']._run_cron_calculate_price_for_pricelist_products()
         return res
 
     def write(self, vals):
-        self._recompute_related_product_prices()
+        """Invalidate and recompute the product price when updating a pricelist item."""
+        self._invalidate_related_product_prices()
         res = super().write(vals)
-        self._recompute_related_product_prices()
+        self._invalidate_related_product_prices()
+        self.env['product.product.price']._run_cron_calculate_price_for_pricelist_products()
         return res
 
-    def _recompute_related_product_prices(self):
+    def unlink(self):
+        """Invalidate and recompute the product price when deleting a pricelist item."""
+        self._invalidate_related_product_prices()
+        super().unlink()
+        self.env['product.product.price']._run_cron_calculate_price_for_pricelist_products()
+
+    def _invalidate_related_product_prices(self):
         for item in self:
             products = item._get_pricelist_products()
-            products._recompute_product_price()
+            products._invalidate_product_price()
 
     def _get_pricelist_products(self):
         if self.applied_on == '3_global':

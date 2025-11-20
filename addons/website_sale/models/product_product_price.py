@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from odoo import api, fields, models
+from odoo import fields, models
 
 
 class ProductPrice(models.Model):
@@ -19,8 +19,6 @@ class ProductPrice(models.Model):
     )
     pricelist_item_id = fields.Many2one(comodel_name='product.pricelist.item', ondelete='cascade')
     price = fields.Float()
-    active = fields.Boolean(default=True)
-
     is_updated = fields.Boolean(default=False)
     last_update_date = fields.Datetime(readonly=True, required=True, default=fields.Datetime.now)
 
@@ -34,6 +32,7 @@ class ProductPrice(models.Model):
         self.is_updated = False
 
     def _calculate_price(self):
+        """Compute the price of the product variant according to the pricelist."""
         self.ensure_one()
         compute_time = fields.Datetime.now()
         res_tuple, = self.pricelist_id._compute_price_rule(self.product_product_id, 1).values()
@@ -44,6 +43,7 @@ class ProductPrice(models.Model):
         self.last_update_date = compute_time
 
     def _cron_calculate_product_price(self):
+        """Recompute the obsolete prices of all products."""
         if not self.env['res.groups']._is_feature_enabled('product.group_product_pricelist'):
             return
         today = fields.Datetime.now()
@@ -62,6 +62,9 @@ class ProductPrice(models.Model):
                 break
 
     def _run_cron_calculate_price_for_pricelist_products(self):
+        """Trigger the cron to recompute the price of all products."""
+        if not self.env['res.groups']._is_feature_enabled('product.group_product_pricelist'):
+            return
         cron = self.env.ref(
             'website_sale.ir_cron_calculate_product_price', raise_if_not_found=False
         )
