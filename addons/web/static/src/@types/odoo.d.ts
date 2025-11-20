@@ -65,4 +65,5 @@ declare const odoo: {
     debug: string;
     define: OdooModuleLoader["define"];
     loader: OdooModuleLoader;
+    translate: string;
 };

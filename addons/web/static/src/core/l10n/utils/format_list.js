@@ -1,6 +1,10 @@
 import { user } from "@web/core/user";
 
 /**
+ * @typedef {keyof typeof LIST_STYLES} FormatListStyle
+ */
+
+/**
  * Maps Unicode UTS-35 list pattern types to Intl.ListFormat options
  */
 const LIST_STYLES = {
@@ -77,9 +81,10 @@ const LIST_STYLES = {
  * See https://www.unicode.org/reports/tr35/tr35-general.html#ListPatterns for more details.
  *
  * @param {string[]} list The array of values to format into a list.
- * @param {Object} [param0]
- * @param {string} [param0.localeCode] The locale to use (e.g. en-US).
- * @param {"standard"|"standard-short"|"standard-narrow"|"or"|"or-short"|"or-narrow"|"unit"|"unit-short"|"unit-narrow"} [param0.style="standard"] The style to format the list with.
+ * @param {{
+ *  localeCode?: string;
+ *  style?: FormatListStyle;
+ * }} [params]
  * @returns {string} The formatted list.
  */
 export function formatList(list, { localeCode = "", style = "standard" } = {}) {

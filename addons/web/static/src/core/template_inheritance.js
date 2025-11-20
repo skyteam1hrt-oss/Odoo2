@@ -1,52 +1,30 @@
 const RSTRIP_REGEXP = /(?=\n[ \t]*$)/;
 
-let translationContext = null;
+let currentTranslationContext = null;
 
 const TCTX = "t-translation-context";
-function getTranslationContext(node) {
-    if (node.hasAttribute(TCTX)) {
-        return node.getAttribute(TCTX);
-    }
-    return getTranslationContext(node.parentElement);
-}
 
+/** @type {Map<Text, string>} */
 const contextByTextNode = new Map();
-function setTranslationContext(node) {
+
+/**
+ * @param {Node} node
+ * @param {string} translationContext
+ */
+function setTranslationContext(node, translationContext) {
     switch (node.nodeType) {
-        case Node.TEXT_NODE:
-            if (node.nodeValue.trim() != "") {
+        case Node.TEXT_NODE: {
+            if (node.nodeValue.trim() !== "") {
                 contextByTextNode.set(node, translationContext);
             }
             break;
-        case Node.ELEMENT_NODE:
+        }
+        case Node.ELEMENT_NODE: {
             node.setAttribute(TCTX, translationContext);
+            // node.setAttribute(DCTX, translationContext);
             break;
-    }
-}
-
-export function applyContextToTextNode() {
-    for (const [textNode, context] of contextByTextNode) {
-        const wrapper = document.createElement("t");
-        wrapper.setAttribute(TCTX, context);
-        textNode.before(wrapper);
-        wrapper.appendChild(textNode);
-    }
-    contextByTextNode.clear();
-}
-
-export function deepClone(node) {
-    const clone = node.cloneNode();
-    if (node.nodeType === Node.TEXT_NODE) {
-        if (contextByTextNode.has(node)) {
-            contextByTextNode.set(clone, contextByTextNode.get(node));
         }
     }
-    if (node.childNodes?.length) {
-        for (const childNode of [...node.childNodes]) {
-            clone.append(deepClone(childNode));
-        }
-    }
-    return clone;
 }
 
 /**
@@ -54,6 +32,7 @@ export function deepClone(node) {
  * or other elements to move before target from the target tree (tree from which target is part of).
  * Some processing of text nodes has to be done in order to normalize the situation.
  * Note: we assume that target has a parent element.
+ *
  * @param {Element} target
  * @param {Element} operation
  */
@@ -171,13 +150,13 @@ function getElement(element, operation) {
 function getNodes(element, operation) {
     const nodes = [];
     for (const childNode of operation.childNodes) {
-        if (childNode.tagName === "xpath" && childNode.getAttribute?.("position") === "move") {
-            const node = getElement(element, childNode);
-            node.setAttribute(TCTX, getTranslationContext(node));
-            removeNode(node);
-            nodes.push(node);
+        if (childNode.nodeName === "xpath" && childNode.getAttribute?.("position") === "move") {
+            const el = getElement(element, childNode);
+            setTranslationContext(el, getTranslationContext(el));
+            removeNode(el);
+            nodes.push(el);
         } else {
-            setTranslationContext(childNode);
+            setTranslationContext(childNode, currentTranslationContext);
             nodes.push(childNode);
         }
     }
@@ -219,7 +198,10 @@ function modifyAttributes(target, operation) {
         if (value) {
             target.setAttribute(attributeName, value);
             if (!(add || remove)) {
-                target.setAttribute(`t-translation-context-${attributeName}`, translationContext);
+                target.setAttribute(
+                    `t-translation-context-${attributeName}`,
+                    currentTranslationContext
+                );
             }
         } else {
             target.removeAttribute(attributeName);
@@ -230,6 +212,7 @@ function modifyAttributes(target, operation) {
 /**
  * Remove node and normalize surrounind text nodes (if any)
  * Note: we assume that node has a parent element
+ *
  * @param {Node} node
  */
 function removeNode(node) {
@@ -259,7 +242,7 @@ function replace(root, target, operation) {
                 null,
                 XPathResult.ORDERED_NODE_SNAPSHOT_TYPE
             );
-            target.setAttribute(TCTX, getTranslationContext(target));
+            setTranslationContext(target, getTranslationContext(target));
             for (let i = 0; i < result.snapshotLength; i++) {
                 const loc = result.snapshotItem(i);
                 loc.firstChild.replaceWith(deepClone(target));
@@ -272,7 +255,7 @@ function replace(root, target, operation) {
                 let comment = null;
                 for (const child of operation.childNodes) {
                     if (child.nodeType === Node.ELEMENT_NODE) {
-                        setTranslationContext(child);
+                        setTranslationContext(child, currentTranslationContext);
                         operationContent = child;
                         break;
                     }
@@ -295,7 +278,7 @@ function replace(root, target, operation) {
                 target.removeChild(target.lastChild);
             }
             for (const node of [...operation.childNodes]) {
-                setTranslationContext(node);
+                setTranslationContext(node, currentTranslationContext);
                 target.append(node);
             }
             break;
@@ -305,6 +288,14 @@ function replace(root, target, operation) {
     return root;
 }
 
+export function applyContextToTextNode() {
+    for (const [textNode, context] of contextByTextNode) {
+        const wrapper = wrapNode(textNode, "t");
+        wrapper.setAttribute(TCTX, context);
+    }
+    contextByTextNode.clear();
+}
+
 /**
  * @param {Element} root
  * @param {Element} operations is a single element whose children represent operations to perform on root
@@ -312,7 +303,7 @@ function replace(root, target, operation) {
  * @returns {Element} root modified (in place) by the operations
  */
 export function applyInheritance(root, operations, url = "") {
-    translationContext = url.split("/")[1] ?? ""; // use addon name as context
+    currentTranslationContext = url.split("/")[1] ?? ""; // use addon name as context
     for (const operation of operations.children) {
         const target = getElement(root, operation);
         const position = operation.getAttribute("position") || "inside";
@@ -363,6 +354,54 @@ export function applyInheritance(root, operations, url = "") {
                 throw new Error(`Invalid position attribute: '${position}'`);
         }
     }
-    translationContext = null;
+    currentTranslationContext = null;
     return root;
+}
+
+/**
+ * @param {Node} node
+ */
+export function deepClone(node) {
+    const clone = node.cloneNode();
+    if (node.nodeType === Node.TEXT_NODE) {
+        if (contextByTextNode.has(node)) {
+            contextByTextNode.set(clone, contextByTextNode.get(node));
+        }
+    }
+    if (node.childNodes.length) {
+        for (const childNode of node.childNodes) {
+            clone.append(deepClone(childNode));
+        }
+    }
+    return clone;
+}
+
+/**
+ * @param {Node} node
+ */
+export function getTranslationContext(node) {
+    if (node.hasAttribute?.(TCTX)) {
+        return node.getAttribute(TCTX);
+    }
+    if (node.parentNode) {
+        return getTranslationContext(node.parentNode);
+    }
+    return null;
+}
+
+/**
+ * @param {Node} node
+ * @param {string} tagName
+ */
+export function wrapNode(node, tagName) {
+    const wrapper = node.ownerDocument.createElement(tagName);
+    if (node.attributes) {
+        for (const { name, value } of node) {
+            node.removeAttribute(name);
+            wrapper.setAttribute(name, value);
+        }
+    }
+    node.before(wrapper);
+    wrapper.appendChild(node);
+    return wrapper;
 }

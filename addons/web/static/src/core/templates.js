@@ -2,14 +2,40 @@ import {
     applyContextToTextNode,
     applyInheritance,
     deepClone,
+    getTranslationContext,
+    wrapNode,
 } from "@web/core/template_inheritance";
 
+/**
+ * @param {Node} template
+ */
+function addTranslateModeNodes(template) {
+    for (const node of template.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            if (!node.textContent.trim()) {
+                node.remove();
+                continue;
+            }
+            const wrapper = wrapNode(node, "span");
+            wrapper.setAttribute(DCTX, getTranslationContext(node));
+        } else {
+            addTranslateModeNodes(node);
+        }
+    }
+}
+
+/**
+ * @param {Node} template
+ */
 function getClone(template) {
     const c = deepClone(template);
     new Document().append(c); // => c is the documentElement of its ownerDocument
     return c;
 }
 
+/**
+ * @param {string} templateString
+ */
 function getParsedTemplate(templateString) {
     const doc = parser.parseFromString(templateString, "text/xml");
     for (const processor of templateProcessors) {
@@ -18,6 +44,10 @@ function getParsedTemplate(templateString) {
     return doc.firstChild;
 }
 
+/**
+ * @param {string} name
+ * @param {number | null} [blockId=null]
+ */
 function _getTemplate(name, blockId = null) {
     if (!(name in parsedTemplates)) {
         if (!(name in templates)) {
@@ -87,6 +117,9 @@ function _getTemplate(name, blockId = null) {
     return processedTemplate;
 }
 
+/**
+ * @param  {...string} args
+ */
 function isRegistered(...args) {
     const key = JSON.stringify([...args]);
     if (registered.has(key)) {
@@ -96,8 +129,11 @@ function isRegistered(...args) {
     return false;
 }
 
+const DCTX = "data-translation-context";
+
 const info = Object.create(null);
 const parsedTemplateExtensions = Object.create(null);
+/** @type {Record<string, Node>} */
 const parsedTemplates = Object.create(null);
 const parser = new DOMParser();
 /** @type {Map<string, Element>} */
@@ -109,11 +145,15 @@ const templateExtensions = Object.create(null);
 const templateProcessors = [];
 /** @type {Record<string, string>} */
 const templates = Object.create(null);
+/** @type {"extensions" | "templates" | null} */
 let blockType = null;
 let blockId = 0;
 /** @type {((url: string) => boolean)[]} */
 let urlFilters = [];
 
+/**
+ * @param {string[]} namesToCheck
+ */
 export function checkPrimaryTemplateParents(namesToCheck) {
     const missing = new Set(namesToCheck.filter((name) => !(name in templates)));
     if (missing.size) {
@@ -130,12 +170,21 @@ export function clearProcessedTemplates() {
  */
 export function getTemplate(name) {
     if (!processedTemplates.has(name)) {
-        processedTemplates.set(name, _getTemplate(name));
+        const template = _getTemplate(name);
+        processedTemplates.set(name, template);
         applyContextToTextNode();
+        if (template && odoo.debug.includes("translate")) {
+            addTranslateModeNodes(template);
+        }
     }
     return processedTemplates.get(name);
 }
 
+/**
+ * @param {string} name
+ * @param {string} url
+ * @param {string} templateString
+ */
 export function registerTemplate(name, url, templateString) {
     if (isRegistered(...arguments)) {
         return;
@@ -150,7 +199,7 @@ export function registerTemplate(name, url, templateString) {
     templates[name] = templateString;
     info[name] = { blockId, url };
 
-    return () => {
+    return function unregisterTemplate() {
         delete templates[name];
         delete info[name];
         delete parsedTemplates[name];
@@ -160,6 +209,11 @@ export function registerTemplate(name, url, templateString) {
     };
 }
 
+/**
+ * @param {string} inheritFrom
+ * @param {string} url
+ * @param {string} templateString
+ */
 export function registerTemplateExtension(inheritFrom, url, templateString) {
     if (isRegistered(...arguments)) {
         return;
@@ -179,7 +233,7 @@ export function registerTemplateExtension(inheritFrom, url, templateString) {
         url,
     });
 
-    return () => {
+    return function unregisterTemplateExtension() {
         const index = templateExtensions[inheritFrom]?.[blockId]?.findIndex(
             (ext) => ext.templateString === templateString && ext.url === url
         );
@@ -203,7 +257,7 @@ export function registerTemplateProcessor(processor) {
 export function setUrlFilters(filters) {
     const prev = urlFilters;
     urlFilters = filters;
-    return () => {
+    return function restoreUrlFilters() {
         urlFilters = prev;
     };
 }
