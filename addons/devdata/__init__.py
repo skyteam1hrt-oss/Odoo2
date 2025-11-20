@@ -184,6 +184,19 @@ def _devdata_post_init_hook(env):
                     'duration': 2*60,
                 })
 
+        # Call 4 with just a transcript
+        demo_call_history_4 = env.ref('devdata.demo_call_history_4', raise_if_not_found=False)
+        if demo_call_history_4 and not env['call.artifact'].search([('res_id', '=', demo_call_history_4.id), ('res_model', '=', 'discuss.call.history')]):
+            _logger.info("Creating partial artifacts for 'devdata.demo_call_history_4'...")
+            env['call.artifact'].create([
+                {
+                    'res_id': demo_call_history_4.id,
+                    'res_model': 'discuss.call.history',
+                    'artifact_type': 'transcript',
+                    'transcript': file_open('devdata/fixtures/oxp/00_00-03_00.srt').read(),
+                    'timestamp': 0.0,
+                },
+            ])
 
         _logger.info("Successfully created demo artifacts.")
     except Exception as e:
