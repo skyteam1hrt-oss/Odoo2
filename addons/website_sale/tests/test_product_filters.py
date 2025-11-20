@@ -99,7 +99,7 @@ class TestWebsiteSaleProductFilters(WebsiteSaleCommon, TestProductAttributeValue
     def test_latest_sold_filter(self):
         """Check the latest sold filter after selling 1 computer and 3 different cases.
 
-        When showing variants, the computer should be the most sold product.
+        When showing variants, the pink_case_M should be the most sold product.
         When hiding variants, the case should be the most sold product.
         """
         computer = self.computer.product_variant_id
@@ -107,20 +107,10 @@ class TestWebsiteSaleProductFilters(WebsiteSaleCommon, TestProductAttributeValue
             'website_id': self.website.id,
             'order_line': [
                 Command.create({'product_id': product_id})
-                for product_id in (computer + self.pink_case_M + self.pink_case_L).ids
+                for product_id in (self.pink_case_M + computer + self.black_case_M + self.pink_case_L).ids
             ],
         })
         self.empty_cart.action_confirm()
-
-        self.cart.order_line.unlink()
-        self.cart.write({
-            'website_id': self.website.id,
-            'order_line': [
-                Command.create({'product_id': product_id})
-                for product_id in (computer + self.black_case_M).ids
-            ],
-        })
-        self.cart.action_confirm()
 
         dyn_filter = self.env.ref('website_sale.dynamic_filter_latest_sold_products')
         with MockRequest(self.env, website=self.website):
@@ -136,8 +126,8 @@ class TestWebsiteSaleProductFilters(WebsiteSaleCommon, TestProductAttributeValue
             )
             self.assertEqual(
                 with_variants[0]['product_id'],
-                computer.id,
-                "When showing variants, `computer` should be the most sold product",
+                self.pink_case_M.id,
+                "When showing variants, `pink_case_M` should be the most recently sold product",
             )
 
             no_variants = self.WebsiteSnippetFilter.with_context(
@@ -153,7 +143,7 @@ class TestWebsiteSaleProductFilters(WebsiteSaleCommon, TestProductAttributeValue
             self.assertEqual(
                 no_variants[0]['product_id'],
                 self.computer_case.product_variant_id.id,
-                "When hiding variants, `computer_case` should be the most sold product",
+                "When hiding variants, `computer_case` should be the most recently sold product",
             )
 
     def test_latest_viewed_filter(self):

@@ -14,12 +14,14 @@
                 <t t-set="product" t-value="record"/>
                 <t t-set="product_template_id" t-value="record.id if not record.is_product_variant else record.product_tmpl_id.id"/>
                 <t t-set="product_id" t-value="record.id if record.is_product_variant else record.product_variant_id.id"/>
+                <t t-set="product_display_name" t-value="product.with_context(display_default_code=False).display_name"/>
 
                 <div
                     class="oe_product_cart o_carousel_product_card d-flex"
                     role="article"
-                    t-att-aria-label="product.display_name"
+                    t-att-aria-label="product_display_name"
                     t-att-data-add2cart-rerender="data.get('_add2cart_rerender')"
+                    t-att-data-publish="product.website_published and 'on' or 'off'"
                 >
                     <input type="hidden" name="product-id" t-att-data-product-id="record.id"/>
 
@@ -29,11 +31,11 @@
                             t-att-href="product.website_url"
                             t-attf-class="oe_product_image_link position-relative"
                             contenteditable="false"
-                            t-att-title="product.display_name"
+                            t-att-title="product_display_name"
                             >
                             <span
                                 role="img"
-                                t-attf-alt="{{product.display_name}} image"
+                                t-attf-alt="{{product_display_name}} image"
                                 class="oe_product_image_img_wrapper d-flex h-100 justify-content-center align-items-center"
                             >
                                 <span
@@ -61,10 +63,11 @@
                                     <a
                                         class="text-decoration-none"
                                         t-att-href="product.website_url"
-                                        t-att-content="product.display_name"
-                                        t-att-title="product.display_name"
-                                        t-field="product.display_name"
-                                    />
+                                        t-att-content="product_display_name"
+                                        t-att-title="product_display_name"
+                                    >
+                                        <span t-out="product_display_name"/>
+                                    </a>
                                 </h2>
                                 <!-- Description -->
                                 <div class="oe_subdescription_wrapper">
