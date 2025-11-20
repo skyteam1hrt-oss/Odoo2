@@ -9,7 +9,6 @@ from textwrap import dedent
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from odoo.fields import Domain
-from odoo.tools import float_round
 from odoo.tools.date_utils import float_to_time
 
 from odoo.addons.base.models.res_partner import _tz_get
@@ -17,9 +16,6 @@ from odoo.addons.base.models.res_partner import _tz_get
 
 WEEKDAY_TO_NAME = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 CRON_DEPENDS = {'name', 'active', 'send_by', 'automatic_email_time', 'tz'}
-
-def time_to_float(t):
-    return float_round(t.hour + t.minute/60 + t.second/3600, precision_digits=2)
 
 
 class LunchSupplier(models.Model):
