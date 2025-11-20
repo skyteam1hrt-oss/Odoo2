@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytz
 from stdnum.in_ import pan, gstin
 
@@ -158,6 +160,14 @@ class ResCompany(models.Model):
             # Update Fiscal Positions for companies setting up state for the first time
             self._update_l10n_in_fiscal_position()
         return res
+
+    def _l10n_in_get_fiscal_year_start_date(self, reversal_move_date):
+        self.ensure_one()
+        fiscal_year_start_month = (int(self.fiscalyear_last_month) % 12) + 1
+        fiscal_year_start_date = date(reversal_move_date.year, fiscal_year_start_month, 1)
+        if reversal_move_date.month <= 11:
+            fiscal_year_start_date = fiscal_year_start_date.replace(year=reversal_move_date.year - 1)
+        return fiscal_year_start_date
 
     def _update_l10n_in_fiscal_position(self):
         companies_need_update_fp = self.filtered(lambda c: c.parent_ids[0].chart_template == 'in')
