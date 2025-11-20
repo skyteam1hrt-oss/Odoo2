@@ -55,7 +55,10 @@ export class ThemeSelector extends Component {
             if (wrapper.clientWidth && gridWrapper.offsetWidth) {
                 const targetWidth = gridWrapper.offsetWidth;
                 const theme = wrapper.querySelector(".o_mail_favorite_preview");
-                const targetScale = wrapper.clientWidth / targetWidth;
+                // Count the wrapper's client width as being one pixel higher than it actually is to hide
+                // <1px side strip that could otherwise occur (clientWidth is always an integer, but the actual
+                // rendered width could be slightly higher due to display method)
+                const targetScale = (wrapper.clientWidth + 1) / targetWidth;
                 theme.style = `transform: scale(${targetScale}); width: ${targetWidth}px;`;
             }
         });

@@ -5,3 +5,9 @@ from . import controllers
 from . import models
 from . import report
 from . import wizard
+
+
+def uninstall_hook(env):
+    act_window = env.ref('mail.action_partner_mass_mail', raise_if_not_found=False)
+    if act_window and not act_window.binding_model_id:
+        act_window.binding_model_id = env.ref('base.model_res_partner').id

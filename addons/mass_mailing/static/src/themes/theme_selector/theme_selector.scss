@@ -150,7 +150,7 @@
         width: 100%;
         position: relative;
         flex-grow: 1;
-        background-color: lightgray;
+        background-color: #e8ebee;
         overflow: hidden;
 
         .o_mail_favorite_preview {
@@ -162,6 +162,11 @@
             color: black;
             .container.o_mail_wrapper {
                 padding: 0;
+                // override bootstrap row padding to avoid strips around the preview
+                > .row > * {
+                    padding-left: 0;
+                    padding-right: 0;
+                }
             }
         }
     }

@@ -26,7 +26,7 @@
                     <div class="d-flex flex-row align-items-center px-2 mb-2 w-100">
                         <i class="fa fa-star me-2"/>
                         <h5 class="text-truncate mb-0" t-out="template.subject"/>
-                        <div class="ms-auto">
+                        <div class="lh-1 ms-auto">
                             <i class="o_mail_template_remove_favorite fa fa-trash ps-2 me-1" t-att-data-id="template.id" title="Remove from Templates"
                             t-on-click="() => this.onRemoveFavorite(template_index)"/>
                         </div>
