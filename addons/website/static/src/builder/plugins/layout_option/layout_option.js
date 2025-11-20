@@ -14,6 +14,23 @@ export class LayoutOption extends BaseOptionComponent {
         SpacingOption,
         AddElementOption,
     };
+
+    setup() {
+        super.setup();
+        this.upgradeContainers();
+    }
+
+    // TODO: Remove once data-vxml="number" snippet comparison is restored.
+    upgradeContainers() {
+        // Upgrade legacy snippet for visual consistency on new versions.
+        const snippetContainerEl = this.document.querySelector(
+            ".s_kickoff .container:not([data-vxml])"
+        );
+        if (snippetContainerEl) {
+            snippetContainerEl.classList.add("s_allow_columns");
+            snippetContainerEl.dataset.vxml = "001";
+        }
+    }
 }
 
 export class LayoutGridOption extends BaseOptionComponent {
