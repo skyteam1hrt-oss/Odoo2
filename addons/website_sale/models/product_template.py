@@ -907,10 +907,11 @@ class ProductTemplate(models.Model):
                     price_domain &= Domain('price', '>=', min_price)
                 if max_price:
                     price_domain &= Domain('price', '<=', max_price)
-                product_prices = self.env['product.product.price'].search_fetch(
-                    price_domain, ['product_tmpl_id']
+                domains.append(
+                    Domain(
+                        'id', 'in', self.env['product.product.price']._search(price_domain).select('product_tmpl_id'),
+                    )
                 )
-                domains.append(Domain('id', 'in', set(product_prices.product_tmpl_id.ids)))
             else:
                 if min_price:
                     domains.append([('list_price', '>=', min_price)])

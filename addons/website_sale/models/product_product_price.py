@@ -11,9 +11,9 @@ class ProductPrice(models.Model):
     _order = 'pricelist_id, price desc'
 
     product_product_id = fields.Many2one(
-        comodel_name='product.product', ondelete='cascade', index=True, required=True
+        comodel_name='product.product', ondelete='cascade', required=True
     )
-    product_tmpl_id = fields.Many2one(related='product_product_id.product_tmpl_id', store=True)
+    product_tmpl_id = fields.Many2one(related='product_product_id.product_tmpl_id', store=True, index=True)
     pricelist_id = fields.Many2one(
         comodel_name='product.pricelist', required=True, ondelete='cascade'
     )
