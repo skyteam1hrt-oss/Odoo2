@@ -16,10 +16,10 @@ EMPTY = inspect.Parameter.empty
 failure_message = """\
 Invalid override in {model} of {method}, {message}.
 
-Original definition in {parent_module}:
+Original definition in {parent_module}:{original_decorators}
     def {method}{original_signature}
 
-Incompatible override definition in {child_module}:
+Incompatible override definition in {child_module}:{override_decorators}
     def {method}{override_signature}"""
 
 
@@ -156,6 +156,12 @@ def assert_attribute_override(parent_method, child_method, is_private):
 
 @tagged('-at_install', 'post_install')
 class TestLintOverrideSignatures(LintCase):
+    def get_decorators(self, method):
+        decorators = ""
+        if not method.__name__.startswith('_') and getattr(method, '_api_model', None):
+            decorators += '\n    @api.model' if getattr(method, '_api_model', None) else ""
+        return decorators
+
     def test_lint_override_signature(self):
         self.failureException = TypeError
         registry = Registry(get_db_name())
@@ -180,6 +186,7 @@ class TestLintOverrideSignatures(LintCase):
 
                 parent_module = get_odoo_module_name(parent_class.__module__)
                 original_signature = inspect.signature(method)
+                original_decorators = self.get_decorators(method)
                 is_private = method_name.startswith('_')
 
                 # Assert that all child classes correctly override the method
@@ -194,6 +201,8 @@ class TestLintOverrideSignatures(LintCase):
                     with self.subTest(module=child_module, model=model_name, method=method_name):
                         try:
                             assert_valid_override(original_signature, override_signature, is_private=is_private)
+                            override_decorators = self.get_decorators(override)
+                            assert override_decorators == original_decorators, "decorators does not match"
                             assert_attribute_override(method, override, is_private=is_private)
                             counter[method_name].hit += 1
                         except AssertionError as exc:
@@ -206,6 +215,8 @@ class TestLintOverrideSignatures(LintCase):
                                 parent_module=parent_module,
                                 original_signature=original_signature,
                                 override_signature=override_signature,
+                                original_decorators=original_decorators,
+                                override_decorators=override_decorators,
                             )
                             raise TypeError(msg) from None
 
