@@ -12,8 +12,10 @@ import {
     isEmptyBlock,
     isRedundantElement,
     isTextNode,
+    isVisibleTextNode,
     isWhitespace,
     isZwnbsp,
+    isZWS,
 } from "@html_editor/utils/dom_info";
 import { closestElement, descendants, selectElements } from "@html_editor/utils/dom_traversal";
 import { isColorGradient, rgbaToHex } from "@web/core/utils/colors";
@@ -205,6 +207,9 @@ export class ColorPlugin extends Plugin {
                 const li = closestElement(node, "li");
                 if (li && color && this.dependencies.selection.areNodeContentsFullySelected(li)) {
                     return rgbaToHex(li.style.color).toLowerCase() !== hexColor;
+                }
+                if (node.nodeType === Node.TEXT_NODE && !isVisibleTextNode(node) && !isZWS(node)) {
+                    return false;
                 }
                 return true;
             })
