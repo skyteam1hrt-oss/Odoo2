@@ -8,9 +8,9 @@
     <t t-set="wblog_nav_offcanvas" t-value="len(blogs) > 4"/>
     <t t-set="wblog_all_title_string">All Blogs</t>
 
-    <div class="container mt-4">
-        <h1 t-if="not website.is_view_active('website_blog.opt_blog_cover_post')" class="h4 mb-3">Blog</h1>
-        <div t-attf-class="position-relative z-1 d-flex gap-2 flex-nowrap #{additionnal_classes}">
+    <div t-attf-class="mt-4 #{opt_blog_fullwidth and 'container-fluid' or 'container'}">
+        <h1 t-if="not website.is_view_active('website_blog.opt_blog_cover_post') and len(blogs) > 1" class="h4 mb-3">Blog</h1>
+        <div t-attf-class="position-relative z-1 d-flex gap-2 flex-nowrap #{additionnal_classes} #{len(blogs) == 1 and not website.is_view_active('website_blog.opt_blog_cover_post') and 'align-items-center'}">
             <!-- Desktop -->
             <ul t-if="len(blogs) > 1" class="o_wblog_category list-unstyled d-none d-lg-flex flex-wrap gap-2 mb-0">
                 <li>
@@ -23,6 +23,7 @@
                     </a>
                 </li>
             </ul>
+            <h1 t-elif="not website.is_view_active('website_blog.opt_blog_cover_post')" class="h4 mb-0">Blog</h1>
             <!-- Mobile -->
             <a t-if="blog" href="/blog" t-attf-class="btn btn-link d-lg-none flex-shrink-0 me-auto ps-0">
                 <i class="oi oi-chevron-left me-1" role="img"/>All blogs
@@ -98,9 +99,9 @@
                     <input type="hidden" name="date_end" t-att-value="date_end"/>
                 </t>
             </t>
-            <!-- 'Search Box Mobile Desktop' -->
+            <!-- 'Search Box Desktop' -->
             <t t-call="website.website_search_box_input">
-                <t t-set="_form_classes" t-valuef="d-none d-sm-block flex-grow-1 flex-lg-grow-0 ms-lg-auto"/>
+                <t t-set="_form_classes" t-valuef="d-none d-sm-block col-lg-4 col-xl-3 flex-grow-1 flex-lg-grow-0 ms-lg-auto ps-lg-4 ps-xl-5"/>
                 <t t-set="search_type" t-valuef="blogs"/>
                 <t t-set="action" t-value="blog_url(tag=tag,search=search)"/>
                 <t t-set="display_description" t-valuef="true"/>
@@ -117,7 +118,7 @@
 ============================================================================ -->
 <template id="tags_list" name="Tags List">
     <t t-if="tags">
-        <div t-if="not hide_title and categ_title" class="text-muted mb-1 h6" t-out="categ_title"/>
+        <div t-if="not hide_title and categ_title" class="small text-muted fw-bold" t-out="categ_title"/>
         <t t-foreach="tags" t-as="tag">
             <t t-if="tag.post_ids">
                 <span t-if="dismissibleBtn and tag.id in active_tag_ids" t-attf-class="align-items-baseline d-inline-flex ps-2 rounded mb-2 o_filter_tag #{'o_color_%s' % tag.color}">
@@ -163,7 +164,7 @@
             <div t-out="blog_post.author_name"/>
             <span t-if="opt_blog_list_view or opt_blog_large_list_view" class="d-none d-sm-inline d-lg-none">&#183;</span>
             <span t-if="not opt_blog_cards_design and not is_post_page">&#183;</span>
-            <span t-field="blog_post.post_date" t-attf-class="text-muted #{opt_blog_cards_design and 'ms-auto' or ''}" t-options="{'format': 'MMM dd, y', 'date_only': 'true'}"/>
+            <span t-field="blog_post.post_date" t-attf-class="text-muted #{opt_blog_cards_design and 'ms-auto' or ''}" t-options="{'format': 'MMM dd', 'date_only': 'true'}"/>
         </div>
     </div>
 </template>
@@ -212,7 +213,7 @@ Options:
         <div class="oe_structure" id="oe_structure_blog_sidebar_index_1"/>
         <a t-if="blog" title="RSS" t-attf-href="/blog/#{slug(blog)}/feed" class="fa fa-rss-square float-end"/>
         <div class="o_wblog_sidebar_block pb-4">
-            <h2 class="h6 fw-bold">About us</h2>
+            <h2 class="h6">About us</h2>
             <div>
                 <p>Write a small text here to describe your blog or company.</p>
             </div>
@@ -225,9 +226,7 @@ Options:
 <template id="opt_sidebar_blog_index_follow_us" name="Follow Us" priority="1" inherit_id="website_blog.sidebar_blog_index" active="True">
     <xpath expr="//div[@id='o_wblog_sidebar']" position="inside">
         <div class="o_wblog_sidebar_block pb-4" t-ignore="true">
-            <div>
-                <h2 class="h6 fw-bold">Follow Us</h2>
-            </div>
+            <h2 class="h6">Follow Us</h2>
             <t t-snippet-call="website.s_social_media"/>
 
             <t t-call="website_mail.follow" t-if="blog">
@@ -244,9 +243,7 @@ Options:
 <template id="opt_sidebar_blog_index_archives" name="Archives" priority="3" inherit_id="website_blog.sidebar_blog_index" active="True">
     <xpath expr="//div[@id='o_wblog_sidebar']" position="inside">
         <div class="o_wblog_sidebar_block pb-4">
-            <div>
-                <h2 class="h6 fw-bold">Archives</h2>
-            </div>
+            <h2 class="h6">Archives</h2>
             <t t-call="website_blog.date_selector"/>
         </div>
         <div class="oe_structure" id="oe_structure_blog_sidebar_index_4"/>
@@ -258,28 +255,28 @@ Options:
     <xpath expr="//div[@id='o_wblog_sidebar']" position="inside">
 
         <div t-if="other_tags or tag_category" class="o_wblog_sidebar_block pb-4">
-            <div>
-                <h2 class="h6 fw-bold">Tags</h2>
-            </div>
-            <div class="d-flex flex-wrap gap-1">
-                <t t-foreach="tag_category" t-as="nav_tag_category">
+            <h2 class="h6">Tags</h2>
+            <div t-attf-class="d-flex flex-wrap #{tag_category and 'flex-column gap-2' or 'gap-1'}">
+                <div t-foreach="tag_category" t-as="nav_tag_category">
                     <t t-call="website_blog.tags_list">
                         <t t-set='categ_title' t-value="nav_tag_category.name"/>
                         <t t-set='tags' t-value='nav_tag_category.tag_ids' />
                         <t t-set="showInactive" t-value="True"/>
                     </t>
-                </t>
-                <t t-call="website_blog.tags_list">
-                    <t t-set='hide_title' t-value='not len(tag_category)' />
-                    <t t-set='categ_title'>Others</t>
-                    <t t-set='tags' t-value='other_tags'/>
-                    <t t-set="showInactive" t-value="True"/>
-                </t>
+                </div>
+                <div>
+                    <t t-call="website_blog.tags_list">
+                        <t t-set='hide_title' t-value='not len(tag_category)' />
+                        <t t-set='categ_title'>Others</t>
+                        <t t-set='tags' t-value='other_tags'/>
+                        <t t-set="showInactive" t-value="True"/>
+                    </t>
+                </div>
             </div>
         </div>
 
         <div t-else="" groups="website.group_website_designer" class="o_wblog_sidebar_block pb-4">
-            <h2 class="h6 fw-bold">Tags</h2>
+            <h2 class="h6">Tags</h2>
             <em t-ignore="True" class="text-muted">No tags defined yet.</em>
         </div>
         <div class="oe_structure" id="oe_structure_blog_sidebar_index_5"/>
@@ -315,7 +312,7 @@ Display a sidebar beside the post content.
     <xpath expr="//div[@id='o_wblog_post_sidebar']" position="inside">
         <div class="o_wblog_sidebar_block pb-4">
             <div>
-                <h2 class="mb-3 h6 fw-bold">Share this post</h2>
+                <h2 class="mb-3 h6">Share this post</h2>
             </div>
 
             <t t-snippet-call="website.s_share"/>
@@ -329,9 +326,7 @@ Display a sidebar beside the post content.
 <template id="opt_blog_post_tags_display" name="Tags" inherit_id="website_blog.blog_post_sidebar" active="True" priority="3">
     <xpath expr="//div[@id='o_wblog_post_sidebar']" position="inside">
         <div class="o_wblog_sidebar_block pb-4">
-            <div>
-                <h2 class="mb-3 h6 fw-bold">Tags</h2>
-            </div>
+            <h2 class="h6">Tags</h2>
             <div t-if="blog_post.tag_ids" class="d-flex flex-wrap gap-1">
                 <t t-foreach="blog_post.tag_ids" t-as="one_tag">
                     <a t-attf-class="badge post_link text-decoration-none o_tag o_color_#{one_tag.color}" t-attf-href="#{blog_url(tag=slug(one_tag))}" t-out="one_tag.name"/>
@@ -353,9 +348,7 @@ Display a sidebar beside the post content.
 <template id="opt_blog_post_blogs_display" name="Blogs List" inherit_id="website_blog.blog_post_sidebar" active="True" priority="4">
     <xpath expr="//div[@id='o_wblog_post_sidebar']" position="inside">
         <div t-if="len(blogs) > 1" class="o_wblog_sidebar_block pb-4">
-            <div>
-                <h2 class="mb-3 h6 fw-bold">Our blogs</h2>
-            </div>
+            <h2 class="h6">Our blogs</h2>
             <ul class="list-unstyled">
                 <li t-foreach="blogs" t-as="nav_blog" class="mb-2">
                     <a t-attf-href="#{blog_url(blog=nav_blog, tag=False, date_begin=False, date_end=False)}" t-field="nav_blog.name"/>
@@ -370,9 +363,7 @@ Display a sidebar beside the post content.
 <template id="opt_blog_post_archive_display" name="Archive" inherit_id="website_blog.blog_post_sidebar" active="True" priority="5">
     <xpath expr="//div[@id='o_wblog_post_sidebar']" position="inside">
         <div class="o_wblog_sidebar_block pb-4">
-            <div>
-                <h2 class="mb-3 h6 fw-bold">Archive</h2>
-            </div>
+            <h2 class="h6">Archive</h2>
             <t t-call="website_blog.date_selector"/>
         </div>
         <div class="oe_structure" id="oe_structure_blog_post_sidebar_6"/>

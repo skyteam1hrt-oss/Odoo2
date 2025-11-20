@@ -38,6 +38,20 @@
         <div class="options-container-section-title ps-2 pt-3 pb-1 fw-bold">Layout</div>
         <hr class="mx-2 mt-0 mb-2"/>
 
+        <BuilderRow label.translate="Content Width">
+            <BuilderButtonGroup>
+                <BuilderButton
+                    title.translate="Regular"
+                        actionParam="{views: []}"
+                        iconImg="'/website/static/src/img/snippets_options/content_width_normal.svg'"
+                />
+                <BuilderButton
+                        title.translate="Full"
+                        actionParam="{views: ['website_blog.opt_blog_fullwidth']}"
+                        iconImg="'/website/static/src/img/snippets_options/content_width_full.svg'"
+                />
+            </BuilderButtonGroup>
+        </BuilderRow>
         <BuilderRow label.translate="Style">
             <BuilderSelect>
                 <BuilderSelectItem id="'blog_posts_grid_opt'" actionParam="{views: []}">Grid</BuilderSelectItem>
@@ -60,10 +74,10 @@
             </BuilderRow>
         </t>
 
-        <!-- Promoted Post -->
+        <!-- Promote latest Post -->
         <t t-if="this.isActiveItem('blog_posts_grid_opt')">
             <BuilderRow
-                label.translate="Promoted Post"
+                label.translate="Promote last"
                 tooltip.translate="Emphasize the most recent post in the blog posts list"
             >
                 <BuilderCheckbox actionParam="{views: ['website_blog.opt_blog_promoted_post']}"/>
@@ -75,6 +89,12 @@
         <hr class="mx-2 mt-0 mb-2"/>
 
         <t t-if="!this.isActiveItem('blog_posts_compact_list_opt')">
+            <BuilderRow label.translate="Teaser">
+                <BuilderCheckbox actionParam="{views: ['website_blog.opt_posts_loop_show_teaser']}"/>
+            </BuilderRow>
+            <BuilderRow label.translate="Tags">
+                <BuilderCheckbox actionParam="{views: ['website_blog.opt_posts_loop_show_tags']}"/>
+            </BuilderRow>
             <BuilderRow label.translate="Author">
                 <BuilderCheckbox actionParam="{views: ['website_blog.opt_posts_loop_show_author']}"/>
             </BuilderRow>
@@ -83,9 +103,6 @@
                 tooltip.translate="Display the number of comments and views for each blog post"
             >
                 <BuilderCheckbox actionParam="{views: ['website_blog.opt_posts_loop_show_stats']}"/>
-            </BuilderRow>
-            <BuilderRow label.translate="Teaser &amp; Tags">
-                <BuilderCheckbox actionParam="{views: ['website_blog.opt_posts_loop_show_teaser']}"/>
             </BuilderRow>
         </t>
 

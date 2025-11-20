@@ -37,6 +37,7 @@ list of filtered posts (by date or tag).
         <t t-set="opt_blog_sidebar_show" t-value="is_view_active('website_blog.opt_blog_sidebar_show')"/>
         <t t-set="opt_posts_loop_show_stats" t-value="is_view_active('website_blog.opt_posts_loop_show_stats')"/>
         <t t-set="opt_blog_grid_view" t-value="not opt_blog_compact_list_view and not opt_blog_list_view and not opt_blog_large_list_view"/>
+        <t t-set="opt_blog_fullwidth" t-value="is_view_active('website_blog.opt_blog_fullwidth')"/>
 
         <div id="o_wblog_blog_top">
             <!-- Selectively display droppable-areas for 'all blogs' or single-blog pages -->
@@ -62,8 +63,8 @@ list of filtered posts (by date or tag).
             <t t-set="additional_classes" t-value="'mt-3'"/>
         </t>
 
-        <section id="o_wblog_index_content" t-att-class="opt_blog_cards_design and 'o_wblog_page_cards_bg'">
-            <div class="container pt-4 pb-5">
+        <section id="o_wblog_index_content">
+            <div t-attf-class="pt-4 pb-5 #{opt_blog_fullwidth and 'container-fluid' or 'container'}">
                 <div t-if="original_search and posts" class="alert alert-warning mt8">
                     No results found for '<span t-out="original_search"/>'. Showing results for '<span t-out="search"/>'.
                 </div>
@@ -115,7 +116,9 @@ list of filtered posts (by date or tag).
                 <t t-else="">
                     <h1 style="text-align:center;">Our Latest Posts</h1>
                 </t>
-                <div class="col-12 mt-3"> <hr/> </div>
+                <div class="o_not_editable mt-3">
+                    <hr/>
+                </div>
             </div>
         </div>
     </xpath>
@@ -178,7 +181,9 @@ list of filtered posts (by date or tag).
 <!-- (Option) Blog: Show Promoted Post
     Display post in a list rather than a grid
 -->
-<template id="opt_blog_promoted_post" name="Promoted Post" inherit_id="website_blog.blog_post_short" active="False"/>
+<template id="opt_blog_promoted_post" name="Promoted Post" inherit_id="website_blog.blog_post_short" active="True"/>
+
+<template id="opt_blog_fullwidth" name="Full Width" inherit_id="website_blog.blog_post_short" active="False"/>
 
 <!-- ====== Blog Post Complete Layout ==========================================
 ============================================================================ -->

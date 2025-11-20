@@ -28,11 +28,6 @@
         text-wrap: pretty;
     }
 
-    // In edit mode, put stretched-link in the back so text remains editable
-    body.editor_enable & .stretched-link {
-        z-index: -1;
-    }
-
     // Blog Index Pages
     // ==============================================
 
@@ -53,6 +48,14 @@
             @include media-breakpoint-down(md) {
                 display: none;
             }
+        }
+
+        .o_wblog_heading_list_no_cover {
+            max-width: 40ch;
+        }
+
+        .o_wblog_teaser_list_no_cover {
+            max-width: 65ch;
         }
 
         .o_wblog_unpublished {
