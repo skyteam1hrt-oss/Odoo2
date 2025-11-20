@@ -53,6 +53,19 @@
 .o-CallDebriefTimeline-line-segment:hover {
     /* No height or transform change on hover */
 }
+
+.o-active-segment {
+    border: 2px solid #a855f7; // A distinct border color for active segment
+    box-shadow: 0 0 5px rgba(168, 85, 247, 0.7); // Subtle glow
+    // Maybe increase opacity slightly for active segment if it's already semi-transparent
+    &.o-CallDebriefTimeline-line-segment--video {
+        background-color: rgba(168, 85, 247, 0.5);
+    }
+    &.o-CallDebriefTimeline-line-segment--audio {
+        background-color: rgba(59, 130, 246, 0.5);
+    }
+}
+
 .o-CallDebriefTimeline-line-segment::after {
     position: absolute;
     width: 17px;

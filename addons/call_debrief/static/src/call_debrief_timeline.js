@@ -11,6 +11,7 @@ export class CallDebriefTimeline extends Component {
         artifacts: { type: Array },
         onSeek: { type: Function },
         currentTime: { type: Number, optional: true },
+        activeArtifact: { type: Object, optional: true },
     };
 
     setup() {

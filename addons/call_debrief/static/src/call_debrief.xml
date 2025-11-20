@@ -8,6 +8,7 @@
                 artifacts="state.artifacts"
                 onSeek="seek"
                 currentTime="state.currentTime"
+                activeArtifact="state.playableArtifact"
             />
             <div class="o-CallDebrief-artifacts-container">
                 <div t-if="state.hasTranscript" class="o-CallDebrief-transcript" t-ref="transcriptContainer">
