@@ -39,30 +39,21 @@ const threadPatch = {
         });
         this.isBusSubscribed = false;
         this.from_message_id = fields.One("mail.message");
-        this.parent_channel_id = fields.One("mail.thread", {
-            onDelete() {
-                this.delete();
-            },
-        });
-        this.sub_channel_ids = fields.Many("mail.thread", {
-            inverse: "parent_channel_id",
-            sort: (a, b) => b.id - a.id,
-        });
         this.displayInSidebar = fields.Attr(false, {
             compute() {
-                return (
+                return Boolean(
                     this.displayToSelf ||
-                    this.isLocallyPinned ||
-                    this.sub_channel_ids.some((t) => t.displayInSidebar)
+                        this.isLocallyPinned ||
+                        this.channel?.sub_channel_ids.some((channel) => channel.displayInSidebar)
                 );
             },
         });
         this.loadSubChannelsDone = false;
-        /** @type {import("models").Thread|null} */
+        /** @type {import("models").DiscussChannel|null} */
         this.lastSubChannelLoaded = null;
     },
     get canLeave() {
-        return !this.parent_channel_id && super.canLeave;
+        return !this.channel?.parent_channel_id && super.canLeave;
     },
     _computeDiscussAppCategory() {
         if (["group", "chat"].includes(this.channel?.channel_type)) {
@@ -73,7 +64,7 @@ const threadPatch = {
         }
     },
     get allowCalls() {
-        return super.allowCalls && !this.parent_channel_id;
+        return super.allowCalls && !this.channel?.parent_channel_id;
     },
     get hasSubChannelFeature() {
         return ["channel", "group"].includes(this.channel?.channel_type);
@@ -88,7 +79,7 @@ const threadPatch = {
      */
     async createSubChannel({ initialMessage, name } = {}) {
         const { store_data, sub_channel } = await rpc("/discuss/channel/sub_channel/create", {
-            parent_channel_id: this.parent_channel_id?.id || this.id,
+            parent_channel_id: this.channel?.parent_channel_id?.id || this.id,
             from_message_id: initialMessage?.id,
             name,
         });
@@ -114,16 +105,15 @@ const threadPatch = {
             search_term: searchTerm,
         });
         this.store.insert(store_data);
-        const threads = sub_channel_ids.map((subChannelId) =>
-            this.store["mail.thread"].get({ model: "discuss.channel", id: subChannelId })
+        const channels = sub_channel_ids.map((subChannelId) =>
+            this.store["discuss.channel"].get(subChannelId)
         );
-
         if (searchTerm) {
             // Ignore holes in the sub-channel list that may arise when
             // searching for a specific term.
             return;
         }
-        const subChannels = threads.filter((thread) => this.eq(thread.parent_channel_id));
+        const subChannels = channels.filter((channel) => this.eq(channel.parent_channel_id));
         this.lastSubChannelLoaded = subChannels.reduce(
             (min, channel) => (!min || channel.id < min.id ? channel : min),
             this.lastSubChannelLoaded
@@ -150,7 +140,7 @@ const threadPatch = {
             }
         }
         if (!this.self_member_id?.is_pinned && !this.isLocallyPinned) {
-            this.sub_channel_ids.forEach((c) => (c.isLocallyPinned = false));
+            this.channel?.sub_channel_ids.forEach((channel) => (channel.isLocallyPinned = false));
         }
     },
     setAsDiscussThread() {
