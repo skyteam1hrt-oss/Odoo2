@@ -165,14 +165,14 @@ def _devdata_post_init_hook(env):
                     'timestamp': 2*60,
                     'duration': 30,
                 })
-            with file_open('devdata/fixtures/oxp/video_10-12.mp4', 'rb') as f:
+            with file_open('devdata/fixtures/oxp/video_10-12_30_low.mp4', 'rb') as f:
                 env['call.artifact'].create({
                     'res_id': demo_call_history_3.id,
                     'res_model': 'discuss.call.history',
                     'artifact_type': 'video',
                     'video': base64.b64encode(f.read()),
                     'timestamp': 10*60,
-                    'duration': 2*60,
+                    'duration': 2*60+30,
                 })
             with file_open('devdata/fixtures/oxp/video_11-13.mp4', 'rb') as f:
                 env['call.artifact'].create({
