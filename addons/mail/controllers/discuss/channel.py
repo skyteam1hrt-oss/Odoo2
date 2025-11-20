@@ -57,17 +57,17 @@ class DiscussChannelWebclientController(WebclientController):
             channel = request.env["discuss.channel"]._get_or_create_chat(
                 params["partners_to"], params.get("pin", True)
             )
-            store.add(channel).resolve_data_request(channel=Store.One(channel, []))
+            store.add(channel).resolve_data_request(channel=channel.id)
         if name == "/discuss/create_channel":
             channel = request.env["discuss.channel"]._create_channel(params["name"], params["group_id"])
-            store.add(channel).resolve_data_request(channel=Store.One(channel, []))
+            store.add(channel).resolve_data_request(channel=channel.id)
         if name == "/discuss/create_group":
             channel = request.env["discuss.channel"]._create_group(
                 params["partners_to"],
                 params.get("default_display_mode", False),
                 params.get("name", ""),
             )
-            store.add(channel).resolve_data_request(channel=Store.One(channel, []))
+            store.add(channel).resolve_data_request(channel=channel.id)
 
 
 class ChannelController(http.Controller):

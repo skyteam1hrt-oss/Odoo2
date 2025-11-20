@@ -34,13 +34,13 @@ const storeServicePatch = {
      * @returns {Promise<import("models").DiscussChannel>}
      */
     async createGroupChat({ default_display_mode, partners_to, name }) {
-        const { channel: thread } = await this.fetchStoreData(
+        const { channel } = await this.fetchStoreData(
             "/discuss/create_group",
             { default_display_mode, partners_to, name },
             { readonly: false, requestData: true }
         );
-        await thread.open({ focus: true });
-        return thread.channel;
+        await channel.open({ focus: true });
+        return channel;
     },
     /** @param {number} channelId */
     async fetchChannel(channelId) {
