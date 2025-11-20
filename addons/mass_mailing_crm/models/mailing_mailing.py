@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from markupsafe import Markup
-from odoo import fields, models, _, tools
+from odoo import fields, models, _, tools, api
 
 
 class MailingMailing(models.Model):
@@ -57,3 +57,20 @@ class MailingMailing(models.Model):
         }
         values['kpi_data'][1]['kpi_name'] = 'lead'
         return values
+
+    @api.model
+    def action_create_mailing_template_with_leads(self):
+        user = self.env.user
+        sales_team = self.env['crm.team'].search([('member_ids', 'in', [user.id])])
+        reply_to = sales_team.alias_email if sales_team and sales_team.alias_email else user.email_formatted
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'mailing.mailing',
+            'name': 'Lead Recall',
+            'views': [(False, 'form')],
+            'target': 'new',
+            'context': {
+                'default_mailing_model_id': self.env['ir.model']._get('res.partner').id,
+                'default_reply_to': reply_to,
+            }
+        }
