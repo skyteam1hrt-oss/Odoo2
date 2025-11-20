@@ -99,7 +99,7 @@ export class Thread extends Record {
                 this.self_member_id?.is_pinned ||
                 (["channel", "group"].includes(this.channel?.channel_type) &&
                     this.hasSelfAsMember &&
-                    !this.parent_channel_id)
+                    !this.channel.parent_channel_id)
             );
         },
         onUpdate() {
@@ -313,8 +313,8 @@ export class Thread extends Record {
     }
 
     get fullNameWithParent() {
-        const text = this.parent_channel_id
-            ? `${this.parent_channel_id.displayName} > ${this.displayName}`
+        const text = this.channel?.parent_channel_id
+            ? `${this.channel.parent_channel_id.displayName} > ${this.displayName}`
             : this.displayName;
         return text;
     }

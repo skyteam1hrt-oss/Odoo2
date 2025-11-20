@@ -53,6 +53,7 @@ export class SubChannelList extends Component {
         return _t(`No thread named "%(thread_name)s"`, { thread_name: this.state.lastSearchTerm });
     }
 
+    /** @param {import("models").DiscussChannel} subThread */
     async onClickSubThread(subThread) {
         if (!subThread.hasSelfAsMember) {
             await rpc("/discuss/channel/join", { channel_id: subThread.id });
@@ -68,7 +69,7 @@ export class SubChannelList extends Component {
         this.state.lastSearchTerm = "";
         this.state.searching = false;
         this.state.loading = false;
-        this.state.subChannels = this.props.thread.sub_channel_ids;
+        this.state.subChannels = this.props.thread.channel.sub_channel_ids;
     }
 
     onKeydownSearch(ev) {
@@ -107,8 +108,8 @@ export class SubChannelList extends Component {
     _refreshSubChannelList() {
         this.state.subChannels = fuzzyLookup(
             this.state.searchTerm ?? "",
-            this.props.thread.sub_channel_ids,
-            ({ name }) => name
+            this.props.thread.channel.sub_channel_ids,
+            (channel) => channel.displayName
         );
     }
 }

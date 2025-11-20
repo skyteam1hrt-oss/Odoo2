@@ -5,6 +5,7 @@ declare module "models" {
 
     export interface DiscussChannel {
         discuss_category_id: DiscussCategory;
+        notifyMessageToUser: (message: Message) => Promise<void>;
     }
     export interface Message {
         linkedSubChannel: Thread;
@@ -25,11 +26,9 @@ declare module "models" {
         from_message_id: Message;
         hasSubChannelFeature: Readonly<boolean>;
         isBusSubscribed: boolean;
-        lastSubChannelLoaded: Thread|null;
+        lastSubChannelLoaded: DiscussChannel|null;
         loadMoreSubChannels: (param0: { searchTerm: string }) => Promise<Thread[]|undefined>;
         loadSubChannelsDone: boolean;
-        parent_channel_id: Thread;
-        sub_channel_ids: Thread[];
     }
 
     export interface Models {

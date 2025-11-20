@@ -20,7 +20,7 @@ export class DeleteThreadDialog extends Component {
         let toOpenThread;
         const threadName = this.props.thread.name;
         if (this.store.discuss?.thread?.eq(this.props.thread) || this.env.inChatWindow) {
-            toOpenThread = this.props.thread.parent_channel_id;
+            toOpenThread = this.props.thread.channel.parent_channel_id;
         }
         await rpc("/discuss/channel/sub_channel/delete", {
             sub_channel_id: this.props.thread.id,

@@ -238,7 +238,7 @@ export class DiscussCommandPalette {
                 name: thread.displayName,
                 category,
                 props: {
-                    imgUrl: thread.parent_channel_id?.avatarUrl ?? thread.avatarUrl,
+                    imgUrl: thread.channel?.parent_channel_id?.avatarUrl ?? thread.avatarUrl,
                     channel: thread.channel?.channel_type !== "chat" ? thread : undefined,
                     persona:
                         thread.channel?.channel_type === "chat"

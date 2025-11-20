@@ -69,10 +69,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member.id,
                                 "partner_id": channel_member.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member.channel_id.id,
                             },
                         ],
                         "discuss.channel.rtc.session": [
@@ -104,9 +101,9 @@ class TestChannelRTC(MailCommon, HttpCase):
                                 "id": channel_member.id,
                                 "new_message_separator": channel_member.new_message_separator + 1,
                                 "partner_id": channel_member.partner_id.id,
-                                "channel_id": {"id": channel.id, "model": "discuss.channel"}
-                            }
-                        ]
+                                "channel_id": channel.id,
+                            },
+                        ],
                     },
                 },
             ],
@@ -130,10 +127,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                     {
                         "id": channel_member.id,
                         "partner_id": channel_member.partner_id.id,
-                        "channel_id": {
-                            "id": channel_member.channel_id.id,
-                            "model": "discuss.channel",
-                        },
+                        "channel_id": channel_member.channel_id.id,
                     },
                 ],
                 "discuss.channel.rtc.session": [
@@ -205,10 +199,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member.id,
                                 "partner_id": channel_member.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member.channel_id.id,
                             },
                         ],
                         "discuss.channel.rtc.session": [
@@ -245,10 +236,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_user.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_user.channel_id.id,
                             },
                         ],
                         "res.partner": self._filter_partners_fields(
@@ -320,10 +308,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member.id,
                                 "partner_id": channel_member.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member.channel_id.id,
                             },
                         ],
                         "discuss.channel.rtc.session": [
@@ -360,10 +345,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member.id,
                                 "partner_id": channel_member.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member.channel_id.id,
                             },
                         ],
                         "discuss.channel.rtc.session": [
@@ -405,18 +387,12 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_user.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_user.channel_id.id,
                             },
                             {
                                 "id": channel_member_test_guest.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_guest.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_guest.channel_id.id,
                             },
                         ],
                         "mail.guest": [
@@ -479,7 +455,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                     "payload": {
                         "discuss.channel.member": [
                             {
-                                "channel_id": {"id": channel.id, "model": "discuss.channel"},
+                                "channel_id": channel.id,
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
                                 "rtc_inviting_session_id": False,
@@ -500,10 +476,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_user.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_user.channel_id.id,
                             },
                         ],
                         "res.partner": self._filter_partners_fields(
@@ -534,10 +507,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_user.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_user.channel_id.id,
                             },
                         ],
                         "discuss.channel.rtc.session": [
@@ -581,7 +551,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                     "payload": {
                         "discuss.channel.member": [
                             {
-                                "channel_id": {"id": channel.id, "model": "discuss.channel"},
+                                "channel_id": channel.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
                                 "id": channel_member_test_guest.id,
                                 "rtc_inviting_session_id": False,
@@ -602,10 +572,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_guest.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_guest.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_guest.channel_id.id,
                             },
                         ],
                         "mail.guest": [
@@ -637,10 +604,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_guest.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_guest.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_guest.channel_id.id,
                             },
                         ],
                         "discuss.channel.rtc.session": [
@@ -692,7 +656,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                     "payload": {
                         "discuss.channel.member": [
                             {
-                                "channel_id": {"id": channel.id, "model": "discuss.channel"},
+                                "channel_id": channel.id,
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
                                 "rtc_inviting_session_id": False,
@@ -713,10 +677,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_user.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_user.channel_id.id,
                             },
                         ],
                         "res.partner": self._filter_partners_fields(
@@ -752,7 +713,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                     "payload": {
                         "discuss.channel.member": [
                             {
-                                "channel_id": {"id": channel.id, "model": "discuss.channel"},
+                                "channel_id": channel.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
                                 "id": channel_member_test_guest.id,
                                 "rtc_inviting_session_id": False,
@@ -773,10 +734,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_guest.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_guest.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_guest.channel_id.id,
                             },
                         ],
                         "mail.guest": [
@@ -835,7 +793,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                     "payload": {
                         "discuss.channel.member": [
                             {
-                                "channel_id": {"id": channel.id, "model": "discuss.channel"},
+                                "channel_id": channel.id,
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
                                 "rtc_inviting_session_id": False,
@@ -848,7 +806,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                     "payload": {
                         "discuss.channel.member": [
                             {
-                                "channel_id": {"id": channel.id, "model": "discuss.channel"},
+                                "channel_id": channel.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
                                 "id": channel_member_test_guest.id,
                                 "rtc_inviting_session_id": False,
@@ -874,18 +832,12 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_user.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_user.channel_id.id,
                             },
                             {
                                 "id": channel_member_test_guest.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_guest.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_guest.channel_id.id,
                             },
                         ],
                         "mail.guest": [
@@ -982,10 +934,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                     "payload": {
                         "discuss.channel.member": [
                             {
-                                "channel_id": {
-                                    "id": channel_member_test_user.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_user.channel_id.id,
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
                                 "rtc_inviting_session_id": channel_member_test_user.rtc_inviting_session_id.id,
@@ -993,10 +942,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member.id,
                                 "partner_id": channel_member.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member.channel_id.id,
                             },
                         ],
                         "discuss.channel.rtc.session": [
@@ -1029,10 +975,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                     "payload": {
                         "discuss.channel.member": [
                             {
-                                "channel_id": {
-                                    "id": channel_member_test_guest.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_guest.channel_id.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
                                 "id": channel_member_test_guest.id,
                                 "rtc_inviting_session_id": channel_member_test_guest.rtc_inviting_session_id.id,
@@ -1040,10 +983,7 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member.id,
                                 "partner_id": channel_member.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member.channel_id.id,
                             },
                         ],
                         "discuss.channel.rtc.session": [
@@ -1089,18 +1029,12 @@ class TestChannelRTC(MailCommon, HttpCase):
                             {
                                 "id": channel_member_test_user.id,
                                 "partner_id": channel_member_test_user.partner_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_user.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_user.channel_id.id,
                             },
                             {
                                 "id": channel_member_test_guest.id,
                                 "guest_id": channel_member_test_guest.guest_id.id,
-                                "channel_id": {
-                                    "id": channel_member_test_guest.channel_id.id,
-                                    "model": "discuss.channel",
-                                },
+                                "channel_id": channel_member_test_guest.channel_id.id,
                             },
                         ],
                         "mail.guest": [

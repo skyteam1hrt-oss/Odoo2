@@ -169,7 +169,7 @@ class DiscussChannelRtcSession(models.Model):
         return Store.One(
             "channel_member_id",
             [
-                Store.One("channel_id", [], as_thread=True),
+                "channel_id",
                 *self.env["discuss.channel.member"]._to_store_persona(target, "avatar_card"),
             ],
         )

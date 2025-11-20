@@ -26,12 +26,12 @@ export class DiscussSidebarCategories extends Component {
         this.discusscorePublicWebService = useService("discuss.core.public.web");
         this.orm = useService("orm");
         useSubEnv({
-            filteredThreads: (threads) => this.filteredThreads(threads),
+            filteredChannels: (channels) => this.filteredChannels(channels),
         });
     }
 
-    filteredThreads(threads) {
-        return threads.filter((thread) => thread.displayInSidebar);
+    filteredChannels(channels) {
+        return channels.filter((channel) => channel.displayInSidebar);
     }
 }
 
