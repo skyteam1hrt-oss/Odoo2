@@ -376,7 +376,7 @@ const threadPatch = {
     },
     get canUnpin() {
         return (
-            this.parent_channel_id ||
+            this.channel?.parent_channel_id ||
             this.allowedToUnpinChannelTypes.includes(this.channel?.channel_type)
         );
     },
