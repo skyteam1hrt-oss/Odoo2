@@ -282,7 +282,7 @@ class DiscussChannelMember(models.Model):
     def _sync_extra_field_names(self, target: Store.Target, fields):
         res = super()._sync_extra_field_names(target, fields)
         res += [
-            Store.One("channel_id", [], as_thread=True),
+            "channel_id",
             *self.env["discuss.channel.member"]._to_store_persona(target, []),
         ]
         if "message_unread_counter" in fields:
@@ -385,7 +385,7 @@ class DiscussChannelMember(models.Model):
         return [
             # sudo: discuss.channel.member - reading channel ownership related to a member is considered acceptable
             Store.Attr("channel_role", sudo=True),
-            Store.One("channel_id", [], as_thread=True),
+            "channel_id",
             "create_date",
             "fetched_message_id",
             "last_seen_dt",
@@ -575,7 +575,7 @@ class DiscussChannelMember(models.Model):
                     "invited_member_ids": Store.Many(
                         members,
                         [
-                            Store.One("channel_id", [], as_thread=True),
+                            "channel_id",
                             *self.env["discuss.channel.member"]._to_store_persona(store.target, "avatar_card"),
                         ],
                         mode="ADD",
@@ -668,7 +668,7 @@ class DiscussChannelMember(models.Model):
         store.add(
             self,
             [
-                Store.One("channel_id", [], as_thread=True),
+                "channel_id",
                 *self.env["discuss.channel.member"]._to_store_persona(store.target, "avatar_card"),
                 "seen_message_id",
             ],
@@ -686,7 +686,7 @@ class DiscussChannelMember(models.Model):
             store.add(
                 self,
                 [
-                    Store.One("channel_id", [], as_thread=True),
+                    "channel_id",
                     "message_unread_counter",
                     {"message_unread_counter_bus_id": bus_last_id},
                     "new_message_separator",

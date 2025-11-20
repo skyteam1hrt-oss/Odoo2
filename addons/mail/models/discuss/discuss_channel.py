@@ -538,7 +538,7 @@ class DiscussChannel(models.Model):
             store.add(members.channel_id).add(
                 members,
                 [
-                    Store.One("channel_id", [], as_thread=True),
+                    "channel_id",
                     *self.env["discuss.channel.member"]._to_store_persona(store.target),
                     "unpin_dt",
                 ],
@@ -779,7 +779,7 @@ class DiscussChannel(models.Model):
                     "invited_member_ids": Store.Many(
                         members,
                         [
-                            Store.One("channel_id", [], as_thread=True),
+                           "channel_id",
                             *self.env["discuss.channel.member"]._to_store_persona(store.target, "avatar_card"),
                         ],
                         mode="DELETE",
@@ -1238,7 +1238,7 @@ class DiscussChannel(models.Model):
             Store.Many(
                 "invited_member_ids",
                 [
-                    Store.One("channel_id", [], as_thread=True),
+                    "channel_id",
                     *self.env["discuss.channel.member"]._to_store_persona(target, "avatar_card"),
                 ],
                 mode="ADD",

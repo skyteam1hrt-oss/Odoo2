@@ -133,7 +133,7 @@ class ResPartner(models.Model):
         members = self.env["discuss.channel.member"].search(members_domain)
         store = Store()
         member_fields = [
-            Store.One("channel_id", [], as_thread=True),
+            "channel_id",
             *self.env["discuss.channel.member"]._to_store_persona(store.target, []),
         ]
         store.add(members, member_fields)

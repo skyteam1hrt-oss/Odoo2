@@ -472,8 +472,6 @@ class Store:
                 return False
             if self.as_thread:
                 return {"id": self.records.id, "model": self.records._name}
-            if self.records._name == "discuss.channel":
-                return {"id": self.records.id, "model": "discuss.channel"}
             return self.records.id
 
     class Many(Relation):
