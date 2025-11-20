@@ -660,7 +660,7 @@ export class Thread extends Component {
     }
 
     get startMessageTitle() {
-        const channelName = this.props.thread.name;
+        const channelName = this.props.thread.channel?.displayName;
         if (this.props.thread.parent_channel_id) {
             return channelName;
         }

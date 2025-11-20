@@ -4,7 +4,6 @@ import { useSequential } from "@mail/utils/common/hooks";
 import { compareDatetime, nearestGreaterThanOrEqual } from "@mail/utils/common/misc";
 import { _t } from "@web/core/l10n/translation";
 
-import { formatList } from "@web/core/l10n/utils";
 import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
 import { createElementWithContent } from "@web/core/utils/html";
@@ -129,8 +128,6 @@ const threadPatch = {
         this.markReadSequential = useSequential();
         this.markedAsUnread = false;
         this.markingAsRead = false;
-        /** @type {string} name: only for channel. For generic thread, @see display_name */
-        this.name = undefined;
         this.channel_name_member_ids = fields.Many("discuss.channel.member");
         this.self_member_id = fields.One("discuss.channel.member", {
             inverse: "threadAsSelf",
@@ -205,29 +202,6 @@ const threadPatch = {
         return this.channel.channel_member_ids.filter(({ persona }) =>
             persona?.notEq(this.store.self)
         );
-    },
-    get displayName() {
-        if (this.supportsCustomChannelName && this.self_member_id?.custom_channel_name) {
-            return this.self_member_id.custom_channel_name;
-        }
-        if (this.channel?.channel_type === "chat" && this.correspondent) {
-            return this.correspondent.name;
-        }
-        if (this.channel_name_member_ids.length && !this.name) {
-            const nameParts = this.channel_name_member_ids
-                .sort((m1, m2) => m1.id - m2.id)
-                .slice(0, 3)
-                .map((member) => member.name);
-            if (this.channel?.member_count > 3) {
-                const remaining = this.channel.member_count - 3;
-                nameParts.push(remaining === 1 ? _t("1 other") : _t("%s others", remaining));
-            }
-            return formatList(nameParts);
-        }
-        if (this.model === "discuss.channel" && this.name) {
-            return this.name;
-        }
-        return super.displayName;
     },
     async fetchMoreAttachments(limit = 30) {
         if (this.isLoadingAttachments || this.areAttachmentsLoaded) {
