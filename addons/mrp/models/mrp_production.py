@@ -1738,10 +1738,48 @@ class MrpProduction(models.Model):
                                       additional=True, expected_qty=factor * line.product_qty))
         return self.env['stock.move'].create(vals_list) | self.move_raw_ids.filtered(lambda move: move.product_uom.compare(move.quantity, move.expected_qty))
 
-    def _action_generate_consumption_wizard(self, inconsistent_moves):
+    def _get_consumption_issues(self):
+        issues = []
+        if self.env.context.get('skip_consumption'):
+            return issues
+
+        for order in self:
+            missing_lines = []
+            if order.bom_id:
+                factor = order.qty_producing / order.product_uom_id._compute_quantity(order.bom_id.product_qty, order.bom_id.product_uom_id, round=False)
+                missing_lines = order.bom_id.bom_line_ids - order.move_raw_ids.bom_line_id
+            for move in order.move_raw_ids:
+                picked_qty = move._get_picked_quantity()
+                expected_qty = move.should_consume_qty
+                if move.bom_line_id not in order.bom_id.bom_line_ids:
+                    for line in missing_lines:
+                        if line.product_id != move.product_id:
+                            continue
+                        if self.env.user.has_group('uom.group_uom') and line.product_uom_id != move.product_uom:
+                            continue
+                        expected_qty = factor * line.product_uom_id._compute_quantity(line.product_qty, move.product_uom)
+                        missing_lines -= line
+                        break
+                if move.product_uom.compare(picked_qty, expected_qty):
+                    issues.append((order.id, move.product_id.id, move.product_uom.id, move.id, picked_qty, expected_qty))
+            for line in missing_lines:
+                issues.append((order.id, line.product_id.id, line.product_uom_id.id, False, 0, factor * line.product_qty))
+        return issues
+
+    def _action_generate_consumption_wizard(self, consumption_issues):
+        lines = []
+        for order, product, uom, move, consumed_qty, expected_qty in consumption_issues:
+            lines.append(Command.create({
+                'mrp_production_id': order,
+                'product_id': product,
+                'move_id': move,
+                'product_uom_id': uom,
+                'product_consumed_qty_uom': consumed_qty,
+                'product_expected_qty_uom': expected_qty,
+            }))
         ctx = self.env.context.copy()
         ctx.update({'default_mrp_production_ids': self.ids,
-                    'default_inconsistent_move_ids': inconsistent_moves.ids,
+                    'default_mrp_consumption_warning_line_ids': lines,
                     'form_view_ref': False})
         action = self.env["ir.actions.actions"]._for_xml_id("mrp.action_mrp_consumption_warning")
         action['context'] = ctx
@@ -2288,8 +2326,8 @@ class MrpProduction(models.Model):
         # Produce by-products also for not auto productions.
         (self - productions_auto)._mark_byproducts_as_produced()
 
-        if inconsistent_moves := self._get_inconsistent_moves():
-            return self._action_generate_consumption_wizard(inconsistent_moves)
+        if consumption_issues := self._get_consumption_issues():
+            return self._action_generate_consumption_wizard(consumption_issues)
 
         quantity_issues = self._get_quantity_produced_issues()
         if quantity_issues:

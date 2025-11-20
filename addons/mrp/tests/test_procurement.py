@@ -528,6 +528,7 @@ class TestProcurement(TestMrpCommon):
         mo2_form.qty_producing = 20
         mo2 = mo2_form.save()
         mo2.button_mark_done()
+        # mo.move_raw_ids.picked = True
 
         self.assertEqual(mo.move_raw_ids.quantity, 15, "Components should have been auto-reserved")
 
