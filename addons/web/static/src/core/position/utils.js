@@ -164,7 +164,7 @@ function computePosition(popper, target, { container, flip, margin, position, sh
     function getPositioningData(d, v) {
         const [direction, variant] = reverseForRTL(DIRECTIONS[d], VARIANTS[v]);
         const result = { direction, variant };
-        const vertical = ["t", "b"].includes(d);
+        const vertical = ["t", "b", "c"].includes(d);
         const variantPrefix = vertical ? "v" : "h";
         const directionValue = directionsData[d];
         let variantValue = variantsData[variantPrefix + v];
@@ -240,16 +240,16 @@ function computePosition(popper, target, { container, flip, margin, position, sh
             }
             result.maxHeight = Math.floor(height);
         }
+        // When centering, apply direction offset to prevent vertical overflow
+        if (direction === "center" && directionOverflow) {
+            result.top -= directionOverflow;
+        }
         return { result, malus };
     }
 
     if (direction === "center") {
-        return {
-            top: directionsData[direction[0]] - popBox.top,
-            left: variantsData.vm - popBox.left,
-            direction: DIRECTIONS[direction[0]],
-            variant: "middle",
-        };
+        const { result } = getPositioningData("c", variants);
+        return result;
     }
 
     // Find best solution
