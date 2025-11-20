@@ -80,6 +80,11 @@ class AccountMove(models.Model):
                 continue
             invoiced_lot_qty = min(qty, invoiced_qties[lot.product_id])
             invoiced_qties[lot.product_id] -= invoiced_lot_qty
+            # Compute lot properties
+            lot_properties = lot.product_id.lot_properties_definition
+            for prop in lot_properties:
+                del prop['type']
+                prop['value'] = lot.lot_properties.get(prop['name'])
             res.append({
                 'product_name': lot.product_id.display_name,
                 'quantity': formatLang(self.env, invoiced_lot_qty, dp='Product Unit'),
@@ -87,6 +92,7 @@ class AccountMove(models.Model):
                 'lot_name': lot.name,
                 # The lot id is needed by localizations to inherit the method and add custom fields on the invoice's report.
                 'lot_id': lot.id,
+                'lot_properties': lot_properties,
             })
 
         return res
