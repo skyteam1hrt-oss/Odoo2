@@ -178,9 +178,18 @@ class ChannelController(http.Controller):
             domain.append(["id", "<", before])
         # sudo: ir.attachment - reading attachments of a channel that the current user can access
         attachments = request.env["ir.attachment"].sudo().search(domain, limit=limit, order="id DESC")
+        if request.env.user._is_internal():
+            extra_fields = [Store.Many("message_ids", "author_id")]
+        else:
+            extra_fields = [
+                Store.Attr(
+                    "ownership_token",
+                    lambda a: a._get_ownership_token(),
+                    predicate=lambda a: any(m.is_current_user_or_guest_author for m in a.message_ids)
+                ),
+            ]
         return {
-
-            "store_data": Store().add(attachments).get_result(),
+            "store_data": Store().add(attachments, extra_fields=extra_fields).get_result(),
             "count": len(attachments),
         }
 
