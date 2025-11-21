@@ -119,6 +119,19 @@ registry.category("web_tour.tours").add("PosSettleOrder3", {
         ].flat(),
 });
 
+registry.category("web_tour.tours").add("PosSettleOrderMultiUoM", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            PosSale.settleNthOrder(1),
+            ProductScreen.clickPayButton(),
+            PaymentScreen.clickPaymentMethod("Cash"),
+            PaymentScreen.clickValidate(),
+            ReceiptScreen.isShown(),
+        ].flat(),
+});
+
 registry.category("web_tour.tours").add("PosSettleOrderNotGroupable", {
     steps: () =>
         [

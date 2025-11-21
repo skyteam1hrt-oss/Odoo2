@@ -302,6 +302,29 @@ class TestPoSSale(TestPointOfSaleHttpCommon):
         self.assertEqual(sale_order.order_line[0].qty_delivered, 1)
         self.assertEqual(sale_order.picking_ids.mapped('state'), ['cancel'])
 
+    def test_settle_order_with_products_using_different_uoms(self):
+        """Create a sale order containing two products that each use a different UoM,
+        then settle the order in the PoS and ensure the payment is properly validated.
+        """
+        self.env['sale.order'].sudo().create({
+            'partner_id': self.partner_a.id,
+            'order_line': [
+                (0, 0, {
+                    'product_id': self.product_a.id,
+                    'name': self.product_a.name,
+                    'product_uom_qty': 1.0,
+                    'price_unit': self.product_a.lst_price,
+                }),
+                (0, 0, {
+                    'product_id': self.product_b.id,
+                    'name': self.product_b.name,
+                    'product_uom_qty': 1.0,
+                    'price_unit': self.product_b.lst_price,
+                })
+            ],
+        }).action_confirm()
+        self.start_pos_tour('PosSettleOrderMultiUoM', login="accountman")
+
     def test_pos_not_groupable_product(self):
         #Create a UoM Category that is not pos_groupable
         uom = self.env['uom.uom'].create({
