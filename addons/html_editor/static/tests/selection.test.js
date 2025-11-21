@@ -200,6 +200,19 @@ test("press 'ctrl+a' in 'contenteditable' should only select his content", async
     );
 });
 
+test("should focus the nearest editable ancestor when selection is inside a non-editable", async () => {
+    const { editor, el } = await setupEditor(
+        `<div contenteditable="false"><p contenteditable="true">[test]</p></div>`
+    );
+    // Moved selection outside of the editable
+    el.parentElement.focus();
+    expect(el.parentElement).toBeFocused();
+
+    editor.shared.selection.focusEditable();
+    // Focus should be on the closest editable element of the selection
+    expect(el.querySelector(`p[contenteditable="true"]`)).toBeFocused();
+});
+
 test("restore a selection when you are not in the editable shouldn't move the focus", async () => {
     class TestInput extends Component {
         static template = xml`<input t-ref="input" t-att-value="'eee'" class="test"/>`;
