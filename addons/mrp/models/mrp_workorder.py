@@ -791,7 +791,7 @@ class MrpWorkorder(models.Model):
             else:
                 wo.qty_remaining = 0
 
-    def _get_duration_expected(self, alternative_workcenter=False, ratio=1):
+    def _get_duration_expected(self, alternative_workcenter=False, ratio=1, new_production_qty=0):
         self.ensure_one()
         if not self.workcenter_id:
             return self.duration_expected
@@ -805,7 +805,7 @@ class MrpWorkorder(models.Model):
             else:
                 qty_ratio = 1
             return setup + cleanup + duration_expected_working * qty_ratio * ratio * 100.0 / self.workcenter_id.time_efficiency
-        qty_production = self.qty_producing or self.qty_production
+        qty_production = new_production_qty or self.qty_producing or self.qty_production
         cycle_number = float_round(qty_production / capacity, precision_digits=0, rounding_method='UP')
         if alternative_workcenter:
             # TODO : find a better alternative : the settings of workcenter can change
