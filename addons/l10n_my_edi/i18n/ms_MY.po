@@ -1575,7 +1575,7 @@ msgstr ""
 #: code:addons/l10n_my_edi/models/account_edi_xml_ubl_my.py:0
 msgid ""
 "You must set a Tax Exemption Reason on each tax exempt taxes in order to use"
-" them in a Myinvois Document."
+" them in a Consolidated Invoice."
 msgstr ""
 
 #. module: l10n_my_edi
