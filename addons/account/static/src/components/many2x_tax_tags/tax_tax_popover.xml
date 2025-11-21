@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="account.tax_tag_popover_template">
+        <div class="bg-view rounded-0" style="min-width: 350px;">
+
+            <div class="p-2 border-bottom bg-light d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Tax Distribution</span>
+                <button type="button" class="btn-close" t-on-click="props.close"/>
+            </div>
+
+            <div class="p-3">
+
+                <t t-if="props.description">
+                    <span class="text-capitalize d-block mb-5 fs-6">
+                        <t t-esc="props.description"/>
+                    </span>
+                </t>
+
+                <div t-if="props.invoiceLines.length > 0" class="mb-3 fs-6">
+                    <div class="d-flex align-items-start">
+                        <div class="fw-bold me-3" style="width: 70px;">
+                            Invoice :
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center">
+                            <t t-foreach="props.invoiceLines" t-as="line" t-key="line.id">
+                                <div class="d-flex align-items-center me-4 mb-2">
+                                    <span class="text-capitalize me-2">
+                                        <t t-esc="line.repartition_type"/>
+                                    </span>
+
+                                    <t t-foreach="line.tag_names" t-as="tname" t-key="tname_index">
+                                         <span class="badge rounded-pill me-1 text-dark border"
+                                            style="background-color:#E6DDDD;">
+                                            <t t-esc="tname"/>
+                                        </span>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <div t-if="props.refundLines.length > 0" class="mb-3 fs-6">
+                    <div class="d-flex align-items-start">
+                        <div class="fw-bold me-3" style="width: 100px;">
+                            Credit Note :
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center">
+                            <t t-foreach="props.refundLines" t-as="line" t-key="line.id">
+                                <div class="d-flex align-items-center me-4 mb-2">
+                                    <span class="text-capitalize me-2">
+                                        <t t-esc="line.repartition_type"/>
+                                    </span>
+
+                                    <t t-foreach="line.tag_names" t-as="tname" t-key="tname_index">
+                                        <span class="badge rounded-pill me-1 text-dark border"
+                                            style="background-color:#E6DDDD;">
+                                            <t t-esc="tname"/>
+                                        </span>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </t>
+
+</templates>
