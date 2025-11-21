@@ -319,14 +319,11 @@ class ResourceCalendar(models.Model):
     # Computation API
     # --------------------------------------------------
 
-    def _attendance_intervals_batch(self, start_dt, end_dt, resources=None, domain=None, tz=None, lunch=False):
+    def _get_actual_attendances(self, start_dt, end_dt, domain=None, lunch=False):
+        """Return attendance intervals between start_dt and end_dt for the calendar."""
         assert start_dt.tzinfo and end_dt.tzinfo
         self.ensure_one()
-        if not resources:
-            resources = self.env['resource.resource']
-            resources_list = [resources]
-        else:
-            resources_list = list(resources) + [self.env['resource.resource']]
+
         domain = Domain.AND([
             Domain(domain or Domain.TRUE),
             Domain('calendar_id', '=', self.id),
@@ -334,12 +331,9 @@ class ResourceCalendar(models.Model):
             Domain('day_period', '!=' if not lunch else '=', 'lunch'),
         ])
 
-        attendances = self.env['resource.calendar.attendance'].search(domain)
-        # Since we only have one calendar to take in account
-        # Group resources per tz they will all have the same result
-        resources_per_tz = defaultdict(list)
-        for resource in resources_list:
-            resources_per_tz[tz or timezone((resource or self).tz)].append(resource)
+        ResourceCalendarAttendance = self.env['resource.calendar.attendance']
+        attendances = ResourceCalendarAttendance.search(domain)
+
         # Resource specific attendances
         # Calendar attendances per day of the week
         # * 7 days per week * 2 for two week calendars
@@ -355,6 +349,34 @@ class ResourceCalendar(models.Model):
                 attendances_per_day[weekday] |= attendance
                 attendances_per_day[weekday + 7] |= attendance
 
+        # Generate once with utc as timezone
+        days = rrule(DAILY, start_dt.date(), until=end_dt.date(), byweekday=weekdays)
+        result = []
+        for day in days:
+            week_type = ResourceCalendarAttendance.get_week_type(day)
+            attendances = attendances_per_day[day.weekday() + 7 * week_type]
+            for attendance in attendances:
+                day_from = datetime.combine(day, float_to_time(attendance.hour_from))
+                day_to = datetime.combine(day, float_to_time(attendance.hour_to))
+                result.append((day_from, day_to, attendance))
+
+        return result
+
+    def _attendance_intervals_batch(self, start_dt, end_dt, resources=None, domain=None, tz=None, lunch=False):
+        assert start_dt.tzinfo and end_dt.tzinfo
+        self.ensure_one()
+        if not resources:
+            resources = self.env['resource.resource']
+            resources_list = [resources]
+        else:
+            resources_list = list(resources) + [self.env['resource.resource']]
+
+        # Since we only have one calendar to take in account
+        # Group resources per tz they will all have the same result
+        resources_per_tz = defaultdict(list)
+        for resource in resources_list:
+            resources_per_tz[tz or timezone((resource or self).tz)].append(resource)
+
         start = start_dt.astimezone(utc)
         end = end_dt.astimezone(utc)
         bounds_per_tz = {
@@ -365,18 +387,8 @@ class ResourceCalendar(models.Model):
         for low, high in bounds_per_tz.values():
             start = min(start, low.replace(tzinfo=utc))
             end = max(end, high.replace(tzinfo=utc))
-        # Generate once with utc as timezone
-        days = rrule(DAILY, start.date(), until=end.date(), byweekday=weekdays)
-        ResourceCalendarAttendance = self.env['resource.calendar.attendance']
-        base_result = []
-        for day in days:
-            week_type = ResourceCalendarAttendance.get_week_type(day)
-            attendances = attendances_per_day[day.weekday() + 7 * week_type]
-            for attendance in attendances:
-                day_from = datetime.combine(day, float_to_time(attendance.hour_from))
-                day_to = datetime.combine(day, float_to_time(attendance.hour_to))
-                base_result.append((day_from, day_to, attendance))
 
+        base_result = self._get_actual_attendances(start, end, domain, lunch)
         # Copy the result localized once per necessary timezone
         # Strictly speaking comparing start_dt < time or start_dt.astimezone(tz) < time
         # should always yield the same result. however while working with dates it is easier
