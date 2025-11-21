@@ -346,6 +346,7 @@ class Company(models.Model):
         return res
 
     def write(self, values):
+        res = super().write(values)
         invalidation_fields = self.cache_invalidation_fields()
         asset_invalidation_fields = {'font', 'primary_color', 'secondary_color', 'external_report_layout_id'}
 
@@ -369,8 +370,6 @@ class Company(models.Model):
             currency = self.env['res.currency'].browse(values['currency_id'])
             if not currency.active:
                 currency.write({'active': True})
-
-        res = super(Company, self).write(values)
 
         # Archiving a company should also archive all of its branches
         if values.get('active') is False:
