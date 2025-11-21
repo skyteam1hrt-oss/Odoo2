@@ -167,7 +167,12 @@ export class ClipboardPlugin extends Plugin {
         prependOriginToImages(dataHtmlElement, window.location.origin);
         const htmlContent = dataHtmlElement.innerHTML;
         ev.clipboardData.setData("text/html", htmlContent);
-        ev.clipboardData.setData("application/vnd.odoo.odoo-editor", htmlContent);
+        if (
+            selection.commonAncestorContainer.isContentEditable ??
+            selection.commonAncestorContainer.parentElement.isContentEditable
+        ) {
+            ev.clipboardData.setData("application/vnd.odoo.odoo-editor", htmlContent);
+        }
     }
 
     /**

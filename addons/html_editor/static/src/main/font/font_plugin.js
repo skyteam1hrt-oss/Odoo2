@@ -593,6 +593,9 @@ export class FontPlugin extends Plugin {
             ];
             // Wrap rangeContent with clones of their ancestors to keep the styles.
             for (const ancestor of ancestorsList) {
+                if (ancestor.parentElement?.isContentEditable === false) {
+                    break;
+                }
                 // Keep the formatting by keeping inline ancestors and paragraph
                 // related ones like headings etc.
                 if (!isBlock(ancestor) || isParagraphRelatedElement(ancestor)) {
