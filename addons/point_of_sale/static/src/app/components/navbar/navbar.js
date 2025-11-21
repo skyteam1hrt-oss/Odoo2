@@ -22,6 +22,7 @@ import { openProxyCustomerDisplay } from "@point_of_sale/customer_display/utils"
 import { uuidv4 } from "@point_of_sale/utils";
 import { QrCodeCustomerDisplay } from "@point_of_sale/app/customer_display/customer_display_qr_code_popup";
 import { useAsyncLockedMethod } from "@point_of_sale/app/hooks/hooks";
+import { downloadPosLogs } from "@point_of_sale/app/utils/pretty_console_log";
 
 export class Navbar extends Component {
     static template = "point_of_sale.Navbar";
@@ -180,5 +181,9 @@ export class Navbar extends Component {
     get mainButton() {
         const screens = ["ProductScreen", "PaymentScreen", "ReceiptScreen", "TipScreen"];
         return screens.includes(this.pos.mainScreen.component.name) ? "register" : "order";
+    }
+
+    async downloadLogs() {
+        await downloadPosLogs();
     }
 }

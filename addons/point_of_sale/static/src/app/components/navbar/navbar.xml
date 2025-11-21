@@ -86,6 +86,9 @@
                                 <DropdownItem onSelected="() => this.pos.closeSession()">
                                     Close Register
                                 </DropdownItem>
+                                <DropdownItem onSelected="() => this.downloadLogs()">
+                                    Download Logs
+                                </DropdownItem>
                                 <DropdownItem t-if="this.env.debug and this.pos.cashier._role != 'minimal'" onSelected="() => debug.toggleWidget()">
                                     Debug Window
                                 </DropdownItem>
