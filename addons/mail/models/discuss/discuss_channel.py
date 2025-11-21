@@ -14,6 +14,7 @@ from odoo.addons.mail.tools.discuss import Store
 from odoo.addons.mail.tools.web_push import PUSH_NOTIFICATION_TYPE
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
+from odoo.models import Query
 from odoo.tools import format_list, email_normalize, html_escape
 from odoo.tools.misc import hash_sign, OrderedSet
 from odoo.tools.sql import SQL
@@ -93,7 +94,7 @@ class DiscussChannel(models.Model):
     sfu_server_url = fields.Char(groups="base.group_system")
     rtc_session_ids = fields.One2many('discuss.channel.rtc.session', 'channel_id', groups="base.group_system")
     call_history_ids = fields.One2many("discuss.call.history", "channel_id")
-    is_member = fields.Boolean("Is Member", compute="_compute_is_member", search="_search_is_member", compute_sudo=True)
+    is_member = fields.Boolean("Is Member", compute="_compute_is_member", compute_sql="_compute_sql_is_member", compute_sudo=True)
     # sudo: discuss.channel - sudo for performance, self member can be accessed on accessible channel
     self_member_id = fields.Many2one("discuss.channel.member", compute="_compute_self_member_id", search="_search_self_member_id", compute_sudo=True)
     # sudo: discuss.channel - sudo for performance, invited members can be accessed on accessible channel
@@ -287,24 +288,37 @@ class DiscussChannel(models.Model):
         for channel in self:
             channel.is_member = bool(channel.self_member_id)
 
-    def _search_is_member(self, operator, operand):
-        if operator != 'in':
-            return NotImplemented
-        # Separate query to fetch candidate channels because the sub-select that _search would
-        # generate leads psql query plan to take bad decisions. When candidate ids are explicitly
-        # given it doesn't need to make (incorrect) guess, at the cost of one extra but fast query.
-        # It is expected to return hundreds of channels, a thousand at most, which is acceptable.
-        # A "join" would be ideal, but the ORM is currently not able to generate it from the domain.
+    def _compute_sql_is_member(self, alias, query):
         user, guest = self.env["res.users"]._get_current_persona()
+
+        if not guest and not user:
+            return SQL("FALSE")
+        channel_member_model = self.env["discuss.channel.member"]
+        channel_member_query = Query(model=channel_member_model)
         if guest:
-            # sudo: discuss.channel - sudo for performance, just checking existence
-            channels = guest.sudo().channel_ids
-        elif user:
-            # sudo: discuss.channel - sudo for performance, just checking existence
-            channels = user.partner_id.sudo().channel_ids
+            channel_member_query.add_where(
+                SQL(
+                    "guest_id = %(guest_id)s",
+                    guest_id=guest.id,
+                )
+            )
         else:
-            channels = self.env["discuss.channel"]
-        return [('id', 'in', channels.ids)]
+            channel_member_query.add_where(
+                SQL(
+                    "partner_id = %(partner_id)s",
+                    partner_id=user.partner_id.id,
+                )
+            )
+        query.add_cte(
+            alias="channel_member_cte",
+            cte=channel_member_query.select(SQL("channel_id")),
+            materialized=True,
+        )
+        return SQL(
+            "EXISTS (SELECT FROM channel_member_cte WHERE channel_id = %(channel_id_value)s)",
+            channel_id_value=self._field_to_sql(alias, "id"),
+        )
+
 
     @api.depends_context("uid", "guest")
     @api.depends("channel_member_ids")
@@ -1414,15 +1428,18 @@ class DiscussChannel(models.Model):
         # In order to completely avoid any issues with concurrency, the very first thing we do on
         # the cursor needs to be a SELECT FOR UPDATE
         fetchable = self.filtered(lambda c: c.channel_type in ('chat', 'whatsapp'))
-        member_query = self.env['discuss.channel.member']._search([('channel_id', 'in', fetchable.ids), ('is_self', '=', True)]).subselect()
+        member_query = self.env['discuss.channel.member']._search([('channel_id', 'in', fetchable.ids), ('is_self', '=', True)])
         with self.env.registry.cursor() as cr:
             cursor_self = self.with_env(self.env(cr=cr))
-            to_update = cursor_self.env.execute_query(SQL("""
-                SELECT id
-                  FROM discuss_channel_member
-                 WHERE id IN (%s)
-                   FOR NO KEY UPDATE SKIP LOCKED
-            """, member_query))
+            member_to_update = Query(
+                model=cursor_self.env['discuss.channel.member'],
+            )
+            member_to_update.add_where(
+                SQL("id IN (%s)", member_query.subselect())
+            )
+            to_update = cursor_self.env.execute_query(
+                SQL("%s %s", member_to_update.select("id"), SQL("FOR NO KEY UPDATE SKIP LOCKED"))
+            )
             members = cursor_self.env['discuss.channel.member'].browse([r[0] for r in to_update])
             channel2message = members.channel_id._get_last_messages().grouped('channel_id')
             updated_members_by_channel = defaultdict(cursor_self.env["discuss.channel.member"].browse)

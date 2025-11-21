@@ -63,7 +63,9 @@ class Query:
             alias = model._table
         if table is None:
             table = model._table_sql
-
+        # common table expressions {alias: (SQL, materialized)}
+        self._ctes: dict[str, tuple[SQL, bool | None]] = {}
+        self._cte_recursive: bool = False
         # joins {alias: (kind(SQL), table(SQL), condition(SQL))}
         self._joins: dict[str, tuple[SQL, SQL, SQL]] = {
             # first entry is the FROM table
@@ -103,6 +105,16 @@ class Query:
             self._joins[alias] = (sql_kind, table, condition)
             self._ids = self._ids and None
 
+    def add_cte(self, alias: str, cte: SQL, recursive: bool = False, materialized: bool | None = None):
+        """ Add a Common Table Expression (CTE) to the query. """
+        if recursive:
+            self._cte_recursive = True
+
+        if alias in self._ctes:
+            assert self._ctes[alias] == (cte, materialized)
+        else:
+            self._ctes[alias] = (cte, materialized)
+
     def add_where(self, where_clause: str | SQL, where_params=()):
         """ Add a condition to the where clause. """
         self._where_clauses.append(SQL(where_clause, *where_params))  # pylint: disable = sql-injection
@@ -141,6 +153,29 @@ class Query:
         return rhs_alias
 
     @property
+    def with_clause(self) -> SQL:
+        """ Return the WITH clause of ``self``, without the WITH keyword. """
+        recursive = SQL("RECURSIVE ") if self._cte_recursive else _SQL_EMPTY
+
+        def get_materialized_sql(materialized: bool | None) -> SQL:
+            if materialized is True:
+                return SQL("MATERIALIZED ")
+            if materialized is False:
+                return SQL("NOT MATERIALIZED ")
+            return _SQL_EMPTY
+
+        cte_definitions = SQL(", ").join(
+            SQL(
+                "%s AS %s (%s)",
+                SQL.identifier(alias),
+                get_materialized_sql(materialized),
+                cte,
+            )
+            for alias, (cte, materialized) in self._ctes.items()
+        )
+        return SQL("%s%s", recursive, cte_definitions) if cte_definitions else _SQL_EMPTY
+
+    @property
     def order(self) -> SQL | None:
         return self._order
 
@@ -175,7 +210,8 @@ class Query:
         """ Return the SELECT query as an ``SQL`` object. """
         select_clause = SQL(", ").join(map(SQL, args)) if args else SQL.identifier(self.table, 'id')
         return SQL(
-            "%s%s%s%s%s%s%s%s",
+            "%s%s%s%s%s%s%s%s%s",
+            SQL("WITH %s ", self.with_clause) if self._ctes else _SQL_EMPTY,
             SQL("SELECT %s", select_clause),
             SQL(" FROM %s", self.from_clause),
             SQL(" WHERE %s", self.where_clause) if self._where_clauses else _SQL_EMPTY,
@@ -199,14 +235,14 @@ class Query:
                 # and a tuple containing just None creates issues for `NOT IN`
                 return SQL("(SELECT 1 WHERE FALSE)")
             return SQL("%s", self._ids)
-
         if self.limit is not None or self.offset:
             # in this case, the ORDER BY clause is necessary
             return SQL("(%s)", self.select(*args))
 
         select_clause = SQL(", ").join(map(SQL, args)) if args else SQL.identifier(self.table, 'id')
         return SQL(
-            "(%s%s%s%s%s)",
+            "(%s%s%s%s%s%s)",
+            SQL("WITH %s ", self.with_clause) if self._ctes else _SQL_EMPTY,
             SQL("SELECT %s", select_clause),
             SQL(" FROM %s", self.from_clause),
             SQL(" WHERE %s", self.where_clause) if self._where_clauses else _SQL_EMPTY,
