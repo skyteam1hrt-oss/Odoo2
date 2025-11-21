@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import base64
 import binascii
+import collections
 import concurrent.futures
 import contextlib
 import difflib
+import hashlib
 import importlib
 import inspect
 import itertools
@@ -1282,6 +1284,8 @@ class ChromeBrowser:
         self.user_data_dir = tempfile.mkdtemp(suffix='_chrome_odoo')
 
         self.processors: list[Processor] = []
+        if 'css-usage' in odoo.tools.config['dev_mode']:
+            self.processors.append(StyleTracker(self, ""))
         if scs := odoo.tools.config['screencasts']:
             self.processors.append(Screencaster(self, scs))
 
@@ -2071,6 +2075,47 @@ class Screencaster(Processor):
             concat_script_path.unlink()
             shutil.rmtree(self.frames_dir, ignore_errors=True)
             self._logger.runbot('Screencast in: %s', outfile)
+
+
+class StyleTracker(Processor):
+    def __init__(self, browser: ChromeBrowser, directory: str):
+        self.browser = browser
+
+    def start(self):
+        @run
+        def _enable_tracker():
+            yield self.browser._websocket_send("DOM.enable", with_future=True)
+            yield self.browser._websocket_send("CSS.enable", with_future=True)
+            self.browser._websocket_send("CSS.startRuleUsageTracking")
+
+    def stop(self):
+        spans = collections.defaultdict(list)
+        for rule in self.browser._websocket_request("CSS.stopRuleUsageTracking")['ruleUsage']:
+            assert rule['used']
+            id = rule.get('styleSheetId')
+            if not id:
+                # browser or user stylesheet
+                continue
+            spans[id].append((rule['startOffset'], rule['endOffset']))
+        logger = _logger.getChild('css-tracker')
+        for stylesheet, offsets in spans.items():
+            stylesheet_text = self.browser._websocket_request(
+                'CSS.getStyleSheetText',
+                params={'styleSheetId': stylesheet},
+            )['text']
+            h = hashlib.sha1(stylesheet_text.encode()).hexdigest()
+            a = self.browser.test_case.env['ir.attachment'].search([('checksum', '=', h)])
+            offsets.sort()
+            spans = [(0, 0)]
+            for start, end in offsets:
+                inter = stylesheet_text[spans[-1][1]:start]
+                if not inter or inter.isspace():
+                    spans.append((spans.pop()[0], end))
+                else:
+                    spans.append((start, end))
+            if spans[:1] == [(0, 0)]:
+                spans.pop(0)
+            logger.runbot("%s %s", a.url, json.dumps(spans))
 
 
 @lru_cache(1)
