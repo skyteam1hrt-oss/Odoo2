@@ -27,16 +27,26 @@ class UtmCampaign(models.Model):
             self.env['account.move.line'].flush_model(['balance', 'move_id', 'account_id', 'display_type'])
             self.env['account.move'].flush_model(['state', 'campaign_id', 'move_type'])
             query_res = self.env.execute_query_dict(SQL(
-                """ SELECT move.campaign_id, -SUM(line.balance) as price_subtotal
-                    FROM account_move_line line
-                    INNER JOIN account_move move ON line.move_id = move.id
-                    WHERE move.state not in ('draft', 'cancel')
-                        AND move.campaign_id IN %s
-                        AND move.move_type IN ('out_invoice', 'out_refund', 'in_invoice', 'in_refund', 'out_receipt', 'in_receipt')
-                        AND line.account_id IS NOT NULL
-                        AND line.display_type = 'product'
-                    GROUP BY move.campaign_id """,
-                tuple(self.ids),
+                """SELECT campaign_id, -SUM(balance_currency_company) AS price_subtotal
+                     FROM (
+                         SELECT move.campaign_id, line.balance / currency.rate AS balance_currency_company
+                           FROM account_move_line line
+                          INNER JOIN account_move move ON line.move_id = move.id
+                           LEFT JOIN (
+                               %(rates_query)s
+                           ) AS currency
+                             ON line.currency_id = currency.id
+                          WHERE move.state not in ('draft', 'cancel')
+                            AND move.campaign_id IN %(campaign_ids)s
+                            AND move.company_id IN %(company_ids)s
+                            AND move.move_type IN ('out_invoice', 'out_refund', 'in_invoice', 'in_refund', 'out_receipt', 'in_receipt')
+                            AND line.account_id IS NOT NULL
+                            AND line.display_type = 'product'
+                     )
+                    GROUP BY campaign_id""",
+                campaign_ids=tuple(self.ids),
+                company_ids=tuple(self.env.companies.ids),
+                rates_query=self.env['res.currency']._get_rates_query(self.env.company, fields.Datetime.today()),
             ))
         else:
             query_res = []

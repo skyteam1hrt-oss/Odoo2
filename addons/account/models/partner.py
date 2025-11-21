@@ -454,25 +454,45 @@ class ResPartner(models.Model):
         return self._asset_difference_search('liability_payable', operator, operand)
 
     def _invoice_total(self):
-        self.total_invoiced = 0
-        if not self.ids:
-            return True
+        if self.ids:
+            query_res = self.env.execute_query_dict(SQL(
+                """SELECT partner_id, SUM(amount_untaxed_total_signed) AS amount_untaxed_total_signed_sum
+                     FROM (
+                         SELECT move.partner_id, move.amount_untaxed_total_in_currency_signed / COALESCE(currency_rate.rate, 1) AS amount_untaxed_total_signed
+                           FROM account_move move
+                           LEFT JOIN (
+                               SELECT id, COALESCE(company_id, %(partner_default_company_id)s) AS company_id 
+                                 FROM res_partner
+                           ) AS partner
+                             ON move.partner_id = partner.id
+                           LEFT JOIN (
+                               SELECT company_id, currency_id, rate 
+                                 FROM res_currency_rate
+                                WHERE res_currency_rate.name < %(date)s
+                           ) AS currency_rate
+                             ON partner.company_id = currency_rate.company_id
+                            AND move.currency_id = currency_rate.currency_id
+                          WHERE move.state not in ('draft', 'cancel')
+                            AND move.company_id IN %(company_ids)s
+                            AND move.partner_id IN %(partner_ids)s
+                            AND move.move_type IN ('out_invoice', 'out_refund')                    
+                     )  
+                    GROUP BY partner_id""",
+                partner_ids=tuple(self.ids),
+                company_ids=tuple(self.env.companies.ids),
+                partner_default_company_id=self.env.company.id,
+                date=fields.Datetime.today(),
+            ))
+        else:
+            query_res = []
 
-        all_partners_and_children = {}
-        all_partner_ids = []
-        for partner in self.filtered('id'):
-            # price_total is in the company currency
-            all_partners_and_children[partner] = self.with_context(active_test=False).search([('id', 'child_of', partner.id)]).ids
-            all_partner_ids += all_partners_and_children[partner]
-
-        domain = [
-            ('partner_id', 'in', all_partner_ids),
-            ('state', 'not in', ['draft', 'cancel']),
-            ('move_type', 'in', ('out_invoice', 'out_refund')),
-        ]
-        price_totals = self.env['account.invoice.report']._read_group(domain, ['partner_id'], ['price_subtotal:sum'])
-        for partner, child_ids in all_partners_and_children.items():
-            partner.total_invoiced = sum(price_subtotal_sum for partner, price_subtotal_sum in price_totals if partner.id in child_ids)
+        ResPartner = self.env['res.partner'].with_prefetch(self.ids)
+        for datum in query_res:
+            partner = ResPartner.browse(datum['partner_id'])
+            partner.total_invoiced = datum['amount_untaxed_total_signed_sum']
+            ResPartner |= partner
+        for partner in (self - ResPartner):
+            partner.total_invoiced = 0
 
     @api.depends('credit')
     def _compute_days_sales_outstanding(self):
