@@ -425,6 +425,13 @@ class HrVersion(models.Model):
             'date_generated_to': date_start,
         })
         utc = pytz.timezone('UTC')
+        if force:
+            work_entries = self.env['hr.work.entry'].search([
+                ('version_id', 'in', self.ids),
+                ('date', '>=', date_start),
+                ('date', '<=', date_stop),
+                ('state', '!=', 'validated')])
+            write_vals = {field: False for field in self.env["hr.work.entry.regeneration.wizard"]._work_entry_fields_to_nullify()}
         for version in self:
             version_tz = (version.resource_calendar_id or version.company_id.resource_calendar_id or version.employee_id).tz
             tz = pytz.timezone(version_tz) if version_tz else pytz.utc
@@ -438,6 +445,7 @@ class HrVersion(models.Model):
             date_start_work_entries = max(date_start, version_start)
             date_stop_work_entries = min(date_stop, version_stop)
             if force:
+                work_entries.filtered(lambda w: date_start_work_entries.date() <= w.date <= date_stop_work_entries.date()).write(write_vals)
                 intervals_to_generate[date_start_work_entries, date_stop_work_entries] |= version
                 continue
 
@@ -576,6 +584,8 @@ class HrVersion(models.Model):
         # Now merge similar work entries on the same day
         merged_vals = {}
         for vals in vals_list:
+            if vals['duration'] == 0.0:
+                continue
             key = (
                 vals['date'],
                 vals.get('work_entry_type_id', False),
