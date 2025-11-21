@@ -76,7 +76,7 @@ class CustomerPortal(sale_portal.CustomerPortal):
                 if (
                     picking.picking_type_id.code == 'outgoing'
                     and picking.state == 'done'
-                    and not picking.return_id
+                    and not picking.return_ids
                 ):
                     line_vals = {
                         **line_vals,
@@ -91,7 +91,7 @@ class CustomerPortal(sale_portal.CustomerPortal):
 
     @route('/my/orders/return_order/download_label', type='http', auth="user")
     def return_order_dowload_label(self, selected_products='', return_reason='', token=False):
-        """ Download return data of picking for selected products.
+        """Download return data of picking for selected products.
         """
         selected_products_list = json.loads(selected_products)
 

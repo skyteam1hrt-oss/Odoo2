@@ -5,12 +5,13 @@ import {
 } from '@website_sale_stock/js/return_order_dialog/return_order_dialog';
 
 export class returnOrder extends Interaction {
-    static selector = '.o_portal_sidebar';
+    static selector = '.o_portal_sale_sidebar';
     dynamicContent = {
-        'button.o_wsale_return_button': { 't-on-click': this.onReturn },
+        '.o_wsale_return_button': { 't-on-click': this.onReturn },
     };
 
     async onReturn(ev) {
+        debugger
         this.orderId = parseInt(ev.currentTarget.dataset.saleOrderId);
         this.accessToken = new URLSearchParams(window.location.search).get('access_token');
         if (!this.orderId || !this.accessToken) return;
