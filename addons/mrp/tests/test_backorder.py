@@ -14,6 +14,7 @@ class TestMrpProductionBackorder(TestMrpCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, skip_consumption=True))
         cls.env.ref('base.group_user').write({
             'implied_ids': [Command.link(cls.env.ref('stock.group_production_lot').id)],
         })
@@ -300,7 +301,6 @@ class TestMrpProductionBackorder(TestMrpCommon):
             'product_uom_id': self.uom_unit.id,
             'product_qty': 1.0,
             'type': 'normal',
-            'consumption': 'flexible',
             'bom_line_ids': [Command.create({
                 'product_id': product_component.id,
                 'product_qty': 1,
@@ -952,7 +952,6 @@ class TestMrpWorkorderBackorder(TransactionCase):
             'product_tmpl_id': cls.finished1.product_tmpl_id.id,
             'product_uom_id': cls.uom_unit.id,
             'product_qty': 1,
-            'consumption': 'flexible',
             'type': 'normal',
             'bom_line_ids': [
                 Command.create({'product_id': cls.compfinished1.id, 'product_qty': 1}),

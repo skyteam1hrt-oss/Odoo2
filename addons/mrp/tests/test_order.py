@@ -19,6 +19,7 @@ class TestMrpOrder(TestMrpCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, skip_consumption=True))
         cls.env.ref('mrp.route_warehouse0_manufacture').write({
             'product_selectable': True,
         })
@@ -106,11 +107,11 @@ class TestMrpOrder(TestMrpCommon):
         mo_form.qty_producing = 2.0
         man_order = mo_form.save()
 
-        action = man_order.button_mark_done()
+        action = man_order.with_context(skip_consumption=False).button_mark_done()
         self.assertEqual(man_order.state, 'progress', "Production order should be open a backorder wizard, then not done yet.")
 
-        quantity_issues = man_order._get_consumption_issues()
-        action = man_order._action_generate_consumption_wizard(quantity_issues)
+        consumption_issues = man_order._get_consumption_issues()
+        action = man_order._action_generate_consumption_wizard(consumption_issues)
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_close_mo()
         self.assertEqual(man_order.state, 'done', "Production order should be done.")
@@ -845,48 +846,10 @@ class TestMrpOrder(TestMrpCommon):
         mo = mo_form.save()
         self.assertAlmostEqual(sum(mo.move_finished_ids.move_line_ids.mapped('quantity')), 4)
 
-    def test_consumption_strict_1(self):
-        """ Checks the constraints of a strict BOM without tracking when playing around
-        quantities to consume."""
-        mo, bom, p_final, p1, p2 = self.generate_mo(consumption='strict', qty_final=1)
-        self.assertEqual(len(mo), 1, 'MO should have been created')
-
-        self.env['stock.quant']._update_available_quantity(p1, self.stock_location, 100)
-        self.env['stock.quant']._update_available_quantity(p2, self.stock_location, 5)
-
-        mo.action_assign()
-
-        mo_form = Form(mo)
-
-        # try adding another line for a bom product to increase the quantity
-        mo_form.qty_producing = 1
-        with mo_form.move_raw_ids.new() as line:
-            line.product_id = p1
-        mo = mo_form.save()
-        details_operation_form = Form(mo.move_raw_ids[-1], view=self.env.ref('stock.view_stock_move_operations'))
-        with details_operation_form.move_line_ids.new() as ml:
-            ml.quantity = 1
-            ml.picked = True
-        details_operation_form.save()
-        # Won't accept to be done, instead return a wizard
-        mo.button_mark_done()
-        self.assertEqual(mo.state, 'to_close')
-        consumption_issues = mo._get_consumption_issues()
-        action = mo._action_generate_consumption_wizard(consumption_issues)
-        warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context']))
-        warning = warning.save()
-
-        self.assertEqual(len(warning.mrp_consumption_warning_line_ids), 1)
-        self.assertEqual(warning.mrp_consumption_warning_line_ids[0].product_consumed_qty_uom, 5)
-        self.assertEqual(warning.mrp_consumption_warning_line_ids[0].product_expected_qty_uom, 4)
-        # Force the warning (as a manager)
-        warning.action_confirm()
-        self.assertEqual(mo.state, 'done')
-
     def test_consumption_warning_1(self):
         """ Checks the constraints of a strict BOM without tracking when playing around
         quantities to consume."""
-        mo, bom, p_final, p1, p2 = self.generate_mo(consumption='warning', qty_final=1)
+        mo, _, _, p1, p2 = self.generate_mo(qty_final=1)
         self.assertEqual(len(mo), 1, 'MO should have been created')
 
         self.env['stock.quant']._update_available_quantity(p1, self.stock_location, 100)
@@ -908,77 +871,20 @@ class TestMrpOrder(TestMrpCommon):
         details_operation_form.save()
 
         # Won't accept to be done, instead return a wizard
-        mo.button_mark_done()
+        mo.with_context(skip_consumption=False).button_mark_done()
         self.assertEqual(mo.state, 'to_close')
 
-        consumption_issues = mo._get_consumption_issues()
+        consumption_issues = mo.with_context(skip_consumption=False)._get_consumption_issues()
         action = mo._action_generate_consumption_wizard(consumption_issues)
         warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context']))
         warning = warning.save()
 
-        self.assertEqual(len(warning.mrp_consumption_warning_line_ids), 1)
-        self.assertEqual(warning.mrp_consumption_warning_line_ids[0].product_consumed_qty_uom, 5)
-        self.assertEqual(warning.mrp_consumption_warning_line_ids[0].product_expected_qty_uom, 4)
-        # Force the warning (as a manager or employee)
+        self.assertEqual(len(warning.mrp_consumption_warn_line_ids), 1)
+        self.assertEqual(warning.mrp_consumption_warn_line_ids[0].product_consumed_qty_uom, 5)
+        self.assertEqual(warning.mrp_consumption_warn_line_ids[0].product_expected_qty_uom, 4)
+
+        # Force the warning
         warning.action_confirm()
-        self.assertEqual(mo.state, 'done')
-
-    def test_consumption_flexible_1(self):
-        """ Checks the constraints of a strict BOM without tracking when playing around
-        quantities to consume."""
-        mo, bom, p_final, p1, p2 = self.generate_mo(consumption='flexible', qty_final=1)
-        self.assertEqual(len(mo), 1, 'MO should have been created')
-
-        self.env['stock.quant']._update_available_quantity(p1, self.stock_location, 100)
-        self.env['stock.quant']._update_available_quantity(p2, self.stock_location, 5)
-
-        mo.action_assign()
-
-        mo_form = Form(mo)
-
-        # try adding another line for a bom product to increase the quantity
-        mo_form.qty_producing = 1
-        with mo_form.move_raw_ids.new() as line:
-            line.product_id = p1
-        mo = mo_form.save()
-        details_operation_form = Form(mo.move_raw_ids[-1], view=self.env.ref('stock.view_stock_move_operations'))
-        with details_operation_form.move_line_ids.new() as ml:
-            ml.quantity = 1
-        details_operation_form.save()
-
-        # Won't accept to be done, instead return a wizard
-        mo.button_mark_done()
-        self.assertEqual(mo.state, 'done')
-
-    def test_consumption_flexible_2(self):
-        """ Checks the constraints of a strict BOM only apply to the product of the BoM. """
-        mo, bom, p_final, p1, p2 = self.generate_mo(consumption='flexible', qty_final=1)
-        self.assertEqual(len(mo), 1, 'MO should have been created')
-
-        self.env['stock.quant']._update_available_quantity(p1, self.stock_location, 100)
-        self.env['stock.quant']._update_available_quantity(p2, self.stock_location, 5)
-        add_product = self.env['product.product'].create({
-            'name': 'additional',
-            'is_storable': True,
-        })
-        mo.action_assign()
-
-        mo_form = Form(mo)
-
-        # try adding another line for a bom product to increase the quantity
-        mo_form.qty_producing = 1
-        with mo_form.move_raw_ids.new() as line:
-            line.product_id = p1
-        with mo_form.move_raw_ids.new() as line:
-            line.product_id = add_product
-        mo = mo_form.save()
-        details_operation_form = Form(mo.move_raw_ids[-1], view=self.env.ref('stock.view_stock_move_operations'))
-        with details_operation_form.move_line_ids.new() as ml:
-            ml.quantity = 1
-        details_operation_form.save()
-
-        # Won't accept to be done, instead return a wizard
-        mo.button_mark_done()
         self.assertEqual(mo.state, 'done')
 
     def test_product_produce_9(self):
@@ -1176,7 +1082,6 @@ class TestMrpOrder(TestMrpCommon):
         self.env['stock.quant']._update_available_quantity(p1, self.stock_location, 4)
         self.env['stock.quant']._update_available_quantity(p2, self.stock_location, 1)
 
-        mo.bom_id.consumption = 'flexible'  # Because we'll over-consume with a product not defined in the BOM
         mo.action_assign()
         mo.is_locked = False
 
@@ -1866,7 +1771,7 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(mo.move_raw_ids.mapped('state'), ['done', 'done'])
         self.assertEqual(mo.move_raw_ids.mapped('quantity'), [1, 1])
         self.assertEqual(mo.move_finished_ids.state, 'done')
-        self.assertEqual(mo.move_finished_ids.quantity, 1)
+        self.assertEqual(sum(mo.move_finished_ids.mapped('quantity')), 1)
 
     def test_immediate_validate_3(self):
         """ In a production with a serial number tracked product. Check that the immediate production only creates
@@ -2039,7 +1944,6 @@ class TestMrpOrder(TestMrpCommon):
             'product_uom_id': self.uom_unit.id,
             'product_qty': 1.0,
             'type': 'normal',
-            'consumption': 'flexible',
             'bom_line_ids': [Command.create({'product_id': component.id, 'product_qty': 1})],
         })
         self.env['stock.quant']._update_available_quantity(component, self.stock_location_components, 25.0)
@@ -2457,7 +2361,6 @@ class TestMrpOrder(TestMrpCommon):
             'product_tmpl_id': self.product_4.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'product_qty': 1.0,
-            'consumption': 'flexible',
             'type': 'normal',
             'bom_line_ids': [
                 Command.create({'product_id': self.product_2.id, 'product_qty': 1}),
@@ -3085,7 +2988,6 @@ class TestMrpOrder(TestMrpCommon):
             'product_uom_id': self.uom_unit.id,
             'product_qty': 1.0,
             'type': 'normal',
-            'consumption': 'flexible',
             'operation_ids': [
                 Command.create({'name': 'Test', 'workcenter_id': workcenter_2.id, 'time_cycle': 60, 'sequence': 1}),
             ],
@@ -3476,7 +3378,6 @@ class TestMrpOrder(TestMrpCommon):
             'product_tmpl_id': self.product_6.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'ready_to_produce': 'asap',
-            'consumption': 'flexible',
             'product_qty': 1.0,
             'operation_ids': [
                 Command.create({
@@ -3885,7 +3786,7 @@ class TestMrpOrder(TestMrpCommon):
         - a component has 2 moves in a MO => action_set_qty = set the 1st move to the correct qty, set 2nd move to 0
           (i.e. no way to know how to distribute quantity across these moves since warning aggregates qty by product)
         """
-        mo, bom, p_final, p1, p2 = self.generate_mo(consumption='warning', qty_final=10, qty_base_1=12, qty_base_2=20)
+        mo, bom, p_final, p1, p2 = self.generate_mo(qty_final=10, qty_base_1=12, qty_base_2=20)
 
         #### scenario 1 - change BoM after MO created ####
         mo_form = Form(mo)
@@ -3900,11 +3801,11 @@ class TestMrpOrder(TestMrpCommon):
         bom.bom_line_ids[0].product_qty = 10
         self.assertEqual(mo.move_raw_ids[0].product_uom_qty, 200)
         self.assertEqual(mo.move_raw_ids[0].quantity, 80)
-        action = mo.button_mark_done()
+        action = mo.with_context(skip_consumption=False).button_mark_done()
         warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context']))
         consumption = warning.save()
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids.product_consumed_qty_uom, 80, "qty consumed incorrectly passed to wizard")
-        self.assertEqual(consumption.mrp_consumption_warning_line_ids.product_expected_qty_uom, 40, "expected qty should match current BoM qty for qty being produced")
+        self.assertEqual(sum(consumption.mrp_consumption_warning_line_ids.mapped('product_consumed_qty_uom')), 80, "qty consumed incorrectly passed to wizard")
+        self.assertEqual(sum(consumption.mrp_consumption_warning_line_ids.mapped('product_expected_qty_uom')), 40, "expected qty should match current BoM qty for qty being produced")
         action = consumption.action_set_qty()
         backorder = Form(self.env['mrp.production.backorder'].with_context(**action['context']))
         backorder.save().action_backorder()
@@ -3943,7 +3844,7 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(mo2.move_raw_ids[1].product_uom_qty, 50, "current MO To Consume qty should match manually set expected qty produced")
         self.assertEqual(mo2.move_raw_ids[1].quantity, 40, "current MO Consumed qty should match expected qty to produce based on manually set value")
 
-        action = mo2.button_mark_done()
+        action = mo2.with_context(skip_consumption=False).button_mark_done()
         warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context']))
         consumption = warning.save()
         self.assertEqual(len(consumption.mrp_consumption_warning_line_ids), 3, "deleted move should also show as an consumption line diff from BoM")
@@ -4004,7 +3905,7 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(mo3.move_raw_ids[0].quantity, 12, "BoM created comp move does not match expected Consumed qty")
         self.assertEqual(mo3.move_raw_ids[1].product_uom_qty, 5, "Manually added comp move does not match original To Consume qty")
         self.assertEqual(mo3.move_raw_ids[1].quantity, 5, "Manually added comp move was not Consumed")
-        action = mo3.button_mark_done()
+        action = mo3.with_context(skip_consumption=False).button_mark_done()
         warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context']))
         consumption = warning.save()
         self.assertEqual(len(consumption.mrp_consumption_warning_line_ids), 1, "warning lines should be grouped by product")
@@ -4090,15 +3991,8 @@ class TestMrpOrder(TestMrpCommon):
         # set the qty to consume of the tracked product to 0
         mo.move_raw_ids[0].product_uom_qty = 0
         mo.move_raw_ids[0].quantity = 0
-        # Set MO Done and create backorder
+        # Set MO Done
         action = mo.button_mark_done()
-        consumption_warning = Form(self.env['mrp.consumption.warning'].with_context(**action['context'])).save()
-
-        self.assertEqual(len(consumption_warning.mrp_consumption_warning_line_ids), 1)
-        self.assertEqual(consumption_warning.mrp_consumption_warning_line_ids[0].product_consumed_qty_uom, 0)
-        self.assertEqual(consumption_warning.mrp_consumption_warning_line_ids[0].product_expected_qty_uom, 1)
-        # Force the warning
-        consumption_warning.action_confirm()
         self.assertEqual(mo.state, 'done')
 
     def test_cancel_return(self):
@@ -4905,7 +4799,6 @@ class TestMrpOrder(TestMrpCommon):
             'product_id': self.product_6.id,
             'product_tmpl_id': self.product_6.product_tmpl_id.id,
             'ready_to_produce': 'asap',
-            'consumption': 'flexible',
             'product_qty': 1.0,
             'operation_ids': [Command.create({
                 'name': 'Cutting Machine',
