@@ -56,6 +56,18 @@ export class FontSizeSelector extends Component {
                 }
 
                 this.fontSizeInput = iframeDoc.createElement("input");
+                const style = iframeDoc.createElement("style");
+                style.innerText = `
+                    input::-webkit-outer-spin-button,
+                    input::-webkit-inner-spin-button {
+                        -webkit-appearance: none;
+                        margin: 0;
+                    }
+                    input[type=number] {
+                        -moz-appearance: textfield;
+                    }
+                `;
+                iframeDoc.head.appendChild(style);
                 const isDarkMode = cookie.get("color_scheme") === "dark";
                 const htmlStyle = getHtmlStyle(document);
                 const backgroundColor = getCSSVariableValue(
@@ -76,7 +88,8 @@ export class FontSizeSelector extends Component {
                     backgroundColor: backgroundColor,
                     color: color,
                 });
-                this.fontSizeInput.type = "text";
+                this.fontSizeInput.type = "number";
+                this.fontSizeInput.min = 0;
                 this.fontSizeInput.name = "font-size-input";
                 this.fontSizeInput.autocomplete = "off";
                 this.fontSizeInput.value = this.state.displayName;
