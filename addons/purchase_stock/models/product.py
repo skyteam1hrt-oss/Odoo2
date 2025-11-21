@@ -118,13 +118,9 @@ class ProductProduct(models.Model):
         ])
         move_domain = Domain.AND([
             move_domain,
-            self._get_monthly_demand_moves_location_domain(),
+            self._get_monthly_demand_moves_location_domain(warehouse_id),
         ])
-        if warehouse_id:
-            move_domain = Domain.AND([
-                move_domain,
-                [('location_id.warehouse_id', '=', warehouse_id)]
-            ])
+
         move_qty_by_products = self.env['stock.move']._read_group(move_domain, ['product_id'], ['product_qty:sum'])
         qty_by_product = {product.id: qty for product, qty in move_qty_by_products}
 
@@ -139,12 +135,33 @@ class ProductProduct(models.Model):
             product.monthly_demand = qty_by_product.get(product.id, 0) / factor
 
     @api.model
-    def _get_monthly_demand_moves_location_domain(self):
-        return Domain.OR([
+    def _get_monthly_demand_moves_location_domain(self, warehouse_id=False):
+        """ Returns all moves coming from the selected warehouse that are:
+                - going to customer locations or used in production
+                - going to other warehouses (eg. central warehouse dispatching to stores)
+
+            :param warehouse_id: used in a multiwarehouse setup."""
+        from_selected_warehouse, to_other_warehouse = Domain.TRUE, Domain.TRUE
+        if warehouse_id:
+            from_selected_warehouse = [('location_id.warehouse_id', '=', warehouse_id)]
+            to_other_warehouse = Domain.AND([
+                [('location_dest_id.warehouse_id.id', '!=', warehouse_id)],
+                [('location_dest_id.name', '!=', 'Inventory adjustment')],
+            ])
+
+        to_customers_or_prod = Domain.OR([
             [('location_dest_usage', 'in', ['customer', 'production'])],
             Domain.AND([
                 [('location_final_id.usage', '=', 'customer')],
                 [('move_dest_ids', '=', False)],
+            ])
+        ])
+
+        return Domain.AND([
+            from_selected_warehouse,
+            Domain.OR([
+                to_customers_or_prod,
+                to_other_warehouse,
             ])
         ])
 
