@@ -375,9 +375,6 @@
     <BuilderRow label.translate="Tax Indication">
         <BuilderCheckbox action="'websiteConfig'" actionParam="{ views: ['website_sale.tax_indication'] }"/>
     </BuilderRow>
-    <BuilderRow label.translate="Tags">
-        <BuilderCheckbox action="'websiteConfig'" actionParam="{ views: ['website_sale.product_tags'] }"/>
-    </BuilderRow>
     <BuilderRow label.translate="Terms and Conditions">
         <BuilderCheckbox
             action="'websiteConfig'"
@@ -391,6 +388,16 @@
         <BuilderCheckbox
             action="'websiteConfig'"
             actionParam="{ views: ['website_sale.product_search'] }"
+        />
+    </BuilderRow>
+    <BuilderRow label.translate="Tags">
+        <MultiRecordSelector
+            t-props="getMultiRecordSelectorProps('product_tag_ids')"
+        />
+    </BuilderRow>
+    <BuilderRow label.translate="Variant tags" t-if="domState.variantID">
+        <MultiRecordSelector
+            t-props="getMultiRecordSelectorProps('additional_product_tag_ids')"
         />
     </BuilderRow>
 </t>
