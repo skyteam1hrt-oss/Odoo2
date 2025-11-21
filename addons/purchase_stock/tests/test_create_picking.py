@@ -634,8 +634,10 @@ class TestCreatePicking(ProductVariantsCommon):
             'price': 12.0,
         })
 
+        reference = self.env['stock.reference'].create({'name': 'reference'})
         # Create initial procurement that will generate the initial move and its picking.
         create_run_procurement(product, 50, {
+            'reference_ids': reference,
             'warehouse_id': picking_type_out.warehouse_id,
             'partner_id': vendor
         })
@@ -649,18 +651,18 @@ class TestCreatePicking(ProductVariantsCommon):
         self.assertEqual(purchase_order_line.product_qty, 50, 'The purchase order line qty should be the same as the move.')
 
         # Create procurement to decrease quantity in the initial move and the related RFQ.
-        create_run_procurement(product, -10.00)
+        create_run_procurement(product, -10.00, {'reference_ids': reference})
         self.assertEqual(customer_move.product_uom_qty, 40, 'The demand on the initial move should have been decreased when merged with the procurement.')
         self.assertEqual(purchase_order_line.product_qty, 40, 'The demand on the Purchase Order should have been decreased since it is still a RFQ.')
 
         # Create procurement to increase quantity on the initial move and the related RFQ.
-        create_run_procurement(product, 5.00)
+        create_run_procurement(product, 5.00, {'reference_ids': reference})
         self.assertEqual(customer_move.product_uom_qty, 45, 'The demand on the initial move should have been increased when merged with the procurement.')
         self.assertEqual(purchase_order_line.product_qty, 45, 'The demand on the Purchase Order should have been increased since it is still a RFQ.')
 
         purchase_order.button_confirm()
         # Create procurement to decrease quantity in the initial move but not the confirmed PO.
-        create_run_procurement(product, -10.00)
+        create_run_procurement(product, -10.00, {'reference_ids': reference})
         self.assertEqual(customer_move.product_uom_qty, 35, 'The demand on the initial move should have been decreased when merged with the procurement.')
         self.assertEqual(purchase_order_line.product_qty, 45, 'The demand on the Purchase Order should not have been decreased since it is has been confirmed.')
         purchase_orders = self.env['purchase.order'].search([('partner_id', '=', partner.id)])
