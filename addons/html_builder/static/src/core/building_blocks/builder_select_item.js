@@ -15,6 +15,11 @@ export class BuilderSelectItem extends Component {
         label: { type: String, optional: true },
         className: { type: String, optional: true },
         slots: { type: Object, optional: true },
+        buttonOptions: {
+            type: Object,
+            optional: true,
+            shape: { icon: String, title: String, onClick: Function },
+        },
     };
     static defaultProps = {
         className: "",

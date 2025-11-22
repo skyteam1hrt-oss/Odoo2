@@ -2186,12 +2186,32 @@ $o-base-website-values-palette: (
     'menu-border-width': null, // Default to classes used on the template
     'menu-border-style': solid, // Default to classes used on the template
     'menu-border-radius': null, // Default to classes used on the template
-    'menu-box-shadow': null, // Default to classes used on the template
+    'menu-box-shadow-style': null,
+    'menu-shadow-class': 'shadow-sm', // '' / 'shadow' / 'shadow-sm' / 'shadow-lg'
     'sidebar-width': 18.75rem, // 300px
 
     'footer-template': 'default',
     'footer-effect': null, // null / 'slideout_slide_hover' / 'slideout_shadow'
     'footer-scrolltop': false,
+
+    // Box shadows
+    'box-shadow-color': rgba(0, 0, 0, 0.12),
+    'box-shadow-offset-x': 0px,
+    'box-shadow-offset-y': 4px,
+    'box-shadow-blur-radius': 16px,
+    'box-shadow-spread-radius': 0px,
+
+    'box-shadow-sm-color': rgba(0, 0, 0, .1),
+    'box-shadow-sm-offset-x': 0px,
+    'box-shadow-sm-offset-y': 1px,
+    'box-shadow-sm-blur-radius': 3px,
+    'box-shadow-sm-spread-radius': 0px,
+
+    'box-shadow-lg-color': rgba(0, 0, 0, .175),
+    'box-shadow-lg-offset-x': 0px,
+    'box-shadow-lg-offset-y': 12px,
+    'box-shadow-lg-blur-radius': 32px,
+    'box-shadow-lg-spread-radius': 0px,
 );
 $o-font-aliases-to-keys: (
     'base': 'font',
@@ -2224,7 +2244,7 @@ $o-website-values-palettes: (
         'btn-padding-y-lg': 1rem,
         'btn-padding-x-lg': 2.5rem,
         'btn-border-radius-lg': 2rem,
-    ),
+),
 ) !default;
 $o-website-values-palette-number: 1 !default;
 
@@ -2268,7 +2288,7 @@ $o-base-theme-font-configs: (
         // page loading performances. This should always be kept as the first
         // font defined in $o-base-theme-font-configs.
         'family': $o-system-fonts,
-    ),
+),
 ) !default;
 $o-theme-font-configs: (
     'Roboto': (
@@ -2302,7 +2322,7 @@ $o-theme-font-configs: (
     'Inter': (
         'family': ('Inter', sans-serif),
         'url': 'Inter:300,300i,400,400i,700,700i',
-    ),
+),
 ) !default;
 
 //------------------------------------------------------------------------------
