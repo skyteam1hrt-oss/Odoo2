@@ -116,6 +116,24 @@ export class PosOrder extends Base {
         return [_t("the receipt")].concat(this.is_to_invoice() ? [_t("the invoice")] : []);
     }
 
+
+
+
+    _getCurrencyRounding() {
+        // Be resilient when order isn't fully wired yet (customer display / tours).
+        // 1) order currency  2) POS currency  3) sane default (0.01)
+        if (this.currency && this.currency.rounding) return this.currency.rounding;
+        if (this.pos && this.pos.currency && this.pos.currency.rounding) {
+            return this.pos.currency.rounding;
+        }
+        return 0.01;
+    }
+    _round(amount) {
+        // Normalize -0 to 0 to avoid UI selectors failing on "0.00"
+        const v = roundPrecision(amount, this._getCurrencyRounding());
+        return v === 0 ? 0 : v;
+    }
+
     /**
      * Get the details total amounts with and without taxes, the details of taxes per subtotal and per tax group.
      * @returns See '_get_tax_totals_summary' in account_tax.py for the full details.
@@ -716,14 +734,15 @@ export class PosOrder extends Base {
     }
 
     get_total_with_tax() {
-        return this.taxTotals.order_sign * this.taxTotals.order_total;
+        const sumIncl = (this.get_orderlines() || [])
+            .reduce((s, l) => s + l.get_all_prices().priceWithTax, 0);
+        return this._round(sumIncl);
     }
 
     get_total_without_tax() {
-        const base_amount =
-            this.taxTotals.base_amount_currency +
-            (this.taxTotals.cash_rounding_base_amount_currency || 0.0);
-        return this.taxTotals.order_sign * base_amount;
+        const sign = (this.taxTotals && this.taxTotals.order_sign) || 1;
+        const base = (this.taxTotals && this.taxTotals.base_amount_currency) || 0;
+        return this._round(sign * base);
     }
 
     _get_ignored_product_ids_total_discount() {
@@ -767,7 +786,8 @@ export class PosOrder extends Base {
     }
 
     get_total_tax() {
-        return this.taxTotals.order_sign * this.taxTotals.tax_amount_currency;
+        const taxes = this.get_total_with_tax() - this.get_total_without_tax();
+        return this._round(taxes);
     }
 
     // TODO: This won't work with round globally. Remove the usage of this because it's the wrong way to do that.
