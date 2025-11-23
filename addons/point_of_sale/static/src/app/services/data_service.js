@@ -134,10 +134,11 @@ export class PosData extends Reactive {
         await this.indexedDB.reset();
     }
 
-    async initIndexedDB(relations) {
+    async initIndexedDB(relations, retry = true) {
         // This method initializes indexedDB with all models loaded into the PoS. The default key is ID.
         // But some models have another key configured in data_service_options.js. These models are
         // generally those that can be created in the frontend.
+        const version = localStorage.getItem(this.databaseName) || 1;
         const allModelNames = Array.from(
             new Set([...Object.keys(relations), ...Object.keys(this.opts.databaseTable)])
         );
@@ -146,9 +147,22 @@ export class PosData extends Reactive {
             return [key, model];
         });
 
-        return new Promise((resolve) => {
-            this.indexedDB = new IndexedDB(this.databaseName, false, models, resolve);
+        await new Promise((resolve) => {
+            this.indexedDB = new IndexedDB(this.databaseName, version, models, resolve);
+            localStorage.setItem(this.databaseName, version);
         });
+
+        const store = this.indexedDB.getStoreNames();
+        if (
+            retry &&
+            store?.length &&
+            allModelNames?.length &&
+            JSON.stringify(store.sort()) !== JSON.stringify(allModelNames.sort())
+        ) {
+            this.indexedDB.db.close();
+            localStorage.setItem(this.databaseName, parseInt(version) + 1);
+            await this.initIndexedDB(relations, false);
+        }
     }
 
     async synchronizeLocalDataInIndexedDB() {

@@ -15,6 +15,13 @@ export default class IndexedDB {
         this.databaseEventListener(whenReady);
     }
 
+    getStoreNames() {
+        if (!this.db) {
+            return [];
+        }
+        return Array.from(this.db.objectStoreNames);
+    }
+
     databaseEventListener(whenReady) {
         const indexedDB =
             window.indexedDB || window.mozIndexedDB || window.webkitIndexedDB || window.msIndexedDB;
@@ -87,9 +94,16 @@ export default class IndexedDB {
             whenReady();
         };
         dbInstance.onupgradeneeded = (event) => {
+            const allNames = new Set();
             for (const [id, storeName] of this.dbStores) {
+                allNames.add(storeName);
                 if (!event.target.result.objectStoreNames.contains(storeName)) {
                     event.target.result.createObjectStore(storeName, { keyPath: id });
+                }
+            }
+            for (const name of event.currentTarget.result.objectStoreNames) {
+                if (!allNames.has(name)) {
+                    event.target.result.deleteObjectStore(name);
                 }
             }
         };
@@ -199,7 +213,7 @@ export default class IndexedDB {
         return results;
     }
 
-    getNewTransaction(dbStore) {
+    async getNewTransaction(dbStore) {
         try {
             if (!this.db) {
                 return false;
