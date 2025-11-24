@@ -63,12 +63,14 @@ export class CustomizeWebsitePlugin extends Plugin {
             CustomizeWebsiteColorAction,
             SwitchThemeAction,
             AddLanguageAction,
-            CustomizeBodyBgTypeAction,
             CustomizeButtonStyleAction,
             WebsiteConfigAction,
             PreviewableWebsiteConfigAction,
             TemplatePreviewableWebsiteConfigAction,
             SelectTemplateAction,
+            ToggleBodyBgImageAction,
+            ReplaceBodyBgImageAction,
+            RemoveBodyBgImageAction,
         },
         color_combination_getters: withSequence(5, (el, actionParam) => {
             const combination = actionParam.combinationColor;
@@ -473,80 +475,66 @@ export class AddLanguageAction extends BuilderAction {
     }
 }
 
-export class CustomizeBodyBgTypeAction extends BuilderAction {
-    static id = "customizeBodyBgType";
+export class ToggleBodyBgImageAction extends BuilderAction {
+    static id = "toggleBodyBgImage";
     static dependencies = ["builderActions", "history", "customizeWebsite"];
-    isApplied({ value }) {
+    isApplied() {
+        return !!this.dependencies.customizeWebsite.getWebsiteVariableValue("body-image");
+    }
+    async setBodyBgState(state) {
+        await this.dependencies.customizeWebsite.customizeWebsiteVariables({
+            "body-image-type": `'${state.type}'`,
+            "body-image": state.image ? `'${state.image}'` : "",
+        });
+        this.dispatchTo("trigger_dom_updated");
+    }
+    getCurrentState() {
+        return {
+            type:
+                this.dependencies.customizeWebsite.getWebsiteVariableValue("body-image-type") ||
+                "image",
+            image: this.dependencies.customizeWebsite.getWebsiteVariableValue("body-image") || "",
+        };
+    }
+    async commitState(oldState, newState) {
+        this.dependencies.history.applyCustomMutation({
+            apply: async () => await this.setBodyBgState(newState),
+            revert: async () => await this.setBodyBgState(oldState),
+        });
+    }
+    async apply({ editingElement: el } = {}) {
         const getAction = this.dependencies.builderActions.getAction;
-        const currentValue = getAction("customizeBodyBgType").getValue();
-        // NONE has no extra quote, other values have
-        return [`'${value}'`, value].includes(currentValue);
-    }
-    getValue() {
-        const bgImage = getComputedStyle(this.document.querySelector("#wrapwrap"))[
-            "background-image"
-        ];
-        if (bgImage === "none") {
-            return "NONE";
-        }
-        const style = getHtmlStyle(this.document);
-        return getCSSVariableValue("body-image-type", style);
-    }
-    async load({ editingElement: el, params, value, historyImageSrc }) {
-        const getAction = this.dependencies.builderActions.getAction;
-        const oldValue = getAction("customizeBodyBgType").getValue({ params });
-        const oldImageSrc =
-            this.dependencies.customizeWebsite.getWebsiteVariableValue("body-image");
-        let imageSrc = "";
-        if (value === "NONE") {
-            await this.dependencies.customizeWebsite.customizeWebsiteVariables({
-                "body-image-type": "'image'",
-                "body-image": "",
-            });
-        } else {
-            const imageEl = historyImageSrc || (await getAction("replaceBgImage").load({ el }));
-            if (imageEl) {
-                imageSrc = imageEl.src;
-                await this.dependencies.customizeWebsite.customizeWebsiteVariables({
-                    "body-image-type": `'${value}'`,
-                    "body-image": `'${imageSrc}'`,
-                });
-            } else {
-                imageSrc = NO_IMAGE_SELECTION;
-            }
-        }
-        return { imageSrc, oldImageSrc, oldValue };
-    }
-    apply({ editingElement, params, value, loadResult: { imageSrc, oldImageSrc, oldValue } }) {
-        if (imageSrc === NO_IMAGE_SELECTION) {
+        const { type: currentType, image: currentImage } = this.getCurrentState();
+        const oldState = { type: currentType, image: currentImage };
+
+        const imageEl = await getAction("replaceBgImage").load({ el });
+        if (!imageEl) {
             return;
         }
-        const getAction = this.dependencies.builderActions.getAction;
-        this.dependencies.history.addCustomMutation({
-            apply: () => {
-                this.services.ui.block({ delay: 2500 });
-                getAction("customizeBodyBgType")
-                    .load({ editingElement, params, value, historyImageSrc: imageSrc })
-                    .then(() => {
-                        this.dispatchTo("trigger_dom_updated");
-                    })
-                    .finally(() => this.services.ui.unblock());
-            },
-            revert: () => {
-                this.services.ui.block({ delay: 2500 });
-                getAction("customizeBodyBgType")
-                    .load({
-                        editingElement,
-                        params,
-                        value: oldValue,
-                        historyImageSrc: oldImageSrc,
-                    })
-                    .then(() => {
-                        this.dispatchTo("trigger_dom_updated");
-                    })
-                    .finally(() => this.services.ui.unblock());
-            },
-        });
+        const newState = { type: currentType, image: imageEl.src };
+        await this.commitState(oldState, newState);
+    }
+    async clean() {
+        const { type: currentType, image: currentImage } = this.getCurrentState();
+        const oldState = { type: currentType, image: currentImage };
+        const newState = { type: "image", image: "" };
+        await this.commitState(oldState, newState);
+    }
+}
+
+export class ReplaceBodyBgImageAction extends BuilderAction {
+    static id = "replaceBodyBgImage";
+    static dependencies = ["builderActions"];
+    apply(context) {
+        return this.dependencies.builderActions.getAction("toggleBodyBgImage").apply(context);
+    }
+}
+
+export class RemoveBodyBgImageAction extends BuilderAction {
+    static id = "removeBodyBgImage";
+    static dependencies = ["builderActions"];
+    apply() {
+        return this.dependencies.builderActions.getAction("toggleBodyBgImage").clean();
     }
 }
 
