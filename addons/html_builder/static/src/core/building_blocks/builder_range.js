@@ -1,4 +1,5 @@
-import { Component, useRef } from "@odoo/owl";
+import { Component, useRef, useSubEnv } from "@odoo/owl";
+import { convertNumericToUnit, getHtmlStyle } from "@html_editor/utils/formatting";
 import {
     basicContainerBuilderComponentProps,
     useActionInfo,
@@ -7,6 +8,7 @@ import {
     useInputDebouncedCommit,
 } from "../utils";
 import { BuilderComponent } from "./builder_component";
+import { BuilderNumberInput } from "./builder_number_input";
 
 export class BuilderRange extends Component {
     static template = "html_builder.BuilderRange";
@@ -18,6 +20,9 @@ export class BuilderRange extends Component {
         displayRangeValue: { type: Boolean, optional: true },
         computedOutput: { type: Function, optional: true },
         unit: { type: String, optional: true },
+        saveUnit: { type: String, optional: true },
+        applyWithUnit: { type: Boolean, optional: true },
+        withNumberInput: { type: Boolean, optional: true },
     };
     static defaultProps = {
         ...BuilderComponent.defaultProps,
@@ -25,10 +30,43 @@ export class BuilderRange extends Component {
         max: 100,
         step: 1,
         displayRangeValue: false,
+        applyWithUnit: true,
+        withNumberInput: false,
     };
-    static components = { BuilderComponent };
+    static components = { BuilderComponent, BuilderNumberInput };
 
     setup() {
+        if (this.props.saveUnit && !this.props.unit) {
+            throw new Error("'unit' must be defined to use the 'saveUnit' props");
+        }
+
+        // this.syncedComponents keeps track of this component (BuilderRange),
+        // as well as the optional BuilderNumberInput. When a preview or commit
+        // happens on one of them, onBuilderComponentStateChange is called, and
+        // in case of a preview, the change is propagated to the other.
+        this.syncedComponents = new Set();
+        const registerSyncedBuilderComponent = (component) => {
+            if (!component) {
+                return () => {};
+            }
+            this.syncedComponents.add(component);
+            return () => {
+                this.syncedComponents.delete(component);
+            };
+        };
+        const onBuilderComponentStateChange = ({ component, reason, value } = {}) => {
+            if (!component || !this.syncedComponents.has(component)) {
+                return;
+            }
+            if (reason === "preview" && value !== undefined) {
+                this.propagatePreviewValue(value);
+            }
+        };
+        useSubEnv({
+            registerSyncedBuilderComponent,
+            onBuilderComponentStateChange,
+        });
+
         this.info = useActionInfo();
         useBuilderComponent();
         const { state, commit, preview } = useInputBuilderComponent({
@@ -46,19 +84,47 @@ export class BuilderRange extends Component {
     }
 
     formatRawValue(value) {
-        if (this.props.unit) {
-            // Remove the unit
-            value = value.slice(0, -this.props.unit.length);
+        const { unit, saveUnit } = this.props;
+        if (!value || !unit) {
+            return value;
         }
-        return value;
+        if (saveUnit) {
+            const match = value.match(/(?<savedValue>[\d.e+-]+)(?<savedUnit>\w*)/);
+            if (!match?.groups) {
+                return value;
+            }
+            const { savedValue, savedUnit } = match.groups;
+            const numericValue = parseFloat(savedValue);
+            if (Number.isNaN(numericValue)) {
+                return value;
+            }
+            const convertedValue = convertNumericToUnit(
+                numericValue,
+                savedUnit || saveUnit,
+                unit,
+                getHtmlStyle(this.env.getEditingElement().ownerDocument)
+            );
+            return `${convertedValue}`;
+        }
+        return value.endsWith(unit) ? value.slice(0, -unit.length) : value;
     }
 
     parseDisplayValue(value) {
-        if (this.props.unit) {
-            // Add the unit
-            value = `${value}${this.props.unit}`;
+        if (!value) {
+            return value;
         }
-        return value;
+
+        const { unit, saveUnit, applyWithUnit } = this.props;
+
+        let out = value;
+        if (unit && saveUnit) {
+            const num = typeof value === "number" ? value : parseFloat(value);
+            const style = getHtmlStyle(this.env.getEditingElement().ownerDocument);
+            out = convertNumericToUnit(num, unit, saveUnit, style);
+        }
+
+        const suffix = unit && applyWithUnit ? saveUnit ?? unit : "";
+        return `${out}${suffix}`;
     }
 
     onChange(e) {
@@ -114,5 +180,13 @@ export class BuilderRange extends Component {
 
     get max() {
         return this.props.min > this.props.max ? this.props.min : this.props.max;
+    }
+
+    propagatePreviewValue(value) {
+        for (const component of this.syncedComponents) {
+            if (component.state && "value" in component.state) {
+                component.state.value = value;
+            }
+        }
     }
 }

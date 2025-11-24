@@ -6,7 +6,15 @@ import {
 import { BuilderAction } from "@html_builder/core/builder_action";
 import { HistoryPlugin } from "@html_editor/core/history_plugin";
 import { expect, test, describe } from "@odoo/hoot";
-import { advanceTime, animationFrame, click, freezeTime, waitFor } from "@odoo/hoot-dom";
+import {
+    advanceTime,
+    animationFrame,
+    click,
+    fill,
+    freezeTime,
+    press,
+    waitFor,
+} from "@odoo/hoot-dom";
 import { xml } from "@odoo/owl";
 import { contains, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { delay } from "@web/core/utils/concurrency";
@@ -149,4 +157,61 @@ test("keeping an arrow key pressed should commit only once", async () => {
     ]);
     await advanceTime(550);
     expect.verifySteps(["commit 18", "customAction 18"]);
+});
+
+test("should syncronize previews", async () => {
+    addBuilderAction({
+        customAction: class extends BuilderAction {
+            static id = "customAction";
+            getValue({ editingElement }) {
+                return editingElement.innerHTML;
+            }
+            apply({ isPreviewing }) {
+                expect.step(`customAction isPreviewing: ${isPreviewing}`);
+            }
+        },
+    });
+    addBuilderOption(
+        class extends BaseOptionComponent {
+            static selector = ".test-options-target";
+            static template = xml`<BuilderRange withNumberInput="true" action="'customAction'"/>`;
+        }
+    );
+    await setupHTMLBuilder(`
+        <div class="test-options-target">10</div>
+    `);
+
+    // Change the value using the number input.
+    // Fill without pressing Enter will trigger a preview.
+    await contains(":iframe .test-options-target").click();
+    await contains(".options-container input[type='text']").click();
+    await fill("9");
+    expect.verifySteps(["customAction isPreviewing: true"]);
+
+    // Verify that the slider value is updated during preview
+    await animationFrame();
+    await expect(".options-container input[type='range']").toHaveValue(9);
+    expect.verifySteps([]);
+
+    // Click somewhere to commit the change
+    await contains(":iframe .test-options-target").click();
+    expect.verifySteps(["customAction isPreviewing: false"]);
+    await expect(".options-container input[type='range']").toHaveValue(9);
+
+    // Change the value using the slider input.
+    // Pressing arrow key will trigger a preview.
+    await contains(":iframe .test-options-target").click();
+    await contains(".options-container input[type='range']").click();
+    await press("ArrowUp");
+    expect.verifySteps(["customAction isPreviewing: true"]);
+
+    // Verify that the number input value is updated during preview
+    await animationFrame();
+    await expect(".options-container input[type='text']").toHaveValue(10);
+    expect.verifySteps([]);
+
+    // Slider changes are committed automatically after a short delay
+    await advanceTime(1200);
+    await expect.verifySteps(["customAction isPreviewing: false"]);
+    await expect(".options-container input[type='text']").toHaveValue(10);
 });
