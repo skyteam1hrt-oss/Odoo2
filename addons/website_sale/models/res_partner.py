@@ -1,11 +1,14 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import _, api, models
+from odoo import _, api, models, fields
+from odoo.fields import Domain
 from odoo.http import request
 
 
 class ResPartner(models.Model):
     _inherit = 'res.partner'
+
+    is_pickup_location = fields.Boolean() # Whether it is a pickup point address.
 
     @api.onchange('property_product_pricelist')
     def _onchange_property_product_pricelist(self):
@@ -44,6 +47,9 @@ class ResPartner(models.Model):
         )
 
         return frontend_writable_fields
+
+    def _get_delivery_address_domain(self):
+        return super()._get_delivery_address_domain() & Domain('is_pickup_location', '=', False)
 
     def write(self, vals):
         res = super().write(vals)

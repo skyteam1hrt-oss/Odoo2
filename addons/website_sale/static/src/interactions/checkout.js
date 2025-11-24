@@ -4,7 +4,7 @@ import { _t } from '@web/core/l10n/translation';
 import { rpc } from '@web/core/network/rpc';
 import {
     LocationSelectorDialog
-} from '@delivery/js/location_selector/location_selector_dialog/location_selector_dialog';
+} from '@website_sale/js/location_selector/location_selector_dialog/location_selector_dialog';
 
 export class Checkout extends Interaction {
     static selector = '#shop_checkout';
@@ -12,7 +12,7 @@ export class Checkout extends Interaction {
         // Addresses
         '.card': { 't-on-click': this.changeAddress },
         // Cancel the address change to allow the redirect to the edit page to take place.
-        '.js_edit_address': { 't-on-click.stop': () => {} },
+        '.js_edit_address': { 't-on-click.stop': () => { } },
         '#use_delivery_as_billing': { 't-on-change': this.toggleBillingAddressRow },
         // Delivery methods
         '[name="o_delivery_radio"]': { 't-on-click': this.selectDeliveryMethod },
@@ -271,7 +271,7 @@ export class Checkout extends Interaction {
      * @private
      * @return {boolean}
      */
-    _canEnableMainButton(){
+    _canEnableMainButton() {
         return this._isDeliveryMethodReady() && this._isBillingAddressSelected();
     }
 
@@ -399,7 +399,7 @@ export class Checkout extends Interaction {
      * @param {HTMLInputElement} radio - The radio button linked to the delivery method.
      * @param {Boolean} disable - Whether the radio should be disabled.
      */
-    _toggleDeliveryMethodRadio(radio, disable=false) {
+    _toggleDeliveryMethodRadio(radio, disable = false) {
         const deliveryPriceBadge = this._getDeliveryPriceBadge(radio);
         radio.disabled = disable;
         if (disable) {
@@ -450,7 +450,7 @@ export class Checkout extends Interaction {
      * @return {void}
      */
     async updateAddress(addressType, partnerId) {
-        await rpc('/shop/update_address', {address_type: addressType, partner_id: partnerId});
+        await rpc('/shop/update_address', { address_type: addressType, partner_id: partnerId });
     }
 
     // #=== DELIVERY FLOW ===#
@@ -505,7 +505,7 @@ export class Checkout extends Interaction {
      * @return {Object} The delivery rate data.
      */
     async _getDeliveryRate(radio) {
-        return await rpc('/shop/get_delivery_rate', {'dm_id': radio.dataset.dmId});
+        return await rpc('/shop/get_delivery_rate', { 'dm_id': radio.dataset.dmId });
     }
 
     /**
@@ -516,7 +516,7 @@ export class Checkout extends Interaction {
      * @return {Object} The result values.
      */
     async _setDeliveryMethod(dmId) {
-        return await rpc('/shop/set_delivery_method', {'dm_id': dmId});
+        return await rpc('/shop/set_delivery_method', { 'dm_id': dmId });
     }
 
     /**
@@ -553,7 +553,7 @@ export class Checkout extends Interaction {
      * @return {void}
      */
     async _setPickupLocation(pickupLocationData) {
-        await rpc('/website_sale/set_pickup_location', {pickup_location_data: pickupLocationData});
+        await rpc('/website_sale/set_pickup_location', { pickup_location_data: pickupLocationData });
     }
 
     // #=== GETTERS & SETTERS ===#

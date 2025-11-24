@@ -140,10 +140,6 @@
             'website_sale/static/src/js/product_list/*',
             'website_sale/static/src/js/product_template_attribute_line/*',
             'website_sale/static/src/js/quantity_buttons/*',
-
-            # Location selector components are defined in `delivery` to share the codebase with the
-            # backend.
-            'delivery/static/src/js/location_selector/**/*',
             'website_sale/static/src/js/location_selector/**/*',
         ],
         'web._assets_primary_variables': [
@@ -157,6 +153,7 @@
             'website_sale/static/src/js/tours/website_sale_shop.js',
             'website_sale/static/src/xml/website_sale.xml',
             'website_sale/static/src/scss/kanban_record.scss',
+            'website_sale/static/src/js/location_selector/**/*',
         ],
         'website.website_builder_assets': [
             'website_sale/static/src/js/website_sale_form_editor.js',
@@ -186,7 +183,7 @@
             'website_sale/static/tests/builder/**/*',
         ],
         'web.assets_unit_tests_setup': [
-            'delivery/static/src/js/location_selector/**/*',
+            'website_sale/static/src/js/location_selector/**/*',
             'website_sale/static/src/interactions/**/*',
             'website_sale/static/src/snippets/s_dynamic_snippet_products/dynamic_snippet_products.js',
             'website_sale/static/src/js/website_sale_utils.js',
