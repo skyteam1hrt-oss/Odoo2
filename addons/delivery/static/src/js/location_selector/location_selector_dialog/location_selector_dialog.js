@@ -104,16 +104,20 @@ export class LocationSelectorDialog extends Component {
             console.error(error);
         } else {
             this._updateLocations(pickup_locations);
-            if (!this.state.locations.find(l => String(l.id) === this.state.selectedLocationId)) {
-                this.state.selectedLocationId = this.state.locations[0]
-                                                ? String(this.state.locations[0].id)
-                                                : false;
-            }
+            this._selectLocation();
         }
     }
 
     _updateLocations(locations) {
         this.state.locations = locations;
+    }
+
+    _selectLocation() {
+        if (!this.locations.find(l => String(l.id) === this.state.selectedLocationId)) {
+            this.state.selectedLocationId = this.locations[0]
+                ? String(this.locations[0].id)
+                : false;
+        }
     }
 
     /**

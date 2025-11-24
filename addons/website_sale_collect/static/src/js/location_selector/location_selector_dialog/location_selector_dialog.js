@@ -80,6 +80,7 @@ patch(LocationSelectorDialog.prototype, {
      */
     setSelectedCountry(countryData) {
         this.state.selectedCountryData = countryData;
+        this._selectLocation();
     },
 
     get locations() {
@@ -97,11 +98,10 @@ patch(LocationSelectorDialog.prototype, {
         }
         this.state.locations = locations.pickup_location_data;
         this.state.countries = locations.country_data;
-        if (this.state.countries) {
-            const selectedCountryData = this.props.countryCode? this.state.countries.find(
+        if (this.state.countries && !this.state.selectedCountryData.code) {
+            this.state.selectedCountryData = this.props.countryCode ? this.state.countries.find(
                 (country) => country.value.code === this.props.countryCode
             ).value : this.state.countries[0].value;
-            this.setSelectedCountry(selectedCountryData);
         }
     },
 });
