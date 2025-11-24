@@ -40,7 +40,7 @@ export class CollaborationPlugin extends Plugin {
         set_attribute_overrides: this.setAttribute.bind(this),
 
         history_step_processors: this.processHistoryStep.bind(this),
-        unreversible_step_predicates: this.isUnreversibleStep.bind(this),
+        reversible_step_predicates: this.isReversibleStep.bind(this),
     };
     static shared = [
         "getBranchIds",
@@ -80,8 +80,8 @@ export class CollaborationPlugin extends Plugin {
     /**
      * @param {HistoryStep} step
      */
-    isUnreversibleStep(step) {
-        return step.peerId !== this.peerId;
+    isReversibleStep(step) {
+        return step.peerId === this.peerId;
     }
     /**
      * @param {Node} node
