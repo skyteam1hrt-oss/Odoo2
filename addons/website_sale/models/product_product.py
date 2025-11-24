@@ -245,13 +245,8 @@ class ProductProduct(models.Model):
             self.env['product.product.price']._run_cron_calculate_price_for_pricelist_products()
         return res
 
-    def unlink(self):
-        """Unlink the product price when deleting the product."""
-        self.env['product.product.price'].search([('product_product_id', 'in', self.ids)]).unlink()
-        super().unlink()
-
     def _invalidate_product_price(self):
         if self.env['res.groups']._is_feature_enabled('product.group_product_pricelist') and self:
             self.env['product.product.price'].search([
                 ('product_product_id', 'in', self.ids)
-            ])._invalidate_price()
+            ])._invalidate()

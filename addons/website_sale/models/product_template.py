@@ -256,10 +256,6 @@ class ProductTemplate(models.Model):
             )
 
     #=== CRUD METHODS ===#
-    def create(self, vals_list):
-        templates = super().create(vals_list)
-        templates.product_variant_ids._create_product_price()
-        return templates
 
     def write(self, vals):
         # Clear empty ecommerce description content to avoid side-effects on product pages
@@ -907,11 +903,9 @@ class ProductTemplate(models.Model):
                     price_domain &= Domain('price', '>=', min_price)
                 if max_price:
                     price_domain &= Domain('price', '<=', max_price)
-                domains.append(
-                    Domain(
-                        'id', 'in', self.env['product.product.price']._search(price_domain).select('product_tmpl_id'),
-                    )
-                )
+                domains.append(Domain('id', 'in', self.env['product.product.price'].sudo()._search(
+                    price_domain
+                ).select('product_tmpl_id')))
             else:
                 if min_price:
                     domains.append([('list_price', '>=', min_price)])

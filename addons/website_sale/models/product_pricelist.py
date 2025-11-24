@@ -66,12 +66,14 @@ class ProductPricelist(models.Model):
                 self = self.with_context(default_company_id=vals['company_id'])
         pricelists = super().create(vals_list)
         if pricelists:
-            pricelists._create_product_price_from_pricelists()
+            pricelists._create_product_price()
             self.env.registry.clear_cache()
         return pricelists
 
-    def _create_product_price_from_pricelists(self):
+    def _create_product_price(self):
         """Create product.product.price records for all products for given pricelists."""
+        if not self.env['res.groups']._is_feature_enabled('product.group_product_pricelist'):
+            return
         all_products = self.env['product.product'].search([])
         ProductPrice = self.env['product.product.price']
         for pricelist_id in self:
@@ -83,11 +85,14 @@ class ProductPricelist(models.Model):
 
     def write(self, vals):
         res = super().write(vals)
+        if 'currency_id' in vals:
+            ProductPrice = self.env['product.product.price']
+            ProductPrice.search(['pricelist_id', 'in', self.ids])._invalidate()
+            ProductPrice._run_cron_calculate_price_for_pricelist_products()
         self and self.env.registry.clear_cache()
         return res
 
     def unlink(self):
-        self.env['product.product.price'].search([('pricelist_id', 'in', self.ids )]).unlink()
         res = super().unlink()
         self and self.env.registry.clear_cache()
         return res

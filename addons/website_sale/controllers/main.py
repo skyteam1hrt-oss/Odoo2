@@ -241,7 +241,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
             search,
             limit=None,
             order=order,
-            options=options
+            options=options,
         )
         search_result = details[0].get('results', request.env['product.template']).with_context(bin_size=True)
 
@@ -364,23 +364,23 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
         filter_by_price_enabled = website.is_view_active('website_sale.filter_products_price')
         if filter_by_price_enabled:
-            if not request.pricelist:
-                # TODO Find an alternative way to obtain the domain through the search metadata.
-                Product = request.env['product.template'].with_context(bin_size=True)
-                search_term = fuzzy_search_term if fuzzy_search_term else search
-                domain = self._get_shop_domain(search_term, category, attribute_value_dict)
+            # TODO Find an alternative way to obtain the domain through the search metadata.
+            Product = request.env['product.template'].with_context(bin_size=True)
+            search_term = fuzzy_search_term if fuzzy_search_term else search
+            domain = self._get_shop_domain(search_term, category, attribute_value_dict)
 
-                # This is ~4 times more efficient than a search for the cheapest and most expensive products
-                query = Product._search(domain)
+            # This is ~4 times more efficient than a search for the cheapest and most expensive products
+            query = Product._search(domain)
+            if not request.pricelist:
                 sql = query.select(
                     SQL("COALESCE(MIN(list_price), 0), COALESCE(MAX(list_price), 0)")
                 )
                 available_min_price, available_max_price = request.env.execute_query(sql)[0]
             else:
-                ProductProductPrice = request.env['product.product.price']
+                ProductProductPrice = request.env['product.product.price'].sudo()
                 available_min_price, available_max_price = ProductProductPrice._read_group(
                     [
-                        Domain('product_tmpl_id', 'in', search_product.ids)
+                        Domain('product_tmpl_id', 'in', query.select(SQL('DISTINCT id')))
                         & Domain('pricelist_id', '=', request.pricelist.id)
                     ],
                     groupby=[],
