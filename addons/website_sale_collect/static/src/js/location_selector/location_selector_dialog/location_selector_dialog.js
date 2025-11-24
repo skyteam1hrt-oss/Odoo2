@@ -1,10 +1,5 @@
-import {
-    onWillStart,
-    useEffect,
-    useState,
-} from '@odoo/owl';
+import { useState } from '@odoo/owl';
 import { patch } from '@web/core/utils/patch';
-import { rpc } from '@web/core/network/rpc';
 import { SelectMenu } from '@web/core/select_menu/select_menu';
 import { _t } from '@web/core/l10n/translation';
 
@@ -35,30 +30,8 @@ patch(LocationSelectorDialog.prototype, {
             this.state = useState({
                 ...this.state,
                 countries: [],
-                savedZipCodes: {},
-                selectedCountry: {},
-                allPickupLocations: []
+                selectedCountryData: {},
             });
-            onWillStart(async () => {
-                this.state.countries = await this._getCountries();
-                if (this.state.countries.length > 0) {
-                    let selectedCountryCode = this.state.countries[0].value;
-                    if (this.props.countryCode) {
-                        selectedCountryCode = this.state.countries.find(
-                            (country) => country.value.code == this.props.countryCode
-                        ).value;
-                    }
-                    this.setSelectedCountry(selectedCountryCode);
-                }
-            });
-
-            // Save zipcode to current country.
-            useEffect(
-                (zipCode) => {
-                    this.state.savedZipCodes[this.state.selectedCountry.code] = zipCode;
-                },
-                () => [this.state.zipCode]
-            );
         }
     },
 
@@ -67,7 +40,7 @@ patch(LocationSelectorDialog.prototype, {
      *
      */
     get isClickAndCollect() {
-        return this.props.deliveryMethodType == 'in_store';
+        return this.props.deliveryMethodType === 'in_store';
     },
 
     _getLocationsParams() {
@@ -76,24 +49,22 @@ patch(LocationSelectorDialog.prototype, {
             params.product_id = this.props.productId;
             params.uom_id = this.props.uomId;
         }
-        if (this.isClickAndCollect && this.state.selectedCountry.code) {
-            params.country_code = this.state.selectedCountry.code;
+        if (this.isClickAndCollect && this.state.selectedCountryData.code) {
+            params.country_code = this.state.selectedCountryData.code;
         }
         return params;
     },
 
     /**
-     * Override
      * Check if country was changed for click and collect in checkout page.
      *
      * @return {Boolean} Whether we need to show tax recomputation warning.
      */
     get taxRecomputationWarning() {
         if (
-            !this.props.isProductPage &&
             this.isClickAndCollect &&
-            this.props.countryCode !== '' &&
-            this.props.countryCode !== this.state.selectedCountry.code
+            !this.props.isProductPage &&
+            this.props.countryCode !== this.state.selectedCountryData.code
         )
             return _t("This address may require to recompute taxes.");
         return "";
@@ -103,62 +74,34 @@ patch(LocationSelectorDialog.prototype, {
      * Set the selectedCountry in the state, and save the zipcode to be displayed,
      * if a previously selected country is reselected.
      *
-     * @param {String} country_code - The selected country code.
+     * @param {Object} countryData - The data (image_url, code, name) of the selected country.
      *
      * @returns {void}
      */
-    setSelectedCountry(value) {
-        this.state.selectedCountry = value;
-        this.state.zipCode = this.state.savedZipCodes[value.code];
-        this.filterLocationsByCountry(true);
+    setSelectedCountry(countryData) {
+        this.state.selectedCountryData = countryData;
     },
 
-    /**
-     * Filter locations by the selected country
-     *
-     * @returns {void}
-     */
-    filterLocationsByCountry(resetLocations = false) {
-        if (this.state.selectedCountry.code) {
-            const locations = resetLocations ? this.state.allPickupLocations : this.state.locations;
-            this.state.locations = locations.filter(
-                (l) => l.country_code == this.state.selectedCountry.code
+    get locations() {
+        if (this.isClickAndCollect && this.state.selectedCountryData.code) {
+            return this.state.locations.filter(
+                (l) => l.country_code === this.state.selectedCountryData.code
             );
         }
-
+        return super.locations;
     },
 
-    setPickupLocations(locations) {
-        super.setPickupLocations(locations);
-        this.filterLocationsByCountry();
-    },
-
-    /**
-     * Fetch the available countries for the delivery method.
-     *
-     * @private
-     * @return {Object} The result values.
-     */
-    async _getCountries() {
-        await this._updateLocations();
-        this.state.allPickupLocations = this.state.locations;
-        let countries = new Map();
-        for (const location of this.state.locations) {
-            const country_code = location.country.value.code;
-            if (!countries.has(country_code)) {
-                countries.set(country_code, location.country);
-            }
+    _updateLocations(locations) {
+        if (!this.isClickAndCollect) {
+            return super._updateLocations(...arguments);
         }
-        return [...countries.values()];
-    },
-
-    /**
-     * Override
-     * Check if list view is needed if there's  multiple countries.
-     *
-     * @return {Boolean} Whether we need to show list view.
-     */
-    get showListView() {
-        return super.showListView || this.state.countries.length > 1;
+        this.state.locations = locations.pickup_location_data;
+        this.state.countries = locations.country_data;
+        if (this.state.countries) {
+            const selectedCountryData = this.props.countryCode? this.state.countries.find(
+                (country) => country.value.code === this.props.countryCode
+            ).value : this.state.countries[0].value;
+            this.setSelectedCountry(selectedCountryData);
+        }
     },
 });

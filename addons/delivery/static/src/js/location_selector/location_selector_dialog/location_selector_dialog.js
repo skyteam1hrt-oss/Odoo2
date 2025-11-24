@@ -36,7 +36,7 @@ export class LocationSelectorDialog extends Component {
         this.debouncedOnResize = useDebounced(this.updateSize, 300);
         this.debouncedSearchButton = useDebounced(() => {
             this.state.locations = [];
-            this._updateLocations();
+            this._loadLocations();
         }, 10);
 
         onMounted(() => {
@@ -48,7 +48,7 @@ export class LocationSelectorDialog extends Component {
         // Fetch new locations when the zip code is updated.
         useEffect(
             () => {
-                this._updateLocations();
+                this._loadLocations();
                 return () => {
                     this.state.locations = []
                 };
@@ -60,6 +60,8 @@ export class LocationSelectorDialog extends Component {
     //--------------------------------------------------------------------------
     // Data Exchanges
     //--------------------------------------------------------------------------
+
+    get locations() { return this.state.locations; }
 
     /**
      * Fetch the closest pickup locations based on the zip code.
@@ -94,14 +96,14 @@ export class LocationSelectorDialog extends Component {
      * @private
      * @return {void}
      */
-    async _updateLocations() {
+    async _loadLocations() {
         this.state.error = false;
         const { pickup_locations, error } = await this._getLocations();
         if (error) {
             this.state.error = error;
             console.error(error);
         } else {
-            this.setPickupLocations(pickup_locations);
+            this._updateLocations(pickup_locations);
             if (!this.state.locations.find(l => String(l.id) === this.state.selectedLocationId)) {
                 this.state.selectedLocationId = this.state.locations[0]
                                                 ? String(this.state.locations[0].id)
@@ -110,8 +112,12 @@ export class LocationSelectorDialog extends Component {
         }
     }
 
+    _updateLocations(locations) {
+        this.state.locations = locations;
+    }
+
     /**
-     * Check if list view is needed to navigating between warehouses, if there's multiple warehouses.
+     * Hides the list view if there is only one location available.
      *
      * @return {Boolean} Whether we need to show list view.
      */
@@ -126,16 +132,6 @@ export class LocationSelectorDialog extends Component {
      */
     get selectedLocation() {
         return this.state.locations.find(l => String(l.id) === this.state.selectedLocationId);
-    }
-
-    /**
-     * Set the locations in the state.
-     *
-     * @param {String} locations
-     * @return {void}
-     */
-    setPickupLocations(locations){
-        this.state.locations = locations
     }
 
     /**
