@@ -165,7 +165,11 @@ test("should apply font size in unbreakable span without class", async () => {
     class AddUnsplittableRulePlugin extends Plugin {
         static id = "addUnsplittableRule";
         resources = {
-            unsplittable_node_predicates: (node) => node.getAttribute?.("t") === "unbreakable",
+            splittable_node_predicates: (node) => {
+                if (node.getAttribute?.("t") === "unbreakable") {
+                    return false;
+                }
+            },
         };
     }
     await testEditor({

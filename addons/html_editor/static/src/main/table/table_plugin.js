@@ -128,8 +128,11 @@ export class TablePlugin extends Plugin {
         color_apply_overrides: this.applyTableColor.bind(this),
 
         removable_node_predicates: (node, root) => !isUnremovableTableComponent(node, root),
-        unsplittable_node_predicates: (node) =>
-            node.nodeName === "TABLE" || tableInnerComponents.has(node.nodeName),
+        splittable_node_predicates: (node) => {
+            if (node.nodeName === "TABLE" || tableInnerComponents.has(node.nodeName)) {
+                return false;
+            }
+        },
         fully_selected_node_predicates: (node) => !!closestElement(node, ".o_selected_td"),
         targeted_nodes_processors: this.adjustTargetedNodes.bind(this),
         move_node_whitelist_selectors: "table",

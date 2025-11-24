@@ -143,7 +143,8 @@ export class DeletePlugin extends Plugin {
         delete_forward_line_overrides: this.deleteForwardUnmergeable.bind(this),
 
         removable_node_predicates: removableNodePredicates,
-        invalid_for_base_container_predicates: (node) => this.isUnremovable(node, this.editable),
+        valid_for_base_container_predicates: (node) => !this.isUnremovable(node, this.editable),
+        splittable_node_predicates: (node) => !!node, // default: all nodes are splittable
     };
 
     setup() {
@@ -758,7 +759,7 @@ export class DeletePlugin extends Plugin {
      * merge are reverse operations from one another).
      */
     isUnmergeable(node) {
-        return this.predicateAnyOf("unsplittable_node_predicates", node);
+        return this.checkPredicates("splittable_node_predicates", node) === false;
     }
 
     joinBlocks(left, right, commonAncestor) {

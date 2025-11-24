@@ -28,7 +28,7 @@ import { childNodeIndex } from "@html_editor/utils/position";
  */
 
 /**
- * @typedef {((node: Node) => boolean)[]} invalid_for_base_container_predicates
+ * @typedef {((node: Node) => boolean)[]} valid_for_base_container_predicates
  */
 
 export class BaseContainerPlugin extends Plugin {
@@ -39,18 +39,18 @@ export class BaseContainerPlugin extends Plugin {
     };
     static dependencies = ["selection"];
     /**
-     * Register one of the predicates for `invalid_for_base_container_predicates`
+     * Register one of the predicates for `valid_for_base_container_predicates`
      * as a property for optimization, see variants of `isCandidateForBaseContainer`.
      */
     hasNonPhrasingContentPredicate = (element) =>
         element?.nodeType === Node.ELEMENT_NODE && containsAnyNonPhrasingContent(element);
     /**
-     * The `unsplittable` predicate for `invalid_for_base_container_predicates`
+     * The `splittable` predicate for `valid_for_base_container_predicates`
      * is defined in this file and not in split_plugin because it has to be removed
      * in a specific case: see `isCandidateForBaseContainerAllowUnsplittable`.
      */
-    isUnsplittablePredicate = (element) =>
-        this.predicateAnyOf("unsplittable_node_predicates", element);
+    isSplittablePredicate = (element) =>
+        this.checkPredicates("splittable_node_predicates", element) !== false;
     /** @type {import("plugins").EditorResources} */
     resources = {
         clean_for_save_handlers: this.cleanForSave.bind(this),
@@ -64,22 +64,21 @@ export class BaseContainerPlugin extends Plugin {
             }
             this.cleanEmptyStructuralContainers();
         },
-        unsplittable_node_predicates: (node) => {
-            if (node.nodeName !== "DIV") {
-                return false;
+        splittable_node_predicates: (node) => {
+            if (node.nodeName === "DIV") {
+                return this.isCandidateForBaseContainerAllowUnsplittable(node);
             }
-            return !this.isCandidateForBaseContainerAllowUnsplittable(node);
         },
-        invalid_for_base_container_predicates: [
+        valid_for_base_container_predicates: [
             (node) =>
-                !node ||
-                node.nodeType !== Node.ELEMENT_NODE ||
-                !SUPPORTED_BASE_CONTAINER_NAMES.includes(node.tagName) ||
-                isProtected(node) ||
-                isProtecting(node) ||
-                isMediaElement(node),
-            this.isUnsplittablePredicate,
-            this.hasNonPhrasingContentPredicate,
+                node &&
+                node.nodeType === Node.ELEMENT_NODE &&
+                SUPPORTED_BASE_CONTAINER_NAMES.includes(node.tagName) &&
+                !isProtected(node) &&
+                !isProtecting(node) &&
+                !isMediaElement(node),
+            this.isSplittablePredicate,
+            (node) => !this.hasNonPhrasingContentPredicate(node),
         ],
         removable_node_predicates: (node) => !!node, // default: all nodes are removable
         system_classes: [BASE_CONTAINER_CLASS],
@@ -103,7 +102,7 @@ export class BaseContainerPlugin extends Plugin {
         const closestEditable = (n) =>
             isContentEditable(n.parentElement) ? closestEditable(n.parentElement) : n;
 
-        const isUnsplittable = this.isUnsplittablePredicate(node);
+        const isUnsplittable = this.isSplittablePredicate(node);
         const isCandidateForBase = this.isCandidateForBaseContainerAllowUnsplittable(node);
 
         if (isUnsplittable || !isCandidateForBase) {
@@ -141,27 +140,28 @@ export class BaseContainerPlugin extends Plugin {
      * This function considers unsplittable and childNodes.
      */
     isCandidateForBaseContainer(element) {
-        return !this.predicateAnyOf("invalid_for_base_container_predicates", element);
+        return [true, undefined].includes(
+            this.checkPredicates("valid_for_base_container_predicates", element)
+        );
     }
 
     /**
      * Evaluate if an element would be eligible to become a baseContainer
      * without considering unsplittable.
      *
-     * This function is only meant to be used during `unsplittable_node_predicates` to
+     * This function is only meant to be used during `splittable_node_predicates` to
      * avoid an infinite loop:
      * Considering a `DIV`,
-     * - During `unsplittable_node_predicates`, one predicate should return true
+     * - During `splittable_node_predicates`, one predicate should return false
      *   if the `DIV` is NOT a baseContainer candidate (Odoo specification),
-     *   therefore `invalid_for_base_container_predicates` should be evaluated.
-     * - During `invalid_for_base_container_predicates`, one predicate should
-     *   return true if the `DIV` is unsplittable, because a node has to be
+     *   therefore `valid_for_base_container_predicates` should be evaluated.
+     * - During `valid_for_base_container_predicates`, one predicate should
+     *   return false if the `DIV` is unsplittable, because a node has to be
      *   splittable to use the featureSet associated with paragraphs.
      * Each resource has to call the other. To avoid the issue, during
-     * `unsplittable_node_predicates`, the baseContainer predicate will execute
-     * all predicates for `invalid_for_base_container_predicates` except
-     * the one using `unsplittable_node_predicates`, since it is already being
-     * evaluated.
+     * `splittable_node_predicates`, the baseContainer predicate will execute
+     * all predicates for `valid_for_base_container_predicates` except the one
+     * using `splittable_node_predicates`, since it is already being evaluated.
      *
      * In simpler terms:
      * A `DIV` is unsplittable by default;
@@ -170,15 +170,12 @@ export class BaseContainerPlugin extends Plugin {
      * oe_unbreakable) => it stays unsplittable.
      */
     isCandidateForBaseContainerAllowUnsplittable(element) {
-        for (const predicate of this.getResource("invalid_for_base_container_predicates")) {
-            if (predicate === this.isUnsplittablePredicate) {
-                continue;
-            }
-            if (predicate(element)) {
-                return false;
-            }
-        }
-        return true;
+        return !this.checkPredicatesArray(
+            this.getResource("valid_for_base_container_predicates").filter(
+                (predicate) => predicate !== this.isSplittablePredicate
+            ),
+            element
+        );
     }
 
     /**
@@ -189,16 +186,12 @@ export class BaseContainerPlugin extends Plugin {
      * compute childNodes multiple times in more complex operations.
      */
     shallowIsCandidateForBaseContainer(element) {
-        const predicates = this.getResource("invalid_for_base_container_predicates");
-        for (const predicate of predicates) {
-            if (predicate === this.hasNonPhrasingContentPredicate) {
-                continue;
-            }
-            if (predicate(element)) {
-                return false;
-            }
-        }
-        return true;
+        return !this.checkPredicatesArray(
+            this.getResource("valid_for_base_container_predicates").filter(
+                (predicate) => predicate !== this.hasNonPhrasingContentPredicate
+            ),
+            element
+        );
     }
 
     cleanForSave({ root }) {

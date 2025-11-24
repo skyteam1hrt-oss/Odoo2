@@ -3,7 +3,7 @@ declare module "plugins" {
     import { Plugin } from "@html_editor/plugin";
     import { ResourceWithSequence } from "@html_editor/utils/resource";
 
-    import { BaseContainerShared, invalid_for_base_container_predicates } from "@html_editor/core/base_container_plugin";
+    import { BaseContainerShared, valid_for_base_container_predicates } from "@html_editor/core/base_container_plugin";
     import { added_image_handlers, after_paste_handlers, before_paste_handlers, bypass_paste_image_files, clipboard_content_processors, clipboard_text_processors, ClipboardShared, paste_text_overrides } from "@html_editor/core/clipboard_plugin";
     import { content_editable_providers, content_not_editable_providers, contenteditable_to_remove_selector, valid_contenteditable_predicates } from "@html_editor/core/content_editable_plugin";
     import { before_delete_handlers, delete_backward_line_overrides, delete_backward_overrides, delete_backward_word_overrides, delete_forward_line_overrides, delete_forward_overrides, delete_forward_word_overrides, delete_handlers, delete_range_overrides, DeleteShared, functional_empty_node_predicates, is_empty_predicates, removable_descendants_providers, system_node_selectors, removable_node_predicates } from "@html_editor/core/delete_plugin";
@@ -18,7 +18,7 @@ declare module "plugins" {
     import { SanitizeShared } from "@html_editor/core/sanitize_plugin";
     import { double_click_overrides, fix_selection_on_editable_root_overrides, fully_selected_node_predicates, intangible_char_for_keyboard_navigation_predicates, is_node_editable_predicates, selection_leave_handlers, selectionchange_handlers, SelectionShared, targeted_nodes_processors, triple_click_overrides } from "@html_editor/core/selection_plugin";
     import { shortcuts, shorthands } from "@html_editor/core/shortcut_plugin";
-    import { after_split_element_handlers, before_split_block_handlers, split_element_block_overrides, SplitShared, unsplittable_node_predicates } from "@html_editor/core/split_plugin";
+    import { after_split_element_handlers, before_split_block_handlers, split_element_block_overrides, SplitShared, splittable_node_predicates } from "@html_editor/core/split_plugin";
     import { StyleShared } from "@html_editor/core/style_plugin";
     import { user_commands, UserCommandShared } from "@html_editor/core/user_command_plugin";
 
@@ -207,7 +207,7 @@ declare module "plugins" {
         eligible_link_for_selection_indication_predicates: eligible_link_for_selection_indication_predicates;
         eligible_link_for_zwnbsp_predicates: eligible_link_for_zwnbsp_predicates;
         intangible_char_for_keyboard_navigation_predicates: intangible_char_for_keyboard_navigation_predicates;
-        invalid_for_base_container_predicates: invalid_for_base_container_predicates;
+        valid_for_base_container_predicates: valid_for_base_container_predicates;
         is_empty_predicates: is_empty_predicates;
         is_link_editable_predicates: is_link_editable_predicates;
         is_node_editable_predicates: is_node_editable_predicates;
@@ -218,7 +218,7 @@ declare module "plugins" {
         savable_mutation_record_predicates: savable_mutation_record_predicates;
         removable_node_predicates: removable_node_predicates;
         reversible_step_predicates: reversible_step_predicates;
-        unsplittable_node_predicates: unsplittable_node_predicates;
+        splittable_node_predicates: splittable_node_predicates;
         valid_contenteditable_predicates: valid_contenteditable_predicates;
 
         // Processors

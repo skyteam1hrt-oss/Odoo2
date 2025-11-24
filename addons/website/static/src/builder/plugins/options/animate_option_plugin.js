@@ -56,7 +56,11 @@ export class AnimateOptionPlugin extends Plugin {
         },
         normalize_handlers: this.normalize.bind(this),
         clean_for_save_handlers: this.cleanForSave.bind(this),
-        unsplittable_node_predicates: (node) => node.classList?.contains("o_animated_text"),
+        splittable_node_predicates: (node) => {
+            if (node.classList?.contains("o_animated_text")) {
+                return false;
+            }
+        },
         collapsed_selection_toolbar_predicate: (selectionData) =>
             !!closestElement(
                 selectionData.editableSelection.commonAncestorContainer,

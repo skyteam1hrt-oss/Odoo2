@@ -33,7 +33,11 @@ export class FilePlugin extends Plugin {
             commandId: "uploadFile",
             description: _t("Upload a file"),
         }),
-        unsplittable_node_predicates: (node) => node.classList?.contains("o_file_box"),
+        splittable_node_predicates: (node) => {
+            if (node.classList?.contains("o_file_box")) {
+                return false;
+            }
+        },
         ...(this.config.allowFile &&
             this.config.allowMediaDocuments && {
                 media_dialog_extra_tabs: {

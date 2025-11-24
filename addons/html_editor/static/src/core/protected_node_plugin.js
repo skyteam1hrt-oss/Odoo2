@@ -23,9 +23,17 @@ export class ProtectedNodePlugin extends Plugin {
         normalize_handlers: withSequence(0, this.normalize.bind(this)),
         before_filter_mutation_record_handlers: this.beforeFilteringMutationRecords.bind(this),
 
-        unsplittable_node_predicates: [
-            isProtecting, // avoid merge
-            isUnprotecting,
+        splittable_node_predicates: [
+            (node) => {
+                if (isProtecting(node)) {
+                    return false;
+                }
+            }, // avoid merge
+            (node) => {
+                if (!isUnprotecting(node)) {
+                    return false;
+                }
+            },
         ],
         savable_mutation_record_predicates: this.isMutationRecordSavable.bind(this),
         removable_descendants_providers: this.filterDescendantsToRemove.bind(this),

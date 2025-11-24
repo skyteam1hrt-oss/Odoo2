@@ -50,7 +50,11 @@ export class QWebPlugin extends Plugin {
 
         system_attributes: QWEB_DATA_ATTRIBUTES,
         removable_node_predicates: (node) => !isUnremovableQWebElement(node),
-        unsplittable_node_predicates: isUnsplittableQWebElement,
+        splittable_node_predicates: (node) => {
+            if (isUnsplittableQWebElement(node)) {
+                return false;
+            }
+        },
         clipboard_content_processors: this.clearDataAttributes.bind(this),
         legit_empty_link_predicates: (linkEl) =>
             linkEl.getAttributeNames().some((name) => name.startsWith("t-")),
