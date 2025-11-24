@@ -81,6 +81,14 @@ export class BackgroundPositionOverlay extends Component {
             this.reloadSavePoint = this.props.history.makeSavePoint();
             this.dimensionOverlay();
             this.targetContainerEl.classList.add("o_we_background_positioning");
+            // Move shape and filter elements after the bg dragger to display
+            // them above the dragger.
+            [".o_we_shape", ".o_we_bg_filter"].forEach((selector) => {
+                const targetEl = this.targetContainerEl.querySelector(`:scope > ${selector}`);
+                if (targetEl) {
+                    this.bgDraggerRef.el.insertAdjacentElement("afterend", targetEl);
+                }
+            });
         });
 
         useEffect(() => {

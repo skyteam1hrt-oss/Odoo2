@@ -294,6 +294,17 @@ test("Background position overlay behavior", async () => {
     );
 });
 
+test("Background position overlay behavior with shape", async () => {
+    await dragAndDropBgImage();
+    expect(".o-overlay-container .o_we_shape").toHaveClass("o_html_builder_Connections_01");
+    expect(".o-overlay-container .o_we_bg_filter").toHaveCount(0);
+    await contains("[data-label='Color Filter'] .o_we_color_preview").click();
+    await contains(".o_popover .o_gradient_color_button").click();
+    await contains("button[data-action-id='backgroundPositionOverlay']").click();
+    await waitFor(".o-overlay-container .o_we_background_dragger", { timeout: 2000 });
+    expect(".o-overlay-container .o_we_bg_filter").toHaveCount(1);
+});
+
 async function openBgPositionOverlay(editingElement, waitSidebarUpdated) {
     await contains(editingElement).click();
     await waitSidebarUpdated();
