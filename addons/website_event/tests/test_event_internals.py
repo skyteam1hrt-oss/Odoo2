@@ -54,7 +54,6 @@ class TestEventData(EventCase, MockVisitor):
             'question_type': 'company_name',
             'event_ids': [Command.set(event.ids)],
         }])
-
         form_details = {
             '1-name-%s' % name_question.id: 'Pixis',
             '1-email-%s' % email_question.id: 'pixis@gmail.com',
@@ -68,8 +67,11 @@ class TestEventData(EventCase, MockVisitor):
             '2-event_ticket_id': ticket_id_2.id,
             '1-simple_choice-%s' % self.event_question_1.id: '5',
             '2-simple_choice-%s' % self.event_question_1.id: '9',
-            '0-simple_choice-%s' % self.event_question_2.id: '7',
+            '0-radio-%s' % self.event_question_2.id: '7',
             '0-text_box-%s' % self.event_question_3.id: 'Free Text',
+            '1-checkbox-%s' % self.event_question_4.id: '10',
+            '1-checkbox-%s' % self.event_question_4.id: '11',
+            '2-checkbox-%s' % self.event_question_4.id: '10',
             'custom-field': 'custom-value',
             'recaptcha_token_response': 'opaquetokenvalue',
         }
@@ -87,6 +89,8 @@ class TestEventData(EventCase, MockVisitor):
                 (0, 0, {'question_id': self.event_question_1.id, 'value_answer_id': 5}),
                 (0, 0, {'question_id': self.event_question_2.id, 'value_answer_id': 7}),
                 (0, 0, {'question_id': self.event_question_3.id, 'value_text_box': 'Free Text'})]},
+                (0, 0, {'question_id': self.event_question_4.id, 'value_answer_id': 10}),
+                (0, 0, {'question_id': self.event_question_4.id, 'value_answer_id': 11}),
             {'name': 'Geluchat', 'email': 'geluchat@gmail.com', 'phone': '+32777777777', 'company_name': 'My Company',
             'event_ticket_id': ticket_id_2.id,
             'registration_answer_ids': [
@@ -96,7 +100,8 @@ class TestEventData(EventCase, MockVisitor):
                 (0, 0, {'question_id': company_name_question.id, 'value_text_box': 'My Company'}),
                 (0, 0, {'question_id': self.event_question_1.id, 'value_answer_id': 9}),
                 (0, 0, {'question_id': self.event_question_2.id, 'value_answer_id': 7}),
-                (0, 0, {'question_id': self.event_question_3.id, 'value_text_box': 'Free Text'})]}
+                (0, 0, {'question_id': self.event_question_3.id, 'value_text_box': 'Free Text'}),
+                (0, 0, {'question_id': self.event_question_2.id, 'value_answer_id': 10})]}
         ])
 
     def test_process_attendees_form_no_tickets(self):

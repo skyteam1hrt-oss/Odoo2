@@ -19,6 +19,26 @@ export function decreaseQuantityOfTicket(ticket) {
     ];
 }
 
+export function answerTicketCheckboxQuestion(ticketNumber, question, answer) {
+    return [
+        {
+            content: `Answer question ${question} with checkbox ${answer} for ticket ${ticketNumber}`,
+            trigger: `.ticket_question:contains('Ticket #${ticketNumber}') .input-group:contains('${question}') .form-check:contains('${answer}') input`,
+            run: "click",
+        },
+    ];
+}
+
+export function answerGlobalCheckboxQuestion(question, answer) {
+    return [
+        {
+            content: `Answer question ${question} with checkbox ${answer} for global`,
+            trigger: `.global_question:contains('${question}') .form-check:contains('${answer}') input`,
+            run: "click",
+        },
+    ];
+}
+
 export function answerTicketSelectQuestion(ticketNumber, question, answer) {
     return [
         {

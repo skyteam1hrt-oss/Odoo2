@@ -39,6 +39,8 @@ registry.category("web_tour.tours").add("SellingMultiSlotEventInPos", {
             Dialog.confirm(),
             EventTourUtils.answerTicketSelectQuestion("1", "Question1", "Q1-Answer1"),
             EventTourUtils.answerGlobalSelectQuestion("Question2", "Q2-Answer1"),
+            EventTourUtils.answerTicketCheckboxQuestion("1", "Question3", "Q3-Answer1"),
+            EventTourUtils.answerTicketCheckboxQuestion("1", "Question3", "Q3-Answer3"),
             Dialog.confirm(),
             ProductScreen.totalAmountIs("200.00"),
             ProductScreen.clickPayButton(),
