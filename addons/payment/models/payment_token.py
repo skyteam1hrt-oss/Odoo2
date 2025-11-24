@@ -22,9 +22,11 @@ class PaymentToken(models.Model):
         string="Payment Method Code", related='payment_method_id.code'
     )
     payment_details = fields.Char(
-        string="Payment Details", help="The clear part of the payment method's payment details.",
+        string="Payment Details", help="The clear part of the payment method's payment details."
     )
-    partner_id = fields.Many2one(string="Partner", comodel_name='res.partner', required=True, index=True)
+    partner_id = fields.Many2one(
+        string="Partner", comodel_name='res.partner', required=True, index=True
+    )
     provider_ref = fields.Char(
         string="Provider Reference",
         help="The provider reference of the token of the transaction.",
@@ -59,7 +61,7 @@ class PaymentToken(models.Model):
 
     @api.model
     def _get_specific_create_values(self, provider_code, values):
-        """ Complete the values of the `create` method with provider-specific values.
+        """Complete the values of the `create` method with provider-specific values.
 
         For a provider to add its own create values, it must overwrite this method and return a
         dict of values. Provider-specific values take precedence over those of the dict of generic
@@ -73,7 +75,7 @@ class PaymentToken(models.Model):
         return dict()
 
     def write(self, vals):
-        """ Prevent unarchiving tokens and handle their archiving.
+        """Prevent unarchiving tokens and handle their archiving.
 
         :return: The result of the call to the parent method.
         :rtype: bool
@@ -82,14 +84,15 @@ class PaymentToken(models.Model):
         if 'active' in vals:
             if vals['active']:
                 if any(
-                    not token.payment_method_id.active
-                    or token.provider_id.state == 'disabled'
+                    not token.payment_method_id.active or token.provider_id.state == 'disabled'
                     for token in self
                 ):
-                    raise UserError(_(
-                        "You can't unarchive tokens linked to inactive payment methods or disabled"
-                        " providers."
-                    ))
+                    raise UserError(
+                        _(
+                            "You can't unarchive tokens linked to inactive payment methods or"
+                            " disabled providers."
+                        )
+                    )
             else:
                 # Call the handlers in sudo mode because this method might have been called by RPC.
                 self.filtered('active').sudo()._handle_archiving()
@@ -98,13 +101,13 @@ class PaymentToken(models.Model):
 
     @api.constrains('partner_id')
     def _check_partner_is_never_public(self):
-        """ Check that the partner associated with the token is never public. """
+        """Check that the partner associated with the token is never public."""
         for token in self:
             if token.partner_id.is_public:
                 raise ValidationError(_("No token can be assigned to the public partner."))
 
     def _handle_archiving(self):
-        """ Handle the archiving of tokens.
+        """Handle the archiving of tokens.
 
         For a module to perform additional operations when a token is archived, it must override
         this method.
@@ -116,7 +119,7 @@ class PaymentToken(models.Model):
     # === BUSINESS METHODS === #
 
     def _get_available_tokens(self, providers_ids, partner_id, is_validation=False, **kwargs):
-        """ Return the available tokens linked to the given providers and partner.
+        """Return the available tokens linked to the given providers and partner.
 
         For a module to retrieve the available tokens, it must override this method and add
         information in the kwargs to define the context of the request.
@@ -129,19 +132,20 @@ class PaymentToken(models.Model):
         :rtype: payment.token
         """
         if not is_validation:
-            return self.env['payment.token'].search(
-                [('provider_id', 'in', providers_ids), ('partner_id', '=', partner_id)]
-            )
-        else:
-            # Get all the tokens of the partner and of their commercial partner, regardless of
-            # whether the providers are available.
-            partner = self.env['res.partner'].browse(partner_id)
-            return self.env['payment.token'].search(
-                [('partner_id', 'in', [partner.id, partner.commercial_partner_id.id])]
-            )
+            return self.env['payment.token'].search([
+                ('provider_id', 'in', providers_ids),
+                ('partner_id', '=', partner_id),
+            ])
+
+        # Get all the tokens of the partner and of their commercial partner, regardless of
+        # whether the providers are available.
+        partner = self.env['res.partner'].browse(partner_id)
+        return self.env['payment.token'].search([
+            ('partner_id', 'in', [partner.id, partner.commercial_partner_id.id])
+        ])
 
     def _build_display_name(self, *args, max_length=34, should_pad=True, **kwargs):
-        """ Build a token name of the desired maximum length with the format `•••• 1234`.
+        """Build a token name of the desired maximum length with the format `•••• 1234`.
 
         The payment details are padded on the left with up to four padding characters. The padding
         is only added if there is enough room for it. If not, it is either reduced or not added at
@@ -180,7 +184,7 @@ class PaymentToken(models.Model):
         return display_name
 
     def get_linked_records_info(self):
-        """ Return a list of information about records linked to the current token.
+        """Return a list of information about records linked to the current token.
 
         For a module to implement payments and link documents to a token, it must override this
         method and add information about linked document records to the returned list.
