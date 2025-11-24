@@ -1,6 +1,7 @@
 import { usePopover } from "@web/core/popover/popover_hook";
 import { BadgeTag } from "@web/core/tags_list/badge_tag";
 import { useBus, useChildRef, useService } from "@web/core/utils/hooks";
+import { useDebounced } from "@web/core/utils/timing";
 import { RecipientsInputTagsListPopover } from "./recipients_input_tags_list_popover";
 import { RecipientsPopover } from "./recipients_popover";
 
@@ -9,7 +10,19 @@ import { Component, EventBus, useEffect } from "@odoo/owl";
 export class RecipientTag extends Component {
     static template = "mail.RecipientTag";
     static components = { BadgeTag };
-    static props = ["bus", "color?", "email", "id", "name", "onClick?", "onDelete", "resId?", "text", "tooltip", "updateRecipient"];
+    static props = [
+        "bus",
+        "color?",
+        "email",
+        "id",
+        "name",
+        "onClick?",
+        "onDelete",
+        "resId?",
+        "text",
+        "tooltip",
+        "updateRecipient",
+    ];
 
     setup() {
         this.ref = useChildRef();
@@ -23,8 +36,8 @@ export class RecipientTag extends Component {
             position: "bottom-middle",
         });
 
-        useBus(this.props.bus, "open", (ev) => {
-            if (this.props.id === ev.detail.id) {
+        this.debouncedOpenEmailSetterPopover = useDebounced((ev) => {
+            if (this.props.id === ev.detail.id && !this.props.email) {
                 this.emailSetterPopover.open(this.ref.el, {
                     tagToUpdate: {
                         email: this.props.email,
@@ -35,7 +48,8 @@ export class RecipientTag extends Component {
                         this.props.updateRecipient(newEmail, this.props.resId),
                 });
             }
-        });
+        }, 200);
+        useBus(this.props.bus, "open", this.debouncedOpenEmailSetterPopover);
     }
 
     onClick(ev) {
