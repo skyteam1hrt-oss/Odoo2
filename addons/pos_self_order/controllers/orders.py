@@ -14,7 +14,7 @@ class PosSelfOrderController(http.Controller):
         preset_id = order['preset_id'] if pos_config.use_presets else False
         preset_id = pos_config.env['pos.preset'].browse(preset_id) if preset_id else False
 
-        if not preset_id and pos_config.use_presets:
+        if not preset_id and pos_config.use_presets and pos_config.available_preset_ids.filtered(lambda p: p.available_in_self):
             raise BadRequest("Invalid preset")
 
         # Create the order

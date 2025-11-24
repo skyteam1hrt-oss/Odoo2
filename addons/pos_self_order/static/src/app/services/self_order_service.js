@@ -369,7 +369,9 @@ export class SelfOrder extends Reactive {
 
     createNewOrder() {
         const autoSelectedPresets =
-            this.models["pos.preset"].length === 1 && this.config.use_presets;
+            this.models["pos.preset"].length === 1 &&
+            this.config.use_presets &&
+            this.models["pos.preset"].getAll()[0].available_in_self;
 
         const fiscalPosition = autoSelectedPresets
             ? this.config.default_preset_id?.fiscal_position_id

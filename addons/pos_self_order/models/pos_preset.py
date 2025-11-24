@@ -26,7 +26,7 @@ class PosPreset(models.Model):
     @api.model
     def _load_pos_self_data_fields(self, config):
         params = super()._load_pos_self_data_fields(config)
-        params.extend(['service_at', 'mail_template_id'])
+        params.extend(['service_at', 'mail_template_id', 'available_in_self'])
         return params
     
     @api.model
