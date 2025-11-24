@@ -595,3 +595,34 @@ class TestPurchaseRequisition(TestPurchaseRequisitionCommon):
         merger_alternative_orders = po_orders[0] | po_orders[1]
         merger_alternative_orders.action_merge()
         self.assertEqual(len(po_orders[0].alternative_po_ids), 4)
+
+    def test_po_copies_taxes_child_company(self):
+        child_company = self.env['res.company'].create({
+            'name': 'Company 2',
+            'parent_id': self.env.company.id,
+        })
+        self.product_09.supplier_taxes_id = self.product_09.supplier_taxes_id.filtered(lambda t: t.company_id == self.env.company)
+        self.assertTrue(self.product_09.supplier_taxes_id, 'A supplier tax must be set')
+
+        bo = self.env['purchase.requisition'].create({
+            'vendor_id': self.res_partner_1.id,
+            'line_ids': [
+                Command.create({
+                    'product_id': self.product_09.id,
+                    'product_qty': 5.0,
+                    'price_unit': 20,
+                }),
+            ],
+            'company_id': child_company.id,
+        })
+        bo.action_confirm()
+
+        po = self.env['purchase.order'].create({
+            'partner_id': self.res_partner_1.id,
+            'company_id': child_company.id,
+        })
+        po.requisition_id = bo
+        po._onchange_requisition_id()
+
+        self.assertEqual(po.order_line.price_unit, bo.line_ids.price_unit, 'The blanket order unit price should have been copied to purchase order')
+        self.assertEqual(po.order_line.taxes_id, bo.line_ids.product_id.supplier_taxes_id, 'The blanket order taxes should have been copied to purchase order')
