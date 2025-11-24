@@ -479,10 +479,10 @@ class TestLeaveRequests(TestHrHolidaysCommon):
 
         self.assertAlmostEqual(leave0.number_of_hours, 24, 2)
 
-        calendar.write({
-            'flexible_hours': True,
+        employee.write({
+            'resource_calendar_id': False,
+            'hours_per_week': 40,
             'hours_per_day': 8.0,
-            'full_time_required_hours': 40
         })
 
         leave1 = self.env['hr.leave'].create({
@@ -1265,13 +1265,11 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         employee = self.employee_emp
 
         # set a flexible working schedule
-        calendar = self.env['resource.calendar'].create({
-            'name': 'Flexible 40h/week',
-            'hours_per_day': 8.0,
-            'full_time_required_hours': 40,
-            'flexible_hours': True,
+        employee.write({
+            'resource_calendar_id': False,
+            'hours_per_week': 40,
+            'hours_per_day': 8
         })
-        employee.resource_calendar_id = calendar
         allocation = self.env['hr.leave.allocation'].create({
             'name': 'Annual Time Off',
             'employee_id': employee.id,
@@ -1537,18 +1535,15 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         self.assertEqual(modified_leave.request_date_to, two_days_after)
 
     def test_public_holiday_in_the_middle_of_flexible_request(self):
-        calendar = self.env['resource.calendar'].create({
-            'name': 'Test calendar',
-            'hours_per_day': 8,
-            'full_time_required_hours': 56,
-            'flexible_hours': True
+        self.employee_emp.write({
+            'resource_calendar_id': False,
+            'hours_per_week': 56,
+            'hours_per_day': 8
         })
-        self.employee_emp.resource_calendar_id = calendar
         # Create a public holiday for the flexible calendar
         self.env['resource.calendar.leaves'].create({
             'date_from': datetime(2022, 3, 11),
             'date_to': datetime(2022, 3, 11, 23, 59, 59),
-            'calendar_id': calendar.id,
         })
 
         leave = self.env['hr.leave'].with_user(self.user_employee_id).create({
@@ -1612,25 +1607,23 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             - Single-day leave that falls entirely on a public holiday: duration should be 0.
             - Leave starting before and ending during a public holiday: only non-overlapping portion counts.
         """
-        calendar = self.env['resource.calendar'].create({
-            'name': 'Test calendar',
+        self.employee_emp.write({
+            'resource_calendar_id': False,
+            'hours_per_week': 56,
             'hours_per_day': 8,
-            'full_time_required_hours': 56,
-            'flexible_hours': True
         })
-        self.employee_emp.resource_calendar_id = calendar
         self.env['resource.calendar.leaves'].create([
             {
                 'date_from': datetime(2022, 3, 8, 0, 0, 0),
                 'date_to': datetime(2022, 3, 10, 23, 59, 59),
-                'calendar_id': calendar.id,
+                'calendar_id': False,
                 'company_id': self.employee_emp.company_id.id,
                 'resource_id': False,
             },
             {
                 'date_from': datetime(2022, 3, 15, 0, 0, 0),
                 'date_to': datetime(2022, 3, 17, 23, 59, 59),
-                'calendar_id': calendar.id,
+                'calendar_id': False,
                 'company_id': self.employee_emp.company_id.id,
                 'resource_id': False,
             }
