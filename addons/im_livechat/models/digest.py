@@ -48,6 +48,9 @@ class DigestDigest(models.Model):
     def _get_kpi_custom_settings(self):
         res = super()._get_kpi_custom_settings()
         res['is_cross_company'].update(('kpi_livechat_rating', 'kpi_livechat_conversations', 'kpi_livechat_response'))
+        res['kpi_sequence']['kpi_livechat_rating'] = 9500
+        res['kpi_sequence']['kpi_livechat_conversations'] = 9505
+        res['kpi_sequence']['kpi_livechat_response'] = 9510
         return res
 
     def _compute_kpis_actions(self, company, user):

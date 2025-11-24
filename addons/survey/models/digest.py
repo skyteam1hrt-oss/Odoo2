@@ -33,6 +33,8 @@ class Digest(models.Model):
     def _get_kpi_custom_settings(self):
         res = super()._get_kpi_custom_settings()
         res['is_cross_company'].update(('kpi_nbr_of_answers', 'kpi_nbr_of_certified_participants'))
+        res['kpi_sequence']['kpi_nbr_of_answers'] = 11500
+        res['kpi_sequence']['kpi_nbr_of_certified_participants'] = 11505
         return res
 
     def _compute_kpis_actions(self, company, user):

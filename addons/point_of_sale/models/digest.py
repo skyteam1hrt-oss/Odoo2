@@ -27,3 +27,8 @@ class DigestDigest(models.Model):
         res = super()._compute_kpis_actions(company, user)
         res['kpi_pos_total'] = 'point_of_sale.action_pos_sale_graph?menu_id=%s' % self.env.ref('point_of_sale.menu_point_root').id
         return res
+
+    def _get_kpi_custom_settings(self):
+        res = super()._get_kpi_custom_settings()
+        res['kpi_sequence']['kpi_pos_total'] = 1500
+        return res

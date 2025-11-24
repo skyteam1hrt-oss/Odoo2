@@ -82,3 +82,9 @@ class Digest(models.Model):
         res['kpi_website_visitor_count'] = f'website.website_visitors_action?menu_id={menu_root_id}'
         res['kpi_website_track_count'] = f'website.website_visitor_view_action?menu_id={menu_root_id}'
         return res
+
+    def _get_kpi_custom_settings(self):
+        res = super()._get_kpi_custom_settings()
+        res['kpi_sequence']['kpi_website_visitor_count'] = 3500
+        res['kpi_sequence']['kpi_website_track_count'] = 3505
+        return res

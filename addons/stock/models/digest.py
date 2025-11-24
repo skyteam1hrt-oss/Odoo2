@@ -41,3 +41,9 @@ class Digest(models.Model):
         res['kpi_stock_delivery_count'] = f'stock.stock_move_action_outgoing?menu_id={menu_root_id}'
         res['kpi_stock_receipt_count'] = f'stock.stock_move_action_incoming?menu_id={menu_root_id}'
         return res
+
+    def _get_kpi_custom_settings(self):
+        res = super()._get_kpi_custom_settings()
+        res['kpi_sequence']['kpi_stock_delivery_count'] = 6500
+        res['kpi_sequence']['kpi_stock_receipt_count'] = 6505
+        return res

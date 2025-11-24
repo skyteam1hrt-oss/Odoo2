@@ -19,3 +19,8 @@ class Digest(models.Model):
         res = super()._compute_kpis_actions(company, user)
         res['kpi_nbr_of_registrations'] = 'event.action_registration'
         return res
+
+    def _get_kpi_custom_settings(self):
+        res = super()._get_kpi_custom_settings()
+        res['kpi_sequence']['kpi_nbr_of_registrations'] = 10500
+        return res
