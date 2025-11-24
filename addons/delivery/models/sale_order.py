@@ -63,13 +63,22 @@ class SaleOrder(models.Model):
             order._create_delivery_line(carrier, amount)
         return True
 
+    def _get_delivery_wizard_context(self):
+        self.ensure_one()
+        return {
+            'default_order_id': self.id,
+            'default_carrier_id': self.carrier_id.id,
+            'default_total_weight': self._get_estimated_weight()
+        }
 
     def action_open_delivery_wizard(self):
+        self.ensure_one()
         view_id = self.env.ref('delivery.choose_delivery_carrier_view_form').id
         if self.env.context.get('carrier_recompute'):
             name = _('Update shipping cost')
         else:
             name = _('Add a delivery method')
+        context = self._get_delivery_wizard_context()
         return {
             'name': name,
             'type': 'ir.actions.act_window',
@@ -78,11 +87,7 @@ class SaleOrder(models.Model):
             'view_id': view_id,
             'views': [(view_id, 'form')],
             'target': 'new',
-            'context': {
-                'default_order_id': self.id,
-                'default_carrier_id': self.carrier_id,
-                'default_total_weight': self._get_estimated_weight()
-            }
+            'context': context
         }
 
     def _prepare_delivery_line_vals(self, carrier, price_unit):

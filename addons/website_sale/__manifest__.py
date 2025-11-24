@@ -68,6 +68,9 @@
         'views/website_sale_visitor_views.xml',
         'views/website_views.xml',
 
+        # Wizards
+        'wizard/choose_delivery_carrier_views.xml',
+
         # Website snippets
         'templates/snippets/snippets.xml',
         'templates/snippets/product_snippet_template_data.xml',
@@ -154,6 +157,7 @@
             'website_sale/static/src/xml/website_sale.xml',
             'website_sale/static/src/scss/kanban_record.scss',
             'website_sale/static/src/js/location_selector/**/*',
+            'website_sale/static/src/js/location_selector_field/*',
         ],
         'website.website_builder_assets': [
             'website_sale/static/src/js/website_sale_form_editor.js',
