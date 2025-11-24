@@ -88,3 +88,81 @@ class TestUi(TestPointOfSaleHttpCommon):
         event_answer_name = event_registration.registration_answer_ids.value_answer_id.mapped('name')
         self.assertEqual(len(event_registration.registration_answer_ids), 3)
         self.assertEqual(event_answer_name, ['Q1-Answer1', 'Q2-Answer1', 'Q3-Answer1'])
+
+    def test_event_registration_answer_propagation_in_pos(self):
+        self.pos_user.write({
+            "groups_id": [
+                (4, self.env.ref("event.group_event_user").id),
+            ]
+        })
+
+        self.test_event.seats_max = 3
+        self.test_event.event_ticket_ids.seats_max = 3
+        self.test_event.question_ids = [
+            (5, 0, 0),
+            (0, 0, {
+                "title": "qName_OPO",
+                "question_type": "name",
+                "once_per_order": True,
+            }),
+            (0, 0, {
+                "title": "qSimpleChoice_OPO",
+                "question_type": "simple_choice",
+                "once_per_order": True,
+                "answer_ids": [
+                    (0, 0, {"name": "A"}),
+                    (0, 0, {"name": "B"})
+                ],
+            }),
+            (0, 0, {
+                "title": "qName",
+                "question_type": "name",
+                "once_per_order": False,
+            }),
+            (0, 0, {
+                "title": "qCompanyName1",
+                "question_type": "company_name",
+                "once_per_order": False,
+            }),
+            (0, 0, {
+                "title": "qCompanyName2",
+                "question_type": "company_name",
+                "once_per_order": False,
+            }),
+        ]
+
+        """
+        There are 3 registrations in the tour:
+        OPO answers: qName_OPO:"name-group", qSimpleChoice_OPO:"A"
+        Individual answers:
+            r_1: qName:"name-r1", qCompanyName1:"company-r1-1", qCompanyName2:"company-r1-2"
+            r_2: qCompanyName2:"company-r2"
+            r_3: /
+        """
+        self.main_pos_config.with_user(self.pos_user).open_ui()
+        self.start_tour(
+            "/pos/ui?config_id=%d" % self.main_pos_config.id,
+            "test_event_registration_answer_propagation_in_pos",
+            login="pos_user"
+        )
+
+        order = self.env["pos.order"].search([], order="id desc", limit=1)
+        event_registrations = order.lines[0].event_registration_ids
+        # First answer to a company_name question should have precedence
+        event_registration_1 = event_registrations.filtered(lambda r: r.company_name == "company-r1-1")
+        event_registration_2 = event_registrations.filtered(lambda r: r.company_name == "company-r2")
+        event_registration_3 = event_registrations.filtered(lambda r: not r.company_name)
+        self.assertTrue(event_registration_1)
+        self.assertTrue(event_registration_2)
+        self.assertTrue(event_registration_3)
+
+        # OPO name should be propagated with precedence over individual answers on registration records
+        self.assertEqual(event_registrations.mapped("name"), ["name-group", "name-group", "name-group"])
+
+        # All records should have the OPO answers propagated in their registration_answer_ids
+        self.assertEqual(len(event_registration_1.registration_answer_ids), 5)
+        self.assertEqual(len(event_registration_1.registration_answer_choice_ids), 1)
+        self.assertEqual(len(event_registration_2.registration_answer_ids), 3)
+        self.assertEqual(len(event_registration_2.registration_answer_choice_ids), 1)
+        self.assertEqual(len(event_registration_3.registration_answer_ids), 2)
+        self.assertEqual(len(event_registration_3.registration_answer_choice_ids), 1)
