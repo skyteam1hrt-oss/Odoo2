@@ -52,6 +52,7 @@ import { setElementContent } from "@web/core/utils/html";
  * @property { Editor['processThrough'] } processThrough
  * @property { Editor['predicateAnyOf'] } predicateAnyOf
  * @property { Editor['checkPredicates'] } checkPredicates
+ * @property { Editor['checkPredicatesArray'] } checkPredicatesArray
  */
 
 /**
@@ -269,6 +270,7 @@ export class Editor {
             processThrough: this.processThrough.bind(this),
             predicateAnyOf: this.predicateAnyOf.bind(this),
             checkPredicates: this.checkPredicates.bind(this),
+            checkPredicatesArray: this.checkPredicatesArray.bind(this),
         };
     }
 
@@ -373,12 +375,33 @@ export class Editor {
      * resource wherever this function is called, with the appropriate default
      * value in case there's no other resource.
      *
+     * @see checkPredicatesArray
+     *
      * @param {string} resourceId
      * @param  {...any} args The arguments to pass to the predicates.
-     * @returns {boolean}
+     * @returns {boolean | undefined}
      */
     checkPredicates(resourceId, ...args) {
-        const results = this.getResource(resourceId)
+        return this.checkPredicatesArray(this.getResource(resourceId), ...args);
+    }
+    /**
+     * Test the given arguments against all the predicates passed as
+     * `predicates` argument, and return true if any predicate returns `true`
+     * and none returns `false` (ignoring those that return `undefined`).
+     *
+     * Warning: This function also will return `undefined` if it found no
+     * predicate so if that's not the desired behavior, make sure to declare a
+     * resource wherever this function is called, with the appropriate default
+     * value in case there's no other resource.
+     *
+     * @see checkPredicates
+     *
+     * @param {Array<(...PredArgs) => boolean | undefined>} predicates
+     * @param  {...PredArgs} args The arguments to pass to the predicates.
+     * @returns {boolean | undefined}
+     */
+    checkPredicatesArray(predicates, ...args) {
+        const results = predicates
             .map((predicate) => predicate(...args))
             .filter((result) => result !== undefined);
         return results.length ? results.every(Boolean) : undefined;

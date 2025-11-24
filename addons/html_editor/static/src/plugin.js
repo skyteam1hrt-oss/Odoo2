@@ -44,6 +44,8 @@ export class Plugin {
         this.predicateAnyOf = context.predicateAnyOf;
         /** @type { EditorContext['checkPredicates'] } **/
         this.checkPredicates = context.checkPredicates;
+        /** @type { EditorContext['checkPredicatesArray'] } **/
+        this.checkPredicatesArray = context.checkPredicatesArray;
 
         this._cleanups = [];
         this.isDestroyed = false;
