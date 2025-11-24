@@ -208,7 +208,7 @@ export class FormatPlugin extends Plugin {
         if (
             !emptyZWS ||
             !emptyZWS.parentElement.isContentEditable ||
-            this.predicateAnyOf("unremovable_node_predicates", emptyZWS)
+            this.dependencies.delete.isUnremovable(emptyZWS)
         ) {
             return insertedNode;
         }
@@ -547,7 +547,7 @@ export class FormatPlugin extends Plugin {
             this.cleanZWS(element, { preserveSelection });
             return;
         }
-        if (this.predicateAnyOf("unremovable_node_predicates", element)) {
+        if (this.dependencies.delete.isUnremovable(element)) {
             return;
         }
         if (

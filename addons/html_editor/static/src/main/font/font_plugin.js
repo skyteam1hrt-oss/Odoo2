@@ -322,6 +322,7 @@ export class FontPlugin extends Plugin {
 
         format_class_predicates: (className) =>
             [...FONT_SIZE_CLASSES, "o_default_font_size"].includes(className),
+        removable_node_predicates: (node) => !!node, // default: all nodes are removable
     };
 
     setup() {
@@ -561,7 +562,7 @@ export class FontPlugin extends Plugin {
             return;
         }
         // Check if unremovable.
-        if (this.predicateAnyOf("unremovable_node_predicates", closestHandledElement)) {
+        if (!this.checkPredicates("removable_node_predicates", closestHandledElement)) {
             return;
         }
         const baseContainer = this.dependencies.baseContainer.createBaseContainer();

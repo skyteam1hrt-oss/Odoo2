@@ -87,14 +87,14 @@ import { normalizeDeepCursorPosition, normalizeFakeBR } from "@html_editor/utils
  * The `root` argument is used by some predicates in which a node is
  * conditionally unremovable (e.g. a table cell is only removable if its
  * ancestor table is also being removed).
- * @typedef {((node: Node, root: HTMLElement) => boolean)[]} unremovable_node_predicates
+ * @typedef {((node: Node, root: HTMLElement) => boolean | void)[]} removable_node_predicates
  */
 
 // @todo @phoenix: move these predicates to different plugins
-export const unremovableNodePredicates = [
-    (node) => node.classList?.contains("oe_unremovable"),
+export const removableNodePredicates = [
+    (node) => !node.classList?.contains("oe_unremovable"),
     // Monetary field
-    (node) => node.matches?.("[data-oe-type='monetary'] > span"),
+    (node) => !node.matches?.("[data-oe-type='monetary'] > span"),
 ];
 
 export class DeletePlugin extends Plugin {
@@ -107,6 +107,7 @@ export class DeletePlugin extends Plugin {
         "deleteSelection",
         "delete",
         "isUnmergeable",
+        "isUnremovable",
     ];
     /** @type {import("plugins").EditorResources} */
     resources = {
@@ -141,7 +142,7 @@ export class DeletePlugin extends Plugin {
         delete_forward_word_overrides: this.deleteForwardUnmergeable.bind(this),
         delete_forward_line_overrides: this.deleteForwardUnmergeable.bind(this),
 
-        unremovable_node_predicates: unremovableNodePredicates,
+        removable_node_predicates: removableNodePredicates,
         invalid_for_base_container_predicates: (node) => this.isUnremovable(node, this.editable),
     };
 
@@ -637,7 +638,7 @@ export class DeletePlugin extends Plugin {
     // conditionally unremovable (e.g. a table cell is only removable if its
     // ancestor table is also being removed).
     isUnremovable(node, root = undefined) {
-        return this.predicateAnyOf("unremovable_node_predicates", node, root);
+        return !this.checkPredicates("removable_node_predicates", node, root);
     }
 
     // Returns true if the entire subtree rooted at node was removed.

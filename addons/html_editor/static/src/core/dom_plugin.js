@@ -571,7 +571,7 @@ export class DomPlugin extends Plugin {
             (isParagraphRelatedElement(block) ||
                 isListItemElement(block) ||
                 isPhrasingContent(block)) &&
-            this.predicateAnyOf("unremovable_node_predicates", block)
+            this.dependencies.delete.isUnremovable(block)
         );
     }
 

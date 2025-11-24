@@ -81,6 +81,7 @@ export class BaseContainerPlugin extends Plugin {
             this.isUnsplittablePredicate,
             this.hasNonPhrasingContentPredicate,
         ],
+        removable_node_predicates: (node) => !!node, // default: all nodes are removable
         system_classes: [BASE_CONTAINER_CLASS],
     };
 
@@ -113,7 +114,7 @@ export class BaseContainerPlugin extends Plugin {
         if (
             anchorNode === closestEditable(node) ||
             !SUPPORTED_BASE_CONTAINER_NAMES.includes(anchorNode.nodeName) ||
-            this.predicateAnyOf("unremovable_node_predicates", anchorNode)
+            !this.checkPredicates("removable_node_predicates", anchorNode)
         ) {
             return;
         }

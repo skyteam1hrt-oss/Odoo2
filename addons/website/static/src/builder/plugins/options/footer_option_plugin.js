@@ -119,7 +119,7 @@ class FooterOptionPlugin extends Plugin {
             WebsiteConfigFooterAction,
         },
         on_prepare_drag_handlers: this.prepareDrag.bind(this),
-        unremovable_node_predicates: (node) => node.id === "o_footer_scrolltop",
+        removable_node_predicates: (node) => node.id !== "o_footer_scrolltop",
         footer_templates_providers: [
             () =>
                 [

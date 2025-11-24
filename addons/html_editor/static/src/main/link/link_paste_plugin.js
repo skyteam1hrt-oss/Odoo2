@@ -15,6 +15,7 @@ export class LinkPastePlugin extends Plugin {
     resources = {
         before_paste_handlers: this.selectFullySelectedLink.bind(this),
         paste_text_overrides: this.handlePasteText.bind(this),
+        removable_node_predicates: (node) => !!node, // default: all nodes are removable
     };
 
     /**
@@ -108,7 +109,7 @@ export class LinkPastePlugin extends Plugin {
         if (
             link?.parentElement?.isContentEditable &&
             cleanZWChars(selection.textContent()) === cleanZWChars(link.innerText) &&
-            !this.predicateAnyOf("unremovable_node_predicates", link)
+            this.checkPredicates("removable_node_predicates", link)
         ) {
             this.dependencies.selection.setSelection({
                 anchorNode: link.parentElement,

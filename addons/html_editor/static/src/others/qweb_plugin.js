@@ -49,7 +49,7 @@ export class QWebPlugin extends Plugin {
         normalize_handlers: withSequence(0, this.normalize.bind(this)),
 
         system_attributes: QWEB_DATA_ATTRIBUTES,
-        unremovable_node_predicates: isUnremovableQWebElement,
+        removable_node_predicates: (node) => !isUnremovableQWebElement(node),
         unsplittable_node_predicates: isUnsplittableQWebElement,
         clipboard_content_processors: this.clearDataAttributes.bind(this),
         legit_empty_link_predicates: (linkEl) =>

@@ -127,7 +127,7 @@ export class TablePlugin extends Plugin {
         delete_range_overrides: this.handleDeleteRange.bind(this),
         color_apply_overrides: this.applyTableColor.bind(this),
 
-        unremovable_node_predicates: isUnremovableTableComponent,
+        removable_node_predicates: (node, root) => !isUnremovableTableComponent(node, root),
         unsplittable_node_predicates: (node) =>
             node.nodeName === "TABLE" || tableInnerComponents.has(node.nodeName),
         fully_selected_node_predicates: (node) => !!closestElement(node, ".o_selected_td"),

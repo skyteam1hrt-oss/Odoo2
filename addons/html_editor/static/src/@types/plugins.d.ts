@@ -6,7 +6,7 @@ declare module "plugins" {
     import { BaseContainerShared, invalid_for_base_container_predicates } from "@html_editor/core/base_container_plugin";
     import { added_image_handlers, after_paste_handlers, before_paste_handlers, bypass_paste_image_files, clipboard_content_processors, clipboard_text_processors, ClipboardShared, paste_text_overrides } from "@html_editor/core/clipboard_plugin";
     import { content_editable_providers, content_not_editable_providers, contenteditable_to_remove_selector, valid_contenteditable_predicates } from "@html_editor/core/content_editable_plugin";
-    import { before_delete_handlers, delete_backward_line_overrides, delete_backward_overrides, delete_backward_word_overrides, delete_forward_line_overrides, delete_forward_overrides, delete_forward_word_overrides, delete_handlers, delete_range_overrides, DeleteShared, functional_empty_node_predicates, is_empty_predicates, removable_descendants_providers, system_node_selectors, unremovable_node_predicates } from "@html_editor/core/delete_plugin";
+    import { before_delete_handlers, delete_backward_line_overrides, delete_backward_overrides, delete_backward_word_overrides, delete_forward_line_overrides, delete_forward_overrides, delete_forward_word_overrides, delete_handlers, delete_range_overrides, DeleteShared, functional_empty_node_predicates, is_empty_predicates, removable_descendants_providers, system_node_selectors, removable_node_predicates } from "@html_editor/core/delete_plugin";
     import { DialogShared } from "@html_editor/core/dialog_plugin";
     import { after_insert_handlers, before_insert_processors, before_set_tag_handlers, DomShared, node_to_insert_processors, system_attributes, system_classes, system_style_properties } from "@html_editor/core/dom_plugin";
     import { format_class_predicates, format_selection_handlers, FormatShared, has_format_predicates, remove_all_formats_handlers } from "@html_editor/core/format_plugin";
@@ -216,7 +216,7 @@ declare module "plugins" {
         link_compatible_selection_predicates: link_compatible_selection_predicates;
         power_buttons_visibility_predicates: power_buttons_visibility_predicates;
         savable_mutation_record_predicates: savable_mutation_record_predicates;
-        unremovable_node_predicates: unremovable_node_predicates;
+        removable_node_predicates: removable_node_predicates;
         unreversible_step_predicates: unreversible_step_predicates;
         unsplittable_node_predicates: unsplittable_node_predicates;
         valid_contenteditable_predicates: valid_contenteditable_predicates;

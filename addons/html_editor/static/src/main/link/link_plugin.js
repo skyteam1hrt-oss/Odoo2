@@ -273,6 +273,7 @@ export class LinkPlugin extends Plugin {
             ".o_prevent_link_editor a",
         ],
         legit_empty_link_predicates: (linkEl) => linkEl.hasAttribute("data-mimetype"),
+        removable_node_predicates: (node) => !!node, // default: all nodes are removable
 
         /** Handlers */
         beforeinput_handlers: withSequence(5, this.onBeforeInput.bind(this)),
@@ -859,7 +860,7 @@ export class LinkPlugin extends Plugin {
     }
 
     isUnremovable(linkEl) {
-        return this.predicateAnyOf("unremovable_node_predicates", linkEl);
+        return !this.checkPredicates("removable_node_predicates", linkEl);
     }
 
     /**
