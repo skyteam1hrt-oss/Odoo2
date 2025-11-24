@@ -12,7 +12,7 @@ https://www.rrif.hr/dok/preuzimanje/Bilanca-2016.pdf
 https://www.rrif.hr/dok/preuzimanje/RRIF-RP2021.PDF
 https://www.rrif.hr/dok/preuzimanje/RRIF-RP2021-ENG.PDF
     """,
-    'version': '13.0',
+    'version': '14.0',
     'category': 'Accounting/Localizations/Account Charts',
     'depends': [
         'account',
@@ -20,8 +20,17 @@ https://www.rrif.hr/dok/preuzimanje/RRIF-RP2021-ENG.PDF
     ],
     'auto_install': ['account'],
     'data': [
+        'security/ir.model.access.csv',
         'data/l10n_hr_chart_data.xml',
+        'data/l10n_hr.kpd.category.csv',
         'data/account_tax_report_data.xml',
+        'views/account_journal_views.xml',
+        'views/account_move_views.xml',
+        'views/account_payment_method_views.xml',
+        'views/l10n_hr_kpd_category_views.xml',
+        'views/product_views.xml',
+        'views/report_invoice_views.xml',
+        'views/res_partner_views.xml',
     ],
     'demo': [
         'demo/demo_company.xml',

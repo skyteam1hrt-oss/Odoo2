@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The idea is to create a demo partner with Odoo VAT so that we can send MER invoices to ourselves for demos.
+        However, this breaks a bunch of tests in l10n_account_edi_ubl_cii_tests because they create test partners with this VAT-->
+    <!--record id="base.partner_demo_mer_recepient" model="res.partner" forcecreate="1">
+        <field name="name">Test MER recepient (mirror)</field>
+        <field name="vat">BE0477472701</field>
+        <field name="street">Here</field>
+        <field name="city">Here</field>
+        <field name="country_id" ref="base.hr"/>
+        <field name="zip">00000</field>
+        <field name="phone">+100 00 000 0000</field>
+        <field name="email">test@test.com</field>
+        <field name="is_company" eval="True"/>
+        <field name="invoice_edi_format">ubl_hr</field>
+        <field name="invoice_sending_method">mojeracun</field>
+    </record-->
+
+    <function model="res.partner" name="write">
+        <value eval="[ref('base.partner_demo_custorer_hr')]"/>
+        <value eval="{'invoice_edi_format': 'ubl_hr', 'invoice_sending_method': 'mojeracun'}"/>
+    </function>
+</odoo>

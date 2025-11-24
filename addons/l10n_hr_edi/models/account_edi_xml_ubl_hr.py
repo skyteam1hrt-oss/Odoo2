@@ -66,7 +66,7 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
         # a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
         #   Instead of determining what the elements should be from the invoice details, here we directly use
         #   the data of the VAT expence category defined on the tax by the user
-        hr_category = tax.l10n_hr_vat_expence_category_id
+        hr_category = tax.l10n_hr_tax_category_id
         if hr_category:
             return {
                 'tax_category_code': hr_category.code_untdid,
@@ -80,6 +80,44 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
     # EXPORT: New (dict_to_xml) helpers
     # -------------------------------------------------------------------------
 
+    def _export_invoice_constraints_new(self, invoice, vals):
+        constraints = super()._export_invoice_constraints_new(invoice, vals)
+        constraints.update(
+            self._invoice_constraints_eracun_new(invoice, vals)
+        )
+        return constraints
+
+    def _invoice_constraints_eracun_new(self, invoice, vals):
+        """
+        Corresponds to Croatian eRacun format constraints
+        """
+        constraints = {}
+        if vals['document_type'] in ['invoice', 'credit_note']:
+            if vals['document_node']['cac:PaymentMeans']['cac:PayeeFinancialAccount']:
+                if any(c.isspace() for c in vals['document_node']['cac:PaymentMeans']['cac:PayeeFinancialAccount']['cbc:ID']):
+                    constraints.update({'ubl_hr_br_1': _("HR-BR-1: The account number must not contain whitespace characters.")})
+            if invoice.amount_residual > 0 and not vals['document_node']['cbc:DueDate']:
+                if not invoice.invoice_date_due:
+                    constraints.update({'ubl_hr_br_4': _("HR-BT-4: In the case of a positive amount due for payment (BT-115), the payment due date (BT-9) must be specified.")})
+            constraints.update({
+                'ubl_hr_br_7_seller_email_required': (
+                    _("The Seller's electronic address (BT-34) must be provided.")
+                ) if not vals['document_node']['cac:AccountingSupplierParty']['cac:Party']['cac:Contact']['cbc:ElectronicMail'] else None,
+                'ubl_hr_br_10_buyer_email_required': (
+                    _("The Buyer's electronic address (BT-37) must be provided.")
+                ) if not vals['document_node']['cac:AccountingCustomerParty']['cac:Party']['cac:Contact']['cbc:ElectronicMail'] else None,
+                'ubl_hr_br_s_buyer_vat_required': (
+                    _("The invoice must contain the Customer's VAT identification number (BT-48).")
+                ) if any(not item['cbc:CompanyID'] for item in vals['document_node']['cac:AccountingCustomerParty']['cac:Party']['cac:PartyTaxScheme']) else None,
+                'ubl_hr_br_37_operator_label_required': (
+                    _("The invoice must contain the Operator Label (HR-BT-4).")
+                ) if not vals['document_node']['cac:AccountingSupplierParty']['cac:SellerContact']['cbc:Name']['_text'] else None,
+                'ubl_hr_br_9_operator_oib_required': (
+                    _("The invoice must contain the Operator OIB (HR-BT-5).")
+                ) if not vals['document_node']['cac:AccountingSupplierParty']['cac:SellerContact']['cbc:ID']['_text'] else None,
+            })
+        return constraints
+
     def _export_invoice(self, invoice, convert_fixed_taxes=True):
         # Override that enables refractored XML generation for HR invoices
         # Only backend switching at the moment
@@ -90,6 +128,12 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
     def _get_invoice_node(self, vals):
         document_node = super()._get_invoice_node(vals)
         invoice = vals['invoice']
+        # For Croatia, ID should be the Croatian-format fiscalization number
+        document_node.update({
+            'cbc:ID': {
+                '_text': invoice.l10n_hr_fiscalization_number
+            }
+        })
         # HR-BT-1: Copy indicator - is the invoice the original or already sent
         #   This doesn't appear to be currently supported in Odoo, and is set to 'false' in TR localization using a similar format
         document_node.update({
@@ -99,14 +143,15 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
         })
         # HR-BT-2: The invoice must have an invoice issuance time.
         #   (in addition to BT-2: Date of issue)
-        document_node.update({
-            'cbc:IssueDate': {
-                '_text': fields.Datetime.to_string(invoice.invoice_date).split()[0]
-            },
-            'cbc:IssueTime': {
-                '_text': fields.Datetime.to_string(invoice.invoice_date).split()[1]
-            }
-        })
+        if invoice.l10n_hr_invoice_time:
+            document_node.update({
+                'cbc:IssueDate': {
+                    '_text': fields.Datetime.to_string(invoice.l10n_hr_invoice_time).split()[0]
+                },
+                'cbc:IssueTime': {
+                    '_text': fields.Datetime.to_string(invoice.l10n_hr_invoice_time).split()[1]
+                }
+            })
         # HR-BT-4: In the case of a positive amount due for payment (BT-115), the payment due date (BT-9) must be specified.
         if invoice.amount_residual > 0 and not document_node['cbc:DueDate'] and vals['document_type'] == 'invoice':
             if invoice.invoice_date_due:
@@ -150,12 +195,26 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
                 })
         return document_node
 
+    def _add_invoice_line_item_nodes(self, line_node, vals):
+        super()._add_invoice_line_item_nodes(line_node, vals)
+        line = vals['base_line']['record']
+        # HR-BR-25: Each item MUST have an item classification identifier from the Classification of Products
+        # by Activities scheme: KPD (CPA) – listID "CG", except in the case of advance payment invoices.
+        line_node['cac:Item'].update({
+            'cac:CommodityClassification': {
+                'cbc:ItemClassificationCode': {
+                    'listID': 'CG',
+                    '_text': line.l10n_hr_kpd_category_id.name
+                }
+            }
+        })
+
     def _get_tax_category_code(self, customer, supplier, tax):
         # HR-BR-11: Each document-level expense (BG-21) that is not subject to VAT or is exempt from VAT must have
         # a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
         #   Instead of determining what the elements should be from the invoice details, here we directly use
         #   the data of the VAT expence category defined on the tax by the user
-        hr_category = tax.l10n_hr_vat_expence_category_id if tax else None
+        hr_category = tax.l10n_hr_tax_category_id if tax else None
         if hr_category:
             return hr_category.code_untdid
         else:
@@ -164,7 +223,7 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
     def _get_tax_exemption_reason(self, customer, supplier, tax):
         # HR-BR-11: Each document-level expense (BG-21) that is not subject to VAT or is exempt from VAT must have
         # a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
-        hr_category = tax.l10n_hr_vat_expence_category_id if tax else None
+        hr_category = tax.l10n_hr_tax_category_id if tax else None
         if hr_category:
             return {
                 'tax_exemption_reason': hr_category.description,
@@ -177,3 +236,13 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
     def _get_tax_unece_codes(self, customer, supplier, tax):
         res = super()._get_tax_unece_codes(customer, supplier, tax)
         return res
+
+    def _import_fill_invoice(self, invoice, tree, qty_factor):
+        logs = super()._import_fill_invoice(invoice, tree, qty_factor)
+        print("--- DEBUG: import tree stuff:", tree.findtext('.//{*}SellerContact/{*}Name'), tree.findtext('.//{*}SellerContact/{*}ID'), "---")
+        invoice_values = {
+            'l10n_hr_operator_name': tree.findtext('.//{*}SellerContact/{*}Name'),
+            'l10n_hr_operator_oib': tree.findtext('.//{*}SellerContact/{*}ID'),
+        }
+        invoice.write(invoice_values)
+        return logs

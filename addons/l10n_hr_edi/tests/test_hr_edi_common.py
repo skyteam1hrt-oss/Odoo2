@@ -1,7 +1,6 @@
 from odoo import Command
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.tests import tagged
-from odoo.tools import misc
 
 
 @tagged('post_install_l10n', 'post_install', '-at_install', 'l10n_hr_edi')
@@ -12,7 +11,9 @@ class TestL10nHrEdiCommon(AccountTestInvoicingCommon):
         super().setUpClass()
         cls.env['ir.config_parameter'].sudo().set_param('account_edi_ubl_cii.use_new_dict_to_xml_helpers', True)
         cls.env.company.tax_calculation_rounding_method = 'round_globally'
-        cls.partner_a.invoice_edi_format = 'ubl_bis3'
+        cls.partner_a.invoice_edi_format = 'ubl_hr'
+        cls.product_a.product_tmpl_id.l10n_hr_kpd_category_id = cls.env['l10n_hr.kpd.category'].search([('name', '=', '01.11.11')])
+        cls.env.user.partner_id.l10n_hr_personal_oib = '01234567896'
 
         cls.pay_term_epd_mixed = cls.env['account.payment.term'].create({
             'name': "2/7 Net 30",
@@ -36,11 +37,25 @@ class TestL10nHrEdiCommon(AccountTestInvoicingCommon):
             'street': "Croatian Street 1",
             'zip': "1234",
             'city': "Croatian City",
-            'vat': 'HR01234567896',
-            'company_registry': '0000000001',
+            'vat': 'HR68139364755',
+            'company_registry': '68139364755',
             'country_id': self.env.ref('base.hr').id,
             'bank_ids': [Command.create({'acc_number': 'HR10000000000000'})],
             'email': 'test1@test.test',
+            'invoice_sending_method': 'mojeracun',
+        })
+
+    def setup_partner_as_hr_alt(self, partner):
+        partner.write({
+            'street': "Croatian Street 2",
+            'zip': "5678",
+            'city': "Other Croatian City",
+            'vat': 'HR08971065561',
+            'company_registry': '08971065561',
+            'country_id': self.env.ref('base.hr').id,
+            'bank_ids': [Command.create({'acc_number': 'HR20000000000000'})],
+            'email': 'test3@test.test',
+            'invoice_sending_method': 'mojeracun',
         })
 
     def setup_partner_as_be(self, partner):
@@ -49,7 +64,6 @@ class TestL10nHrEdiCommon(AccountTestInvoicingCommon):
             'zip': "1367",
             'city': "Ramillies",
             'vat': 'BE0477472701',
-            'company_registry': '0477472701',
             'country_id': self.env.ref('base.be').id,
             'bank_ids': [Command.create({'acc_number': 'BE90735788866632'})],
             'email': 'test2@test.test',

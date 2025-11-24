@@ -5,21 +5,18 @@ class AccountJournal(models.Model):
     _inherit = 'account.journal'
 
     l10n_hr_mer_proxy_state = fields.Selection(related='company_id.l10n_hr_mer_proxy_state')
-    is_eracun_journal = fields.Boolean(string='Journal used for eRacun')
+    l10n_hr_is_mer_journal = fields.Boolean(string='Journal used for eRacun via MojEracun')
 
-    # These don't have parameters for Nemhandel, not even 'self', just triggering general calls - do we need this in eRacun?
-    """def nemhandel_get_new_documents(self):
-        edi_users = self.env['account_edi_proxy_client.user'].search([
-            ('company_id.l10n_dk_nemhandel_proxy_state', '=', 'receiver'),
+    def l10n_hr_mer_get_new_documents(self):
+        edi_users = self.env['account_edi_mojeracun_proxy_client.user'].search([
+            ('company_id.l10n_hr_mer_proxy_state', '=', 'active'),
             ('company_id', 'in', self.company_id.ids),
-            ('proxy_type', '=', 'nemhandel'),
         ])
-        edi_users._nemhandel_get_new_documents()"""
+        edi_users._mer_get_new_documents(undelivered=False, notify=False)   # Parameters set for testing, don't forget to remove them!
 
-    """def nemhandel_get_message_status(self):
-        edi_users = self.env['account_edi_proxy_client.user'].search([
-            ('company_id.l10n_dk_nemhandel_proxy_state', '=', 'receiver'),
+    def l10n_hr_mer_get_message_status(self):
+        edi_users = self.env['account_edi_mojeracun_proxy_client.user'].search([
+            ('company_id.l10n_hr_mer_proxy_state', '=', 'active'),
             ('company_id', 'in', self.company_id.ids),
-            ('proxy_type', '=', 'nemhandel'),
         ])
-        edi_users._nemhandel_get_message_status()"""
+        edi_users._mer_update_document_status()

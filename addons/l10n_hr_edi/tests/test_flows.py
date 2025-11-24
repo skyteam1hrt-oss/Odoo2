@@ -101,7 +101,7 @@ class TestHrEdiFlowsMocked(TestL10nHrEdiCommon, TestAccountMoveSendCommon, Patch
 
         send_and_print = self.create_send_and_print(invoice)
 
-        with file_open(f'l10n_hr_edi/tests/test_files/test_invoice.xml', 'r') as f:
+        with file_open('l10n_hr_edi/tests/test_files/test_invoice.xml', 'r') as f:
             expected_invoice_xml = f.read().replace('INV/2017/00001', invoice.name).encode()
 
         with self.assert_requests([

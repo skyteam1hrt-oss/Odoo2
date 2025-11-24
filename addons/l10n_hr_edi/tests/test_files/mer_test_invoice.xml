@@ -1,0 +1,155 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.hr:cius-2025:1.0#conformant#urn:mfin.gov.hr:ext-2025:1.0</cbc:CustomizationID>
+  <cbc:ProfileID>P99:partner_a</cbc:ProfileID>
+  <cbc:ID>INV/2017/00001</cbc:ID>
+  <cbc:CopyIndicator>false</cbc:CopyIndicator>
+  <cbc:IssueDate>2017-01-01</cbc:IssueDate>
+  <cbc:IssueTime>00:00:00</cbc:IssueTime>
+  <cbc:DueDate>2017-01-01</cbc:DueDate>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+  <cac:OrderReference>
+    <cbc:ID>INV/2017/00001</cbc:ID>
+  </cac:OrderReference>
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>INV_2017_00001.pdf</cbc:ID>
+    <cac:Attachment>
+      <cbc:EmbeddedDocumentBinaryObject mimeCode="application/pdf" filename="INV_2017_00001.pdf">
+                        CiAgICAgICAgPCFET0NUWVBFIGh0bWw+CiAgICAgICAgPGh0bWwgc3R5bGU9ImhlaWdodDogMDsiPgogICAgICAgICAgICA8aGVhZD4KICAgICAgICAgICAgICAgIDxiYXNlIGhyZWY9Imh0dHA6Ly9sb2NhbGhvc3Q6ODA2OSIvPgogICAgICAgICAgICAgICAgPGxpbmsgdHlwZT0idGV4dC9jc3MiIHJlbD0ic3R5bGVzaGVldCIgaHJlZj0iL3dlYi9hc3NldHMvODkzMTMwYi93ZWIucmVwb3J0X2Fzc2V0c19wZGYubWluLmNzcyIvPgogICAgICAgICAgICAgICAgPGxpbmsgdHlwZT0idGV4dC9jc3MiIHJlbD0ic3R5bGVzaGVldCIgaHJlZj0iL3dlYi9hc3NldHMvMWY4YTNmYy93ZWIucmVwb3J0X2Fzc2V0c19jb21tb24ubWluLmNzcyIvPgogICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICA8bWV0YSBjaGFyc2V0PSJ1dGYtOCIvPgogICAgICAgICAgICA8L2hlYWQ+CiAgICAgICAgICAgIDxib2R5IGNsYXNzPSJvX2JvZHlfcGRmIG9fY3NzX21hcmdpbnMgY29udGFpbmVyIG92ZXJmbG93LWhpZGRlbiIgZGlyPSJsdHIiPgogICAgICAgICAgICAgICAgPGRpdiBjbGFzcz0iYXJ0aWNsZSBvX3JlcG9ydF9sYXlvdXRfc3RhbmRhcmQgb190YWJsZV9zdGFuZGFyZCBvX2NvbXBhbnlfM19sYXlvdXQgb19zbmFpbF9tYWlsICIgc3R5bGU9IiIgZGF0YS1vZS1tb2RlbD0iYWNjb3VudC5tb3ZlIiBkYXRhLW9lLWlkPSI1MiIgZGF0YS1vZS1sYW5nPSJlbl9VUyI+CiAgICAgICAgPGRpdiB0aXRsZT0iVGhpcyBibG9jayBpcyBub3QgYWx3YXlzIHByZXNlbnQgZGVwZW5kaW5nIG9uIHRoZSBwcmludGVkIGRvY3VtZW50LiIgY2xhc3M9ImFkZHJlc3Mgcm93IG1iLTQiPgoKICAgICAgICAgICAgPGRpdiBuYW1lPSJhZGRyZXNzIiBjbGFzcz0iY29sLTUgbXMtYXV0byI+CiAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8YWRkcmVzcyBjbGFzcz0ibWItMCI+CiAgICA8YWRkcmVzcyBjbGFzcz0ib19wb3J0YWxfYWRkcmVzcyBtYi0wIj4KICAgIDxkaXY+CiAgICAgICAgICAgIDxzcGFuIGl0ZW1wcm9wPSJuYW1lIj5wYXJ0bmVyX2E8L3NwYW4+CiAgICA8L2Rpdj4KICAgICAgICA8ZGl2IGNsYXNzPSJnYXAtMiIgaXRlbXNjb3BlPSJpdGVtc2NvcGUiIGl0ZW10eXBlPSJodHRwOi8vc2NoZW1hLm9yZy9Qb3N0YWxBZGRyZXNzIj4KCiAgICAgICAgICAgIDxkaXYgY2xhc3M9ImQtZmxleCBhbGlnbi1pdGVtcy1iYXNlbGluZSBnYXAtMSI+CiAgICAgICAgICAgICAgICA8c3BhbiBjbGFzcz0idy0xMDAgbGgtc20gdGV4dC1icmVhayBkLWJsb2NrIiBpdGVtcHJvcD0ic3RyZWV0QWRkcmVzcyI+UnVlIGRlcyBCb3VybG90dGVzIDk8YnI+MTM2NyBSYW1pbGxpZXM8YnI+QmVsZ2l1bTwvc3Bhbj4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgIAogICAgICAgICAgICA8ZGl2IGl0ZW1wcm9wPSJ0ZWxlcGhvbmUiPjwvZGl2PgogICAgICAgIDwvZGl2PgogICAgPC9hZGRyZXNzPjwvYWRkcmVzcz4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8ZGl2IGlkPSJwYXJ0bmVyX3ZhdF9hZGRyZXNzX3NhbWVfYXNfc2hpcHBpbmciPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBWQVQ6IDxzcGFuPkJFMDQ3NzQ3MjcwMTwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICA8L2Rpdj4KICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgPGgyPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgPHNwYW4+PC9zcGFuPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgPHNwYW4+SW52b2ljZTwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxzcGFuPklOVi8yMDE3LzAwMDAxPC9zcGFuPgogICAgICAgICAgICAgICAgICAgICAgICA8L2gyPgogICAgICAgICAgICAgCiAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJyb3ciPgogICAgICAgICAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJvZmZzZXQtY29sLTYgY29sLTYiIG5hbWU9ImFkZHJlc3Nfc2FtZV9hc19zaGlwcGluZyI+CiAgICAgICAgICAgICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJjbGVhcmZpeCBpbnZvaWNlX21haW4iPgogICAgICAgICAgICAgICAgICAgIDxkaXYgY2xhc3M9InBhZ2UgbWItNCI+CiAgICAgICAgICAgICAgICAgICAgICAgIDxkaXYgY2xhc3M9Im9lX3N0cnVjdHVyZSI+PC9kaXY+CiAgICAgICAgICAgICAgICAgICAgICAgIDxkaXYgaWQ9ImluZm9ybWF0aW9ucyIgY2xhc3M9InJvdyBtYi00Ij4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxkaXYgY2xhc3M9ImNvbCIgbmFtZT0iaW52b2ljZV9kYXRlIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8c3Ryb25nPkludm9pY2UgRGF0ZTwvc3Ryb25nPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxkaXY+MDEvMDEvMjAxNzwvZGl2PgogICAgICAgICAgICAgICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJjb2wiIG5hbWU9ImR1ZV9kYXRlIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8c3Ryb25nPkR1ZSBEYXRlPC9zdHJvbmc+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPGRpdj4wMS8wMS8yMDE3PC9kaXY+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICAgICAgICAgICAgPC9kaXY+CgogICAgICAgICAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJvZV9zdHJ1Y3R1cmUiPjwvZGl2PgogICAgICAgICAgICAgICAgICAgICAgICA8dGFibGUgY2xhc3M9Im9faGFzX3RvdGFsX3RhYmxlIHRhYmxlIG9fbWFpbl90YWJsZSB0YWJsZS1ib3JkZXJsZXNzIG1iLTAiIG5hbWU9Imludm9pY2VfbGluZV90YWJsZSI+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICA8dGhlYWQgc3R5bGU9IiI+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPHRyPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8dGggbmFtZT0idGhfZGVzY3JpcHRpb24iIGNsYXNzPSJ0ZXh0LXN0YXJ0Ij48c3Bhbj5EZXNjcmlwdGlvbjwvc3Bhbj48L3RoPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8dGggbmFtZT0idGhfcXVhbnRpdHkiIGNsYXNzPSJ0ZXh0LWVuZCI+PHNwYW4+UXVhbnRpdHk8L3NwYW4+PC90aD4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPHRoIG5hbWU9InRoX3ByaWNldW5pdCIgY2xhc3M9InRleHQtZW5kIHRleHQtbm93cmFwICI+PHNwYW4+VW5pdCBQcmljZTwvc3Bhbj48L3RoPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8dGggbmFtZT0idGhfdGF4ZXMiIGNsYXNzPSJ0ZXh0LWVuZCAiPjxzcGFuPlRheGVzPC9zcGFuPjwvdGg+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDx0aCBuYW1lPSJ0aF9zdWJ0b3RhbCIgY2xhc3M9InRleHQtZW5kIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxzcGFuPkFtb3VudDwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPC90aD4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8L3RyPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgPC90aGVhZD4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIDx0Ym9keSBjbGFzcz0iaW52b2ljZV90Ym9keSI+CgoKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPHRyIGNsYXNzPSIiPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDx0ZCBuYW1lPSJhY2NvdW50X2ludm9pY2VfbGluZV9uYW1lIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPHNwYW4+cHJvZHVjdF9hPC9zcGFuPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPHRkIG5hbWU9InRkX3F1YW50aXR5IiBjbGFzcz0ib190ZF9xdWFudGl0eSB0ZXh0LWVuZCI+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxzcGFuIGNsYXNzPSJ0ZXh0LW5vd3JhcCI+MS4wMDwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8L3RkPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDx0ZCBuYW1lPSJ0ZF9wcmljZV91bml0IiBjbGFzcz0idGV4dC1lbmQgIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPHNwYW4gY2xhc3M9InRleHQtbm93cmFwIj4xMDAuMDA8L3NwYW4+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8dGQgbmFtZT0idGRfdGF4ZXMiIGNsYXNzPSJ0ZXh0LWVuZCAgIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPHNwYW4gaWQ9ImxpbmVfdGF4X2lkcyI+U2FsZSAyNSUgaW4gY291bnRyeTwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8L3RkPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDx0ZCBuYW1lPSJ0ZF9zdWJ0b3RhbCIgY2xhc3M9InRleHQtZW5kIG9fcHJpY2VfdG90YWwiPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8c3BhbiBjbGFzcz0idGV4dC1ub3dyYXAiPjxzcGFuIGNsYXNzPSJvZV9jdXJyZW5jeV92YWx1ZSI+MTAwLjAwPC9zcGFuPsKg4oKsPC9zcGFuPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDwvdHI+CgogICAgICAgICAgICAgICAgICAgICAgICAgICAgPC90Ym9keT4KICAgICAgICAgICAgICAgICAgICAgICAgPC90YWJsZT4KICAgICAgICAgICAgICAgICAgICAgICAgPGRpdiBjbGFzcz0ib3ZlcmZsb3ctaGlkZGVuIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxkaXYgaWQ9InJpZ2h0LWVsZW1lbnRzIiBjbGFzcz0iY29sLTUgbXQtNSBtcy01IGQtaW5saW5lLWJsb2NrIGZsb2F0LWVuZCI+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPGRpdiBpZD0idG90YWwiIGNsYXNzPSJjbGVhcmZpeCByb3ciPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJtcy1hdXRvIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDx0YWJsZSBjbGFzcz0ib190b3RhbF90YWJsZSB0YWJsZSB0YWJsZS1ib3JkZXJsZXNzIGF2b2lkLXBhZ2UtYnJlYWstaW5zaWRlIj4KCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgIAogICAgICAgICAgICAgICAgPHRyIGNsYXNzPSJvX3N1YnRvdGFsIj4KICAgICAgICAgICAgICAgICAgICA8dGQ+CiAgICAgICAgICAgICAgICAgICAgICAgIDxzcGFuPlVudGF4ZWQgQW1vdW50PC9zcGFuPgogICAgICAgICAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgICAgICAgICAgPHRkIGNsYXNzPSJ0ZXh0LWVuZCI+CiAgICAgICAgICAgICAgICAgICAgICAgIDxzcGFuIGRhdGEtb2UtdHlwZT0ibW9uZXRhcnkiIGRhdGEtb2UtZXhwcmVzc2lvbj0ic3VidG90YWxbJ2Jhc2VfYW1vdW50X2N1cnJlbmN5J10iPjxzcGFuIGNsYXNzPSJvZV9jdXJyZW5jeV92YWx1ZSI+MTAwLjAwPC9zcGFuPsKg4oKsPC9zcGFuPgogICAgICAgICAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgICAgICA8L3RyPgoKICAgICAgICAgICAgICAgICAgICA8dHIgY2xhc3M9Im9fdGF4ZXMiPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgPHRkIHN0eWxlPSJtYXgtd2lkdGg6IDIwMHB4OyI+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPHNwYW4+UERWIDI1JTwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICA8dGQgY2xhc3M9InRleHQtZW5kIG9fcHJpY2VfdG90YWwiPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxzcGFuIGNsYXNzPSJ0ZXh0LW5vd3JhcCIgZGF0YS1vZS10eXBlPSJtb25ldGFyeSIgZGF0YS1vZS1leHByZXNzaW9uPSJ0YXhfZ3JvdXBbJ3RheF9hbW91bnRfY3VycmVuY3knXSI+PHNwYW4gY2xhc3M9Im9lX2N1cnJlbmN5X3ZhbHVlIj4yNS4wMDwvc3Bhbj7CoOKCrDwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgICAgICAgICAgPC90cj4KCiAgICAgICAgICAgIAogICAgICAgICAgICAKICAgICAgICAgICAgPHRyIGNsYXNzPSJvX3RvdGFsIj4KICAgICAgICAgICAgICAgIDx0ZD48c3Ryb25nPlRvdGFsPC9zdHJvbmc+PC90ZD4KICAgICAgICAgICAgICAgIDx0ZCBjbGFzcz0idGV4dC1lbmQiPgogICAgICAgICAgICAgICAgICAgIDxzdHJvbmcgZGF0YS1vZS10eXBlPSJtb25ldGFyeSIgZGF0YS1vZS1leHByZXNzaW9uPSJ0YXhfdG90YWxzWyd0b3RhbF9hbW91bnRfY3VycmVuY3knXSI+PHNwYW4gY2xhc3M9Im9lX2N1cnJlbmN5X3ZhbHVlIj4xMjUuMDA8L3NwYW4+wqDigqw8L3N0cm9uZz4KICAgICAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDwvdHI+CgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPC90YWJsZT4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPGRpdiBjbGFzcz0ibWItMiI+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPC9kaXY+CgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJvZV9zdHJ1Y3R1cmUiPjwvZGl2PgogICAgICAgICAgICAgICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICA8ZGl2IGlkPSJwYXltZW50X3Rlcm0iIGNsYXNzPSJjbGVhcmZpeCBtdC0zIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJqdXN0aWZ5LXRleHQiPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxkaXYgY2xhc3M9Imp1c3RpZnktdGV4dCI+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPGRpdiBjbGFzcz0ibWItMyI+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxzcGFuIGlkPSJwYXltZW50X3Rlcm1zX25vdGVfaWQiIG5hbWU9InBheW1lbnRfdGVybSI+PHA+UGF5bWVudCB0ZXJtczogSW1tZWRpYXRlIFBheW1lbnQ8L3A+PC9zcGFuPjxicj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJtYi0zIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPHAgbmFtZT0icGF5bWVudF9jb21tdW5pY2F0aW9uIj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFBheW1lbnQgQ29tbXVuaWNhdGlvbjogPHNwYW4gY2xhc3M9ImZ3LWJvbGQiPklOVi8yMDE3LzAwMDAxPC9zcGFuPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxicj4gb24gdGhpcyBhY2NvdW50OiA8c3BhbiBjbGFzcz0iZnctYm9sZCI+SFIxMDAwMDAwMDAwMDAwMDwvc3Bhbj4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgPC9wPgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIDxkaXYgbmFtZT0icXJfY29kZV9wbGFjZWhvbGRlciIgY2xhc3M9Im9lX3N0cnVjdHVyZSI+PC9kaXY+CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgICA8L2Rpdj4KICAgICAgICAgICAgCiAgICAgICAgPC9kaXY+CgogICAgICAgIAogICAgICAgICAgICA8L2JvZHk+CiAgICAgICAgPC9odG1sPg==
+                    </cbc:EmbeddedDocumentBinaryObject>
+    </cac:Attachment>
+  </cac:AdditionalDocumentReference>
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="9934">HR01234567896</cbc:EndpointID>
+      <cac:PartyName>
+        <cbc:Name>company_1_data</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>Croatian Street 1</cbc:StreetName>
+        <cbc:CityName>Croatian City</cbc:CityName>
+        <cbc:PostalZone>1234</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>HR</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>HR01234567896</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>company_1_data</cbc:RegistrationName>
+        <cbc:CompanyID>HR01234567896</cbc:CompanyID>
+      </cac:PartyLegalEntity>
+      <cac:Contact>
+        <cbc:Name>company_1_data</cbc:Name>
+        <cbc:ElectronicMail>test1@test.test</cbc:ElectronicMail>
+      </cac:Contact>
+    </cac:Party>
+    <cac:SellerContact>
+      <cbc:ID>01234567896</cbc:ID>
+      <cbc:Name>company_1_data</cbc:Name>
+    </cac:SellerContact>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="0208">0477472701</cbc:EndpointID>
+      <cac:PartyName>
+        <cbc:Name>partner_a</cbc:Name>
+      </cac:PartyName>
+      <cac:PostalAddress>
+        <cbc:StreetName>Rue des Bourlottes 9</cbc:StreetName>
+        <cbc:CityName>Ramillies</cbc:CityName>
+        <cbc:PostalZone>1367</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>BE</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>BE0477472701</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>partner_a</cbc:RegistrationName>
+        <cbc:CompanyID>BE0477472701</cbc:CompanyID>
+      </cac:PartyLegalEntity>
+      <cac:Contact>
+        <cbc:Name>partner_a</cbc:Name>
+        <cbc:ElectronicMail>test2@test.test</cbc:ElectronicMail>
+      </cac:Contact>
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+  <cac:Delivery>
+    <cbc:ActualDeliveryDate>2017-01-01</cbc:ActualDeliveryDate>
+    <cac:DeliveryLocation>
+      <cac:Address>
+        <cbc:StreetName>Rue des Bourlottes 9</cbc:StreetName>
+        <cbc:CityName>Ramillies</cbc:CityName>
+        <cbc:PostalZone>1367</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>BE</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:Address>
+    </cac:DeliveryLocation>
+    <cac:DeliveryParty>
+      <cac:PartyName>
+        <cbc:Name>partner_a</cbc:Name>
+      </cac:PartyName>
+    </cac:DeliveryParty>
+  </cac:Delivery>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode name="credit transfer">30</cbc:PaymentMeansCode>
+    <cbc:PaymentID>INV/2017/00001</cbc:PaymentID>
+    <cac:PayeeFinancialAccount>
+      <cbc:ID>HR10000000000000</cbc:ID>
+    </cac:PayeeFinancialAccount>
+  </cac:PaymentMeans>
+  <cac:PaymentTerms>
+    <cbc:Note>Payment terms: Immediate Payment</cbc:Note>
+  </cac:PaymentTerms>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="EUR">25.00</cbc:TaxAmount>
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="EUR">100.00</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="EUR">25.00</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>25.0</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="EUR">100.00</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="EUR">100.00</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">125.00</cbc:TaxInclusiveAmount>
+    <cbc:PrepaidAmount currencyID="EUR">0.00</cbc:PrepaidAmount>
+    <cbc:PayableAmount currencyID="EUR">125.00</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  <cac:InvoiceLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="C62">1.0</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="EUR">100.00</cbc:LineExtensionAmount>
+    <cac:Item>
+      <cbc:Description>product_a</cbc:Description>
+      <cbc:Name>product_a</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>25.0</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="EUR">100.0</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>
+</Invoice>
