@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from unittest.mock import patch
+
+from odoo.addons.mail.models.res_partner import Partner
 from odoo.addons.mail.tests.common import MailCommon
 from odoo.exceptions import AccessError
 from odoo.tests import Form, HttpCase, tagged, users
@@ -286,3 +289,55 @@ class TestMailComposerUI(MailCommon, HttpCase):
         message = self._new_msgs.filtered(lambda message: message.author_id == self.user_employee.partner_id)
         self.assertEqual(len(message), 1)
         self.assertIn(user.partner_id, message.partner_ids)
+
+    def test_mail_attachments_permissions(self):
+        partner = self.env["res.partner"].create({"name": "Jane", "email": "jane@example.com"})
+        attachments = self.env['ir.attachment'].search([('res_model', '=', 'res.partner'), ('res_id', '=', partner.id)])
+        self.assertEqual(len(attachments), 0)
+
+        partner.with_user(self.user_employee).check_access_rights('read')
+        with patch.object(Partner, '_mail_post_access', 'read', create=True):
+            with self.mock_mail_app():
+                # During this tour, we expect the user to add 3 attachments:
+                # - one from using the paperclip button (when no attachment is present)
+                # - one from the Attach files on the attachment list when one attachment is already present
+                # - one from drag and drop
+                self.start_tour(
+                    f"/web#id={partner.id}&model=res.partner",
+                    "mail_attachments_read",
+                    login=self.user_employee.login,
+                )
+        attachments = self.env['ir.attachment'].search([('res_model', '=', 'res.partner'), ('res_id', '=', partner.id)])
+        self.assertEqual(len(attachments), 3)
+
+        with self.assertRaises(AccessError):
+            partner.with_user(self.user_employee).check_access_rights('write')
+        with self.mock_mail_app():
+            with patch.object(Partner, '_mail_post_access', 'write', create=True):
+                # During this tour, we expect the user to be unable to add any attachments, We want to check that
+                # - he can still open the attachment list
+                # - the "Attach files" button is disabled
+                # - drag and drop is not working
+                self.start_tour(
+                    f"/web#id={partner.id}&model=res.partner",
+                    "mail_attachments_write_with_attachments",
+                    login=self.user_employee.login,
+                )
+        attachments = self.env['ir.attachment'].search([('res_model', '=', 'res.partner'), ('res_id', '=', partner.id)])
+        self.assertEqual(len(attachments), 3)
+
+        second_partner = self.env["res.partner"].create({"name": "Doe", "email": "doe@example.com"})
+        with self.assertRaises(AccessError):
+            second_partner.with_user(self.user_employee).check_access_rights('write')
+        with self.mock_mail_app():
+            with patch.object(Partner, '_mail_post_access', 'write', create=True):
+                # During this tour, we still expect the user to be unable to add any attachments, but this time
+                # there is no attachment initially. We want to check that the paperclip button is disabled as well
+                # and that drag and drop is not working.
+                self.start_tour(
+                    f"/web#id={second_partner.id}&model=res.partner",
+                    "mail_attachments_write_without_attachments",
+                    login=self.user_employee.login,
+                )
+        second_attachments = self.env['ir.attachment'].search([('res_model', '=', 'res.partner'), ('res_id', '=', second_partner.id)])
+        self.assertEqual(len(second_attachments), 0)
