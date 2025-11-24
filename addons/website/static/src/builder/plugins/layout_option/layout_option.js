@@ -2,6 +2,8 @@ import { SelectNumberColumn } from "@html_builder/core/select_number_column";
 import { BaseOptionComponent } from "@html_builder/core/utils";
 import { AddElementOption } from "./add_element_option";
 import { SpacingOption } from "./spacing_option";
+import { Plugin } from "@html_editor/plugin";
+import { registry } from "@web/core/registry";
 
 export class LayoutOption extends BaseOptionComponent {
     static template = "website.LayoutOption";
@@ -13,6 +15,27 @@ export class LayoutOption extends BaseOptionComponent {
         SelectNumberColumn,
         SpacingOption,
         AddElementOption,
+    };
+}
+
+export class LayoutGridOption extends BaseOptionComponent {
+    static template = "website.LayoutGridOption";
+    static selector =
+        "section.s_masonry_block, section.s_quadrant, section.s_image_frame, section.s_card_offset, section.s_contact_info, section.s_framed_intro, section.s_banner_categories";
+    static applyTo = ":scope > *:has(> .row)";
+    static components = {
+        SpacingOption,
+        AddElementOption,
+    };
+}
+
+class LayoutOptionPlugin extends Plugin {
+    static id = "layoutOption";
+    resources = {
+        builder_components: {
+            LayoutOption,
+            LayoutGridOption,
+        },
     };
 
     setup() {
@@ -32,14 +55,4 @@ export class LayoutOption extends BaseOptionComponent {
         }
     }
 }
-
-export class LayoutGridOption extends BaseOptionComponent {
-    static template = "website.LayoutGridOption";
-    static selector =
-        "section.s_masonry_block, section.s_quadrant, section.s_image_frame, section.s_card_offset, section.s_contact_info, section.s_framed_intro, section.s_banner_categories";
-    static applyTo = ":scope > *:has(> .row)";
-    static components = {
-        SpacingOption,
-        AddElementOption,
-    };
-}
+registry.category("builder-plugins").add(LayoutOptionPlugin.id, LayoutOptionPlugin);
