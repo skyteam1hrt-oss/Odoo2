@@ -73,3 +73,32 @@ class TestStockReplenish(TestStockCommon):
         self.assertEqual(len(product.route_ids), 0)
         wizard = Form(self.env['product.replenish'].with_context(default_product_tmpl_id=product.id))
         self.assertEqual(wizard._values['quantity'], 1)
+
+    def test_replenishment_wizard_multi_warehouse_routes(self):
+        """ Ensure that in a multi-warehouse setup, the replenishment wizard only
+            displays routes applicable to the selected warehouse."""
+        def create_replenish_wizard(warehouse, product):
+            return self.env['product.replenish'].create({
+                'product_id': product.id,
+                'product_tmpl_id': product.product_tmpl_id.id,
+                'product_uom_id': product.uom_id.id,
+                'warehouse_id': warehouse.id,
+            })
+
+        warehouse_2 = self.env['stock.warehouse'].create({
+            'name': 'Test Warehouse',
+            'reception_steps': 'one_step',
+            'delivery_steps': 'ship_only',
+            'code': 'TWH',
+        })
+        self.warehouse_1.write({
+            'resupply_wh_ids': warehouse_2,
+        })
+
+        # Warehouse 1 should show both resupply and reception routes in replenishment wizard.
+        replenish = create_replenish_wizard(self.warehouse_1, self.productA)
+        self.assertEqual(replenish.allowed_route_ids, self.warehouse_1.resupply_route_ids + self.warehouse_1.reception_route_id)
+
+        # Warehouse 2 should show only its reception route in replenishment wizard.
+        replenish = create_replenish_wizard(warehouse_2, self.productA)
+        self.assertEqual(replenish.allowed_route_ids, warehouse_2.reception_route_id)
