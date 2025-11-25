@@ -562,12 +562,12 @@ class MrpWorkorder(models.Model):
     def _get_byproduct_move_to_update(self):
         return self.production_id.move_finished_ids.filtered(lambda x: (x.product_id.id != self.production_id.product_id.id) and (x.state not in ('done', 'cancel')))
 
-    def _plan_workorder(self, replan=False):
+    def _plan_workorder(self, replan=False, as_soon_as_possible=False):
         self.ensure_one()
         # Plan workorder after its predecessors
-        date_start = max(self.production_id.date_start, datetime.now())
+        date_start = datetime.now() if as_soon_as_possible else max(self.production_id.date_start, datetime.now())
         for workorder in self.blocked_by_workorder_ids:
-            workorder._plan_workorder(replan)
+            workorder._plan_workorder(replan, as_soon_as_possible)
             if workorder.date_finished and workorder.date_finished > date_start:
                 date_start = workorder.date_finished
         # Plan only suitable workorders

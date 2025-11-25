@@ -1650,16 +1650,16 @@ class MrpProduction(models.Model):
             production.move_raw_ids._action_assign()
         return True
 
-    def button_plan(self):
+    def button_plan(self, as_soon_as_possible=True):
         """ Create work orders. And probably do stuff, like things. """
         orders_to_plan = self.filtered(lambda order: not order.is_planned)
         orders_to_confirm = orders_to_plan.filtered(lambda mo: mo.state == 'draft')
         orders_to_confirm.action_confirm()
         for order in orders_to_plan:
-            order._plan_workorders()
+            order._plan_workorders(as_soon_as_possible=as_soon_as_possible)
         return True
 
-    def _plan_workorders(self, replan=False):
+    def _plan_workorders(self, replan=False, as_soon_as_possible=True):
         """ Plan all the production's workorders depending on the workcenters
         work schedule.
 
@@ -1669,6 +1669,8 @@ class MrpProduction(models.Model):
         self.ensure_one()
 
         if not self.workorder_ids:
+            if as_soon_as_possible:
+                self.date_start = fields.Datetime.now()
             self.is_planned = True
             return
 
@@ -1677,7 +1679,7 @@ class MrpProduction(models.Model):
         # Plan workorders starting from final ones (those with no dependent workorders)
         final_workorders = self.workorder_ids.filtered(lambda wo: not wo.needed_by_workorder_ids)
         for workorder in final_workorders:
-            workorder._plan_workorder(replan)
+            workorder._plan_workorder(replan, as_soon_as_possible)
 
         workorders = self.workorder_ids.filtered(lambda w: w.state not in ['done', 'cancel'])
         if not workorders:
@@ -2536,14 +2538,15 @@ class MrpProduction(models.Model):
         }
 
     def action_plan_with_components_availability(self):
-        for production in self.filtered(lambda p: p.state in ('draft', 'confirmed')):
+        for production in self:
             if production.state == 'draft':
                 production.action_confirm()
-            move_expected_date = production.move_raw_ids.filtered('forecast_expected_date').mapped('forecast_expected_date')
-            expected_date = max(move_expected_date, default=False)
-            if expected_date and production.components_availability_state != 'unavailable':
-                production.date_start = expected_date
-        self.filtered(lambda p: p.state == 'confirmed').button_plan()
+            if production.state == 'confirmed':
+                move_expected_date = production.move_raw_ids.filtered('forecast_expected_date').mapped('forecast_expected_date')
+                expected_date = max(move_expected_date, default=False)
+                if expected_date and production.components_availability_state != 'unavailable':
+                    production.date_start = expected_date
+                production._plan_workorders(as_soon_as_possible=False)
 
     def _has_workorders(self):
         return self.workorder_ids
