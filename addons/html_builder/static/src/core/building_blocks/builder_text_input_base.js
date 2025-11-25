@@ -13,6 +13,7 @@ export const textInputBasePassthroughProps = {
     classes: { type: String, optional: true },
     inputClasses: { type: String, optional: true },
     prefix: { type: String, optional: true },
+    onFocus: { type: Function, optional: true },
 };
 
 export class BuilderTextInputBase extends Component {
@@ -23,7 +24,6 @@ export class BuilderTextInputBase extends Component {
         ...textInputBasePassthroughProps,
         commit: { type: Function },
         preview: { type: Function },
-        onFocus: { type: Function, optional: true },
         onKeydown: { type: Function, optional: true },
         value: { type: [String, { value: null }], optional: true },
     };
