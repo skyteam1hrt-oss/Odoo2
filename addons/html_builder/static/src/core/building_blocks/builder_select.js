@@ -37,7 +37,9 @@ export class BuilderSelect extends Component {
                 fixedButton: { type: Object, optional: true },
             },
         },
+        menuClass: { type: String, optional: true },
     };
+    static defaultProps = { menuClass: "o-hb-select-dropdown" };
     static components = {
         Dropdown,
         BuilderComponent,
