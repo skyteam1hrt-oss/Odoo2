@@ -77,34 +77,7 @@
     width: fit-content;
 }
 
-.o_kanban_renderer {
-    .o_kanban_record.o_hr_holidays_kanban {
-        min-height: 105px;
-        .ribbon {
-            --Ribbon-wrapper-width: 6.7rem;
-            span {
-                --Ribbon-left-position-default: 0.3rem;
-            }
-            & .o_medium {
-                font-size: $font-size-sm !important;
-            }
-        }
-    }
-}
-
-.o_holidays_view_kanban .o_kanban_renderer{
-
-    .ribbon {
-        --Ribbon-wrapper-width: 6.77rem;
-        height: 5rem;
-        span {
-            --Ribbon-left-position-default: 0.3rem;
-        }
-        & .o_medium {
-            font-size: $font-size-sm !important;
-        }
-    }
-
+.o_holidays_view_kanban .o_kanban_renderer {
     &.o_kanban_grouped {
         .o_hr_holidays_kanban {
             display: none;
@@ -112,21 +85,29 @@
     }
 
     &.o_kanban_ungrouped {
+        --KanbanRecord-width: 100%;
         padding: 0px;
-        @media only screen and (max-width:767px) {
+        container-type: inline-size;
+
+        .o_kanban_record:not(.o_kanban_ghost) {
+            margin: 0;
+            border: none;
+            border-bottom: $border-width solid $border-color;
+        }
+
+        @container (max-width: 900px) {
             .o_hr_holidays_kanban {
                 display: none;
             }
         }
-        @media only screen and (min-width:768px){
+
+        @container (min-width: 901px) {
             .o_kanban_record:not(.o_kanban_ghost) {
-                width: 100%;
-                max-height: 5.1rem;
-                margin: 0px;
-                justify-content: center;
+                --KanbanRecord-padding-v: 0;
+                --KanbanRecord-padding-h: 0;
             }
             .o_hr_holidays_kanban_mobile {
-                display: none;
+                display: none !important;
             }
             .o_holidays_kanban_card {
                 display: flex;
@@ -155,6 +136,20 @@
                     justify-content: center;
                     gap: 1;
                 }
+            }
+        }
+    }
+
+    .o_hr_holidays_kanban_mobile {
+        --KanbanRecord__image-width: 2.5rem;
+        container-type: inline-size;
+
+        .o_hr_holidays_button {
+            flex-direction: column;
+
+            @container (min-width: 500px) {
+                flex-direction: row;
+                align-items: center;
             }
         }
     }
