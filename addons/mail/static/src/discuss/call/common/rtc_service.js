@@ -308,6 +308,12 @@ export class Rtc extends Record {
     fallbackMode = false;
     isPipMode = false;
     isFullscreen = false;
+    canRecord = false;
+    canTranscribe = false;
+    isRecording = false;
+    isTranscribing = false;
+    isRequestingRecording = false;
+    isRequestingTranscription = false;
     /** @type {RtcLog} */
     logs = {};
     notifications = reactive(new Map());
@@ -399,13 +405,6 @@ export class Rtc extends Record {
     _crossTabTimeoutId;
     /** @type {number} count of how many times the p2p service attempted a connection recovery */
     _p2pRecoveryCount = 0;
-    upgradeConnectionDebounce = debounce(
-        () => {
-            this._upgradeConnection();
-        },
-        15000,
-        { leading: true, trailing: false }
-    );
 
     /**
      * Whether this tab serves as a remote for a call hosted on another tab.
@@ -419,6 +418,12 @@ export class Rtc extends Record {
     get isHost() {
         return Boolean(this.localSession);
     }
+
+    isInternal = fields.Attr(false, {
+        compute() {
+            return this.store.self_user?.share === false;
+        },
+    });
 
     callActions = fields.Attr([], {
         compute() {
@@ -455,7 +460,12 @@ export class Rtc extends Record {
     });
 
     setup() {
+        this.upgradeConnectionDebounce = debounce(this._upgradeConnection, 15000, true);
         this.linkVoiceActivationDebounce = debounce(this.linkVoiceActivation, 500);
+        this.startRecordingDebounce = debounce(this.startRecording, 1000, true);
+        this.stopRecordingDebounce = debounce(this.stopRecording, 1000, true);
+        this.startTranscriptionDebounce = debounce(this.startTranscription, 1000, true);
+        this.stopTranscriptionDebounce = debounce(this.stopTranscription, 1000, true);
         this.blurManager = undefined;
     }
 
@@ -872,6 +882,44 @@ export class Rtc extends Record {
         }
         await this.setDeaf(false);
         this.soundEffectsService.play("earphone-on");
+    }
+
+    async startRecording() {
+        if (!this.sfuClient || this.sfuClient.state !== this.SFU_CLIENT_STATE.CONNECTED) {
+            if (this.isRequestingRecording) {
+                return;
+            }
+            this.isRequestingRecording = true;
+            if (!this.serverInfo) {
+                this.upgradeConnectionDebounce();
+            }
+            return;
+        }
+        this.isRecording = Boolean(await this.sfuClient?.startRecording());
+    }
+
+    async stopRecording() {
+        this.isRequestingRecording = false;
+        this.isRecording = Boolean(await this.sfuClient?.stopRecording());
+    }
+
+    async startTranscription() {
+        if (!this.sfuClient || this.sfuClient.state !== this.SFU_CLIENT_STATE.CONNECTED) {
+            if (this.isRequestingTranscription) {
+                return;
+            }
+            this.isRequestingTranscription = true;
+            if (!this.serverInfo) {
+                this.upgradeConnectionDebounce();
+            }
+            return;
+        }
+        this.isTranscribing = Boolean(await this.sfuClient?.startTranscription());
+    }
+
+    async stopTranscription() {
+        this.isRequestingTranscription = false;
+        this.isTranscribing = Boolean(await this.sfuClient?.stopTranscription());
     }
 
     /** @param {"microphone" | "camera"} media */
@@ -1308,6 +1356,18 @@ export class Rtc extends Record {
             case "info_change":
                 this.updateSessionInfo(payload);
                 return;
+            case "channel_info_change": {
+                const wasRecording = this.isRecording;
+                this.isRecording = Boolean(payload.isRecording);
+                if (!wasRecording && this.isRecording) {
+                    this.addCallNotification({
+                        id: "recording_started",
+                        text: _t("Recording has started"),
+                    });
+                }
+                this.isTranscribing = Boolean(payload.isTranscribing);
+                return;
+            }
             case "track":
                 {
                     const { sessionId, type, track, active, sequence } = payload;
@@ -1377,12 +1437,28 @@ export class Rtc extends Record {
                 this.sfuClient.updateUpload("audio", this.audioTrack);
                 this.sfuClient.updateUpload("camera", this.cameraTrack);
                 this.sfuClient.updateUpload("screen", this.screenTrack);
+                this.canRecord = this.sfuClient.availableFeatures.recording;
+                this.canTranscribe = this.sfuClient.availableFeatures.transcription;
+                this.isRecording = this.sfuClient.isRecording;
+                this.isTranscribing = this.sfuClient.isTranscribing;
+                if (this.isRequestingRecording) {
+                    this.sfuClient?.startRecording();
+                    this.isRequestingRecording = false;
+                }
+                if (this.isRequestingTranscription) {
+                    this.sfuClient?.startTranscription();
+                    this.isRequestingTranscription = false;
+                }
                 return;
             case this.SFU_CLIENT_STATE.CLOSED:
                 {
                     if (!this.localChannel) {
                         return;
                     }
+                    this.canRecord = false;
+                    this.canTranscribe = false;
+                    this.isRecording = false;
+                    this.isTranscribing = false;
                     let text;
                     if (cause === "full") {
                         text = _t("Channel full");
@@ -1532,6 +1608,8 @@ export class Rtc extends Record {
         this.clear();
         this.localChannel = channel;
         this.store.insert(data);
+        this.canRecord = this.isInternal; // should maybe be a specific permission from server
+        this.canTranscribe = this.isInternal;
         this.newLogs();
         this.updateAndBroadcastDebounce = debounce(
             async () => {
@@ -1729,6 +1807,12 @@ export class Rtc extends Record {
         browser.clearTimeout(this.sfuTimeout);
         this.sfuClient = undefined;
         this.network = undefined;
+        this.canRecord = false;
+        this.canTranscribe = false;
+        this.isRequestingRecording = false;
+        this.isRequestingTranscription = false;
+        this.isRecording = false;
+        this.isTranscribing = false;
         this.audioContext?.close();
         this.audioContext = undefined;
         this._p2pRecoveryCount = 0;
