@@ -89,6 +89,7 @@ export class ComboConfiguratorPopup extends Component {
             }
         }
     }
+<<<<<<< ff484a674f841643fb729fc1db29c546e9aca3f7
 
     isArchived(comboItem) {
         const product = comboItem.product_id;
@@ -116,4 +117,12 @@ export class ComboConfiguratorPopup extends Component {
         this.props.getPayload(this.getSelectedComboItems());
         this.props.close();
     }
+||||||| 0f4b9937879ed25a892b3fa4f6dd0b0f4a10abc9
+=======
+    getAvailableComboLines(combo) {
+        return combo.combo_line_ids
+            .map((combo_line_id) => this.pos.db.combo_line_by_id[combo_line_id])
+            .filter((line) => this.pos.db.product_by_id[line.product_id[0]]?.active);
+    }
+>>>>>>> 8af7ac246e4c31b15eee2398a7dacf12c0fb31c9
 }

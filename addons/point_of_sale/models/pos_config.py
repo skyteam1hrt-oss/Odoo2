@@ -837,11 +837,19 @@ class PosConfig(models.Model):
         product_ids = [r[0] for r in self.env.execute_query(sql)]
         product_ids.extend(self._get_special_products().ids)
         products = self.env['product.product'].search([('id', 'in', product_ids)])
+<<<<<<< ff484a674f841643fb729fc1db29c546e9aca3f7
         # sort products by product_ids order
         id_to_index = {pid: index for index, pid in enumerate(product_ids)}
         products = products.sorted(key=lambda p: id_to_index[p.id])
         product_combo = products.filtered(lambda p: p['type'] == 'combo')
         product_in_combo = product_combo.combo_ids.combo_item_ids.product_id
+||||||| 0f4b9937879ed25a892b3fa4f6dd0b0f4a10abc9
+        product_combo = products.filtered(lambda p: p['detailed_type'] == 'combo')
+        product_in_combo = product_combo.combo_ids.combo_line_ids.product_id
+=======
+        product_combo = products.filtered(lambda p: p['detailed_type'] == 'combo')
+        product_in_combo = product_combo.combo_ids.combo_line_ids.product_id.filtered(lambda p: p.active)
+>>>>>>> 8af7ac246e4c31b15eee2398a7dacf12c0fb31c9
         products_available = products | product_in_combo
         return products_available.read(fields, load=False)
 

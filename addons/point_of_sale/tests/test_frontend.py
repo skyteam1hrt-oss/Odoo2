@@ -1014,6 +1014,7 @@ class TestUi(TestPointOfSaleHttpCommon):
         self.main_pos_config.with_user(self.pos_user).open_ui()
         self.start_tour("/pos/ui?config_id=%d" % self.main_pos_config.id, 'ReceiptScreenDiscountWithPricelistTour', login="pos_user")
 
+<<<<<<< ff484a674f841643fb729fc1db29c546e9aca3f7
     def test_07_product_combo(self):
         self.env['decimal.precision'].search([('name', '=', 'Product Price')]).digits = 4
         setup_product_combo_items(self)
@@ -1021,6 +1022,17 @@ class TestUi(TestPointOfSaleHttpCommon):
             'lst_price': 50,
             'barcode': 'SuperCombo',
         })
+||||||| 0f4b9937879ed25a892b3fa4f6dd0b0f4a10abc9
+    def test_07_pos_combo(self):
+        setup_pos_combo_items(self)
+        self.office_combo.write({'lst_price': 50})
+=======
+    def test_07_pos_combo(self):
+        setup_pos_combo_items(self)
+        self.office_combo.write({'lst_price': 50})
+        # Archive a product to test that combo lines with archived products do not appear
+        self.office_combo.combo_ids.combo_line_ids.product_id.filtered(lambda p: p.name == 'Combo Product 1').active = False
+>>>>>>> 8af7ac246e4c31b15eee2398a7dacf12c0fb31c9
         self.main_pos_config.with_user(self.pos_user).open_ui()
         self.start_pos_tour('ProductComboPriceTaxIncludedTour')
         order = self.env['pos.order'].search([])
