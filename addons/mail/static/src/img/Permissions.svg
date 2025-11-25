@@ -1,0 +1,151 @@
+<svg width="264" height="233" viewBox="0 0 264 233" fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    xmlns:xlink="http://www.w3.org/1999/xlink">
+    <g id="Permissions" clip-path="url(#clip0_6_92)">
+        <rect width="264" height="233" fill="white"/>
+        <path id="Outline" d="M282 2C285.314 2 288 4.68629 288 8V248C288 251.314 285.314 254 282 254H2V8C2 4.68629 4.68629 2 8 2H282Z" stroke="#E9ECEF" stroke-width="2"/>
+        <g id="toggles">
+            <g class="toggles">
+                <g id="camera">
+                    <rect id="Rectangle 2" x="27" y="119" width="20" height="17" stroke="#714B67" stroke-width="2" stroke-linejoin="round"/>
+                    <path id="Rectangle 3" d="M53 122V134L47 131V125L53 122Z" stroke="#714B67" stroke-width="2" stroke-linejoin="round"/>
+                </g>
+                <g id="toggle_camera">
+                    <rect x="94" y="116" width="45" height="24" rx="12" fill="#DEE2E6">
+                        <animate
+                           id="colorchange1"
+                           attributeName="fill"
+                           from="#DEE2E6"
+                           to="#714B67"
+                           easing="ease-in-out"
+                           keytimes="0;1"
+                           dur=".3s"
+                           begin="1s; colorchange1.end + 5s"
+                           fill="freeze"/>
+                           <animate
+                           id="colorchange2"
+                           attributeName="fill"
+                           from="#714B67"
+                           to="#DEE2E6"
+                           easing="ease-in-out"
+                           keytimes="0;1"
+                           dur=".3s"
+                           begin="colorchange1.end + 2s; colorchange2.end + 5s"
+                           fill="freeze"/>
+                    </rect>
+                    <circle cx="106" cy="128" r="10" fill="#ffffff">
+                        <animate
+                           id="left"
+                           attributeName="cx"
+                           to="127"
+                           easing="ease-in-out"
+                           keytimes="0;1"
+                           dur=".3s"
+                           begin="1s; left.end + 5s"
+                           fill="freeze"/>
+                           <animate
+                           id="right"
+                           attributeName="cx"
+                           to="106"
+                           easing="ease-in-out"
+                           keytimes="0;1"
+                           dur=".3s"
+                           begin="left.end + 2s; right.end + 5s"
+                           fill="freeze"/>
+                    </circle>
+                </g>
+            </g>
+            <g class="toggles">
+                <g id="mic">
+                    <path id="Rectangle 4" d="M39.6367 164C42.1763 164 44.2422 166.069 44.2422 168.631V177.976C44.2421 180.537 42.1762 182.606 39.6367 182.606C37.0971 182.606 35.0304 180.537 35.0303 177.976V168.631C35.0303 166.069 37.097 164 39.6367 164Z" stroke="#714B67" stroke-width="2"/>
+                    <path id="Rectangle 5" d="M39.6364 186.561C34.8666 186.561 31 182.626 31 177.773M39.6364 186.561C44.4061 186.561 48.2727 182.626 48.2727 177.773M39.6364 186.561V193" stroke="#714B67" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <g id="toggle_mic">
+                    <rect x="94" y="164" width="45" height="24" rx="12" fill="#DEE2E6">
+                        <animate
+                           id="colorchange1_2"
+                           attributeName="fill"
+                           from="#DEE2E6"
+                           to="#714B67"
+                           easing="ease-in-out"
+                           keytimes="0;1"
+                           dur=".3s"
+                           begin="left.end+1s; colorchange1_2.end + 5s"
+                           fill="freeze"/>
+                           <animate
+                           id="colorchange2_2"
+                           attributeName="fill"
+                           from="#714B67"
+                           to="#DEE2E6"
+                           easing="ease-in-out"
+                           keytimes="0;1"
+                           dur=".3s"
+                           begin="colorchange1.end + 2s; colorchange2_2.end + 5s"
+                           fill="freeze"
+                           />
+                    </rect>
+                    <circle cx="106" cy="176" r="10" fill="#ffffff">
+                        <animate
+                           id="left_2"
+                           attributeName="cx"
+                           to="127"
+                           easing="ease-in-out"
+                           keytimes="0;1"
+                           dur=".3s"
+                           begin="left.end+1s; left_2.end + 5s"
+                           fill="freeze"/>
+                           <animate
+                           id="right_2"
+                           attributeName="cx"
+                           to="106"
+                           easing="ease-in-out"
+                           keytimes="0;1"
+                           dur=".3s"
+                           begin="left.end + 2s; right_2.end + 5s"
+                           fill="freeze"
+                           />
+                    </circle>
+                </g>
+            </g>
+        </g>
+        <path id="tab" d="M299 38.7333H227.173C221.65 38.7333 217.173 34.2562 217.173 28.7333V17C217.173 11.4772 212.695 7 207.173 7H108.934C103.411 7 98.9339 11.4771 98.9339 17V28.7333C98.9339 34.2562 94.4568 38.7333 88.9339 38.7333H3M3 82L299 81.2237" stroke="#DEE2E6" stroke-width="2"/>
+        <g id="browser ui">
+            <g id="arrow-left">
+                <path id="Vector 4" d="M30 60.5H18M18 60.5L22.8649 65M18 60.5L22.8649 56" stroke="#CED4DA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <g id="arrow-right">
+                <path id="Vector 4_2" d="M48 60H59M59 60L54.5405 64.5M59 60L54.5405 55.5" stroke="#CED4DA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <g id="reload">
+                <path id="Ellipse 6" d="M91 60.1179C91 61.3024 90.559 62.4464 89.7592 63.3369C88.9594 64.2274 87.8553 64.8036 86.6526 64.9582C85.45 65.1128 84.2308 64.8352 83.2222 64.1772C82.2135 63.5192 81.4843 62.5256 81.1704 61.3815C80.8564 60.2374 80.9791 59.0209 81.5156 57.9587C82.0522 56.8964 82.9659 56.0608 84.0866 55.6075C85.2073 55.1543 86.4585 55.1143 87.6072 55.495C88.7559 55.8757 89.7236 56.6512 90.3301 57.6769M90.3301 57.6769H87.6072M90.3301 57.6769V55" stroke="#CED4DA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <g id="searchbar">
+                <rect id="Rectangle 9" x="171" y="47" width="120" height="26" fill="#DEE2E6" stroke="#CED4DA" stroke-width="2"/>
+                <g id="settings icon">
+                    <g id="Group 1">
+                        <circle id="Ellipse 5" cx="145" cy="60.5" r="34" fill="white" stroke="#714B67" stroke-width="2"/>
+                        <path id="Intersect" d="M165.947 35C173.306 41.0523 178 50.2279 178 60.5C178 71.9795 172.137 82.0882 163.244 88H143.473V87.9619C129.296 87.261 118 75.6956 118 61.5C118 47.3045 129.296 35.7391 143.473 35.0381V35H165.947Z" fill="#DEE2E6"/>
+                        <circle id="Ellipse 4" cx="145" cy="61.7496" r="21" fill="white"/>
+                        <g id="Settings icon">
+                            <circle id="Ellipse 2" cx="135.333" cy="55.0829" r="3.33333" stroke="#714B67" stroke-width="3"/>
+                            <path id="Vector 1" d="M144.5 55.0829L157 55.0829" stroke="#714B67" stroke-width="3" stroke-linecap="round"/>
+                            <circle id="Ellipse 3" cx="3.33333" cy="3.33333" r="3.33333" transform="matrix(-1 0 0 1 157 65.0829)" stroke="#714B67" stroke-width="3"/>
+                            <path id="Vector 2" d="M144.5 68.4163H132" stroke="#714B67" stroke-width="3" stroke-linecap="round"/>
+                        </g>
+                    </g>
+                </g>
+            </g>
+        </g>
+        <path id="pointer" d="M160.387 73.9249C160.751 73.7657 161.175 73.8367 161.467 74.1065L179.036 90.3575C179.283 90.5866 179.399 90.9253 179.343 91.2579C179.286 91.5906 179.066 91.8727 178.757 92.0079L172.914 94.5606L177.038 103.995V103.996C177.748 105.622 177.007 107.517 175.381 108.229C173.754 108.94 171.858 108.197 171.147 106.57L167.023 97.1358L161.181 99.6895C160.872 99.8246 160.516 99.7942 160.233 99.6094C159.951 99.4246 159.781 99.1099 159.781 98.7725L159.787 74.8409C159.787 74.4437 160.023 74.0841 160.387 73.9249Z" fill="white" stroke="#B0B0B0" stroke-width="2" stroke-linejoin="round"/>
+        <g id="buttons">
+            <circle id="Ellipse 8" cx="40" cy="21" r="5" fill="#DEE2E6"/>
+            <circle id="Ellipse 10" cx="60" cy="21" r="5" fill="#DEE2E6"/>
+            <circle id="Ellipse 9" cx="20" cy="21" r="5" fill="#DEE2E6"/>
+        </g>
+    </g>
+    <defs>
+        <clipPath id="clip0_6_92">
+            <rect width="264" height="233" fill="white"/>
+        </clipPath>
+    </defs>
+</svg>
