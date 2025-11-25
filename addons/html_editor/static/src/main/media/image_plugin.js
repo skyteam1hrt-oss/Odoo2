@@ -192,7 +192,12 @@ export class ImagePlugin extends Plugin {
                         this.updateImageParams();
                     },
                 },
+<<<<<<< ff55d48487a59be83895c350dcb1d4ef18274b0a
                 isAvailable: isHtmlContentSupported,
+||||||| ad169a0effba5a282dfbedbcece96e7106e29dc5
+=======
+                isAvailable: () => this.config.allowImageResize ?? true,
+>>>>>>> 69f2be39b5610f3f5e9e1722393de8f71901f4fd
             },
             {
                 id: "image_transform",
