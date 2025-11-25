@@ -30,6 +30,7 @@ class TestUblBis3(AccountTestInvoicingCommon):
     def _create_company(cls, **create_values):
         # EXTENDS 'account'
         create_values['currency_id'] = cls.env.ref('base.EUR').id
+        create_values['extract_single_line_per_tax'] = False
         return super()._create_company(**create_values)
 
     @classmethod

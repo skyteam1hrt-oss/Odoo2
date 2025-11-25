@@ -33,6 +33,7 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
             'peppol_eas': '0208',
             'peppol_endpoint': '0477472701',
             'account_peppol_proxy_state': 'receiver',
+            'extract_single_line_per_tax': False,
         })
 
         edi_identification = cls.env['account_edi_proxy_client.user']._get_proxy_identification(cls.env.company, 'peppol')
