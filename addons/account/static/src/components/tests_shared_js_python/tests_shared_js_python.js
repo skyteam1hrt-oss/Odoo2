@@ -97,16 +97,7 @@ export class TestsSharedJsPython extends Component {
         }
         if (params.test === "down_payment") {
             const document = this.populateDocument(params.document);
-            const baseLines = accountTaxHelpers.prepare_down_payment_lines(
-                document.lines,
-                document.company,
-                params.amount_type,
-                params.amount,
-                "down_payment",
-            );
-            document.lines = baseLines;
-            accountTaxHelpers.add_tax_details_in_base_lines(document.lines, document.company);
-            accountTaxHelpers.round_base_lines_tax_details(document.lines, document.company);
+            this.prepareDownPaymentLines(document, params.amount_type, params.amount);
             const taxTotals = accountTaxHelpers.get_tax_totals_summary(
                 document.lines,
                 document.currency,
@@ -117,6 +108,7 @@ export class TestsSharedJsPython extends Component {
         }
         if (params.test === "base_lines_tax_details") {
             const document = this.populateDocument(params.document);
+            this.prepareDownPaymentLines(document, params.amount_type, params.amount);
             return {
                 base_lines_tax_details: document.lines.map(line => ({
                     total_excluded_currency: line.tax_details.total_excluded_currency,
@@ -125,6 +117,7 @@ export class TestsSharedJsPython extends Component {
                     total_included: line.tax_details.total_included,
                     delta_total_excluded_currency: line.tax_details.delta_total_excluded_currency,
                     delta_total_excluded: line.tax_details.delta_total_excluded,
+                    manual_tax_amounts: line.manual_tax_amounts,
                     taxes_data: line.tax_details.taxes_data.map(tax_data => ({
                         tax_id: tax_data.tax.id,
                         tax_amount_currency: tax_data.tax_amount_currency,
@@ -152,6 +145,19 @@ export class TestsSharedJsPython extends Component {
             ...document,
             lines: base_lines,
         }
+    }
+
+    prepareDownPaymentLines(document, amount_type, amount) {
+        const baseLines = accountTaxHelpers.prepare_down_payment_lines(
+            document.lines,
+            document.company,
+            amount_type,
+            amount,
+            "down_payment",
+        );
+        document.lines = baseLines;
+        accountTaxHelpers.add_tax_details_in_base_lines(document.lines, document.company);
+        accountTaxHelpers.round_base_lines_tax_details(document.lines, document.company);
     }
 }
 

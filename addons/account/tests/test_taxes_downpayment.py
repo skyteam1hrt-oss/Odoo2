@@ -2109,3 +2109,58 @@ class TestTaxesDownPayment(TestTaxCommon):
         document, amount_type, amount, expected_values = self._test_reverse_charge_tax()
         self.assert_down_payment(document, amount_type, amount, expected_values)
         self._run_js_tests()
+
+    def _test_reverse_charge_on_base_lines(self):
+        repartition_lines = [
+            Command.create({'factor_percent': 100, 'repartition_type': 'base'}),
+            Command.create({'factor_percent': 100, 'repartition_type': 'tax'}),
+            Command.create({'factor_percent': -100, 'repartition_type': 'tax'}),
+        ]
+        rc_tax = self.percent_tax(
+            100,
+            invoice_repartition_line_ids=repartition_lines,
+            refund_repartition_line_ids=repartition_lines,
+        )
+        document = self.populate_document(self.init_document(lines=[{'price_unit': 100, 'tax_ids': rc_tax}]))
+        expected_values = {
+            'base_lines_tax_details': [
+                {
+                    'total_excluded': 50,
+                    'total_excluded_currency': 50,
+                    'total_included': 50,
+                    'total_included_currency': 50,
+                    'delta_total_excluded': 0,
+                    'delta_total_excluded_currency': 0,
+                    'taxes_data': [
+                        {
+                            'tax_id': rc_tax.id,
+                            'tax_amount': 50,
+                            'tax_amount_currency': 50,
+                            'base_amount': 50,
+                            'base_amount_currency': 50,
+                        },
+                        {
+                            'tax_id': rc_tax.id,
+                            'tax_amount': -50,
+                            'tax_amount_currency': -50,
+                            'base_amount': 50,
+                            'base_amount_currency': 50,
+                        },
+                    ],
+                    'manual_tax_amounts': {
+                        str(rc_tax.id): {
+                            'tax_amount': 50,
+                            'tax_amount_currency': 50,
+                            'base_amount': 50,
+                            'base_amount_currency': 50,
+                        },
+                    },
+                },
+            ],
+        }
+        return document, 'fixed', 50, expected_values
+
+    def test_reverse_charge_on_base_lines_generic_helpers(self):
+        document, amount_type, amount, expected_values = self._test_reverse_charge_on_base_lines()
+        self.assert_down_payment_base_lines_tax_details(document, amount_type, amount, expected_values)
+        self._run_js_tests()
