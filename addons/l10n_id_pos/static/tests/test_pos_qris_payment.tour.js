@@ -27,7 +27,7 @@ function addProductandPay() {
         PaymentScreen.clickPaymentMethod("QRIS", true, { amount: "1,000.00" }),
         {
             content: "Display QR Code Payment dialog",
-            trigger: ".button.send_payment_request.highlight",
+            trigger: "button.send_payment_request",
             run: "click",
         },
     ].flat();
@@ -74,7 +74,7 @@ registry.category("web_tour.tours").add("PayementScreenQRISFetchQR", {
             },
             {
                 content: "Display QR Code Payment dialog",
-                trigger: ".button.send_payment_request.highlight",
+                trigger: "button.send_payment_request",
                 run: "click",
             },
         ].flat(),
@@ -100,7 +100,7 @@ registry.category("web_tour.tours").add("PayementScreenQRISChangeAmount", {
             },
             {
                 content: "Display QR Code Payment dialog",
-                trigger: ".button.send_payment_request.highlight",
+                trigger: "button.send_payment_request",
                 run: "click",
             },
         ].flat(),

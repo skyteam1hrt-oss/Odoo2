@@ -496,4 +496,31 @@ describe("pos_store.js", () => {
             expect(order.lines[1].price_subtotal_incl).toEqual(7.5);
         });
     });
+
+    test("electronicPaymentInProgress", async () => {
+        const store = await setupPosEnv();
+        const order1 = await getFilledOrder(store);
+        const order2 = await getFilledOrder(store);
+        const card = store.models["pos.payment.method"].get(2);
+
+        // Create paymentlines
+        const createPaymentLine = (order) =>
+            store.models["pos.payment"].create({
+                amount: 10,
+                payment_status: "pending",
+                payment_method_id: card.id,
+                pos_order_id: order.id,
+            });
+        const paymentline1 = createPaymentLine(order1);
+        const paymentline2 = createPaymentLine(order2);
+
+        // Assert
+        paymentline1.electronicPaymentInProgress = false;
+        paymentline2.electronicPaymentInProgress = false;
+        expect(store.electronicPaymentInProgress()).toBe(false);
+
+        paymentline2.electronicPaymentInProgress = true;
+        paymentline2.payment_status = "waiting";
+        expect(store.electronicPaymentInProgress()).toBe(true);
+    });
 });

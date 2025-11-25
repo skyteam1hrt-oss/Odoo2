@@ -1,5 +1,6 @@
 import { registry } from "@web/core/registry";
 import { Base } from "./related_models";
+import { formatCurrency } from "@point_of_sale/app/models/utils/currency";
 const { DateTime } = luxon;
 
 export class PosPayment extends Base {
@@ -10,6 +11,18 @@ export class PosPayment extends Base {
         this.payment_date = DateTime.now();
         this.amount = vals.amount || 0;
         this.ticket = vals.ticket || "";
+    }
+
+    get payment_interface() {
+        return this.payment_method_id.payment_interface;
+    }
+
+    get payment_terminal() {
+        return this.payment_method_id.payment_terminal;
+    }
+
+    get payment_qr() {
+        return this.payment_method_id.payment_qr;
     }
 
     isSelected() {
@@ -31,12 +44,27 @@ export class PosPayment extends Base {
 
     setPaymentStatus(value) {
         this.payment_status = value;
+
+        // can_be_reversed
+        if (value === "done") {
+            this.can_be_reversed = this.payment_interface?.supports_reversals || false;
+        } else if (value === "reversed") {
+            this.can_be_reversed = false;
+        }
+
+        // electronicPaymentInProgress
+        if (this.payment_terminal) {
+            if (["waiting", "reversing"].includes(value)) {
+                this.electronicPaymentInProgress = true;
+            } else if (["done", "reversed", "retry"].includes(value)) {
+                this.electronicPaymentInProgress = false;
+            }
+        }
     }
 
     isDone() {
-        return this.getPaymentStatus()
-            ? this.getPaymentStatus() === "done" || this.getPaymentStatus() === "reversed"
-            : true;
+        const status = this.getPaymentStatus();
+        return status ? status === "done" || status === "reversed" : true;
     }
 
     setCashierReceipt(value) {
@@ -51,24 +79,59 @@ export class PosPayment extends Base {
         return Boolean(this.getPaymentStatus());
     }
 
+    // ----- Payment Request -----
     async pay() {
-        this.setPaymentStatus("waiting");
-
-        return this.handlePaymentResponse(
-            await this.payment_method_id.payment_terminal.sendPaymentRequest(this.uuid)
-        );
+        if (this.payment_terminal) {
+            this.setPaymentStatus("waiting");
+        }
+        const success = await this.payment_interface.sendPaymentRequest(this.uuid);
+        return this.handlePaymentResponse(success);
     }
 
     handlePaymentResponse(isPaymentSuccessful) {
-        if (isPaymentSuccessful) {
-            this.setPaymentStatus("done");
-            if (this.payment_method_id.payment_method_type !== "qr_code") {
-                this.can_be_reversed = this.payment_method_id.payment_terminal.supports_reversals;
-            }
-        } else {
-            this.setPaymentStatus("retry");
-        }
+        const status = isPaymentSuccessful ? "done" : "retry";
+        this.setPaymentStatus(status);
         return isPaymentSuccessful;
+    }
+
+    // ----- Payment Cancel -----
+    async cancelPayment(order) {
+        if (this.payment_terminal) {
+            this.setPaymentStatus("waitingCancel");
+        }
+        const isCancelSuccessful = await this.payment_interface.sendPaymentCancel(order, this.uuid);
+        return this.handlePaymentCancelResponse(isCancelSuccessful);
+    }
+
+    handlePaymentCancelResponse(isCancelSuccessful) {
+        if (isCancelSuccessful) {
+            this.setPaymentStatus("retry");
+        } else if (this.payment_terminal) {
+            this.setPaymentStatus("waitingCard");
+        }
+
+        return isCancelSuccessful;
+    }
+
+    // ----- Payment Reversal -----
+    async reversePayment() {
+        if (this.payment_terminal) {
+            this.setPaymentStatus("reversing");
+        }
+        const isReversalSuccessful = await this.payment_interface.sendPaymentReversal(this.uuid);
+        return this.handlePaymentReversalResponse(isReversalSuccessful);
+    }
+
+    handlePaymentReversalResponse(isReversalSuccessful) {
+        if (isReversalSuccessful) {
+            this.setAmount(0);
+            this.setPaymentStatus("reversed");
+        } else {
+            this.setPaymentStatus("done");
+            this.can_be_reversed = false;
+        }
+
+        return isReversalSuccessful;
     }
 
     /**
@@ -76,6 +139,20 @@ export class PosPayment extends Base {
      * Override in dependent modules to update the refund payment line with the refunded payment line
      */
     updateRefundPaymentLine(refundedPaymentLine) {}
+
+    sendQRToCustomerDisplay(qrCode) {
+        if (qrCode) {
+            this.qrPaymentData = {
+                qrCode: qrCode,
+                name: this.payment_method_id.name,
+                amount: formatCurrency(this.getAmount(), this.pos_order_id.currency),
+            };
+        }
+    }
+
+    closeQRCustomerDisplay() {
+        this.qrPaymentData = null;
+    }
 }
 
 registry.category("pos_available_models").add(PosPayment.pythonModel, PosPayment);

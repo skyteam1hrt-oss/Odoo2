@@ -4,8 +4,8 @@ import { patch } from "@web/core/utils/patch";
 patch(PosPayment.prototype, {
     //@override
     canBeAdjusted() {
-        if (this.payment_method_id.payment_terminal) {
-            return this.payment_method_id.payment_terminal.canBeAdjusted(this.uuid);
+        if (this.payment_method_id.payment_interface) {
+            return this.payment_method_id.payment_interface.canBeAdjusted(this.uuid);
         }
         return !this.payment_method_id.is_cash_count;
     },

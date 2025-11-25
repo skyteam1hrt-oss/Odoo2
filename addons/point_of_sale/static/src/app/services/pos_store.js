@@ -404,11 +404,18 @@ export class PosStore extends WithLazyGetterTrap {
 
         // Add Payment Interface to Payment Method
         for (const pm of this.models["pos.payment.method"].getAll()) {
-            const PaymentInterface = registry
+            const ElectronicPaymentInterface = registry
                 .category("electronic_payment_interfaces")
                 .get(pm.use_payment_terminal, null);
-            if (PaymentInterface) {
-                pm.payment_terminal = new PaymentInterface(this, pm);
+            if (ElectronicPaymentInterface) {
+                pm.payment_terminal = new ElectronicPaymentInterface(this, pm);
+            }
+
+            const QRPaymentInterface = registry
+                .category("qr_payment_interfaces")
+                .get(pm.use_payment_qr, null);
+            if (QRPaymentInterface) {
+                pm.payment_qr = new QRPaymentInterface(this, pm);
             }
         }
 
@@ -1675,6 +1682,9 @@ export class PosStore extends WithLazyGetterTrap {
                 return paymentLine;
             }
         }
+    }
+    electronicPaymentInProgress() {
+        return this.getOpenOrders().some((o) => o.electronicPaymentInProgress());
     }
 
     get linesToRefund() {

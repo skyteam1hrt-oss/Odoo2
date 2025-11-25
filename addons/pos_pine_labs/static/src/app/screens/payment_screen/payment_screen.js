@@ -18,12 +18,10 @@ patch(PaymentScreen.prototype, {
                     await waitingPaymentLine.payment_method_id.payment_terminal._waitForPaymentToConfirm();
                 if (payment_status?.status === "TXN APPROVED") {
                     waitingPaymentLine.setPaymentStatus("done");
-                    this.pos.paymentTerminalInProgress = false;
                 } else if (payment_status?.status === "TXN UPLOADED") {
                     waitingPaymentLine.setPaymentStatus("waitingCard");
                 } else {
                     waitingPaymentLine.setPaymentStatus("retry");
-                    this.pos.paymentTerminalInProgress = false;
                 }
             }
         });

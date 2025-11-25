@@ -37,8 +37,8 @@ export class PaymentPineLabs extends PaymentInterface {
             .call("pos.payment.method", action, [[this.payment_method_id.id], data])
             .catch((error) => {
                 const line = this.pendingPineLabsPaymentLine();
-                this.pos.paymentTerminalInProgress = false;
                 if (line) {
+                    line.electronicPaymentInProgress = false;
                     line.setPaymentStatus("force_done");
                 }
                 if (error instanceof ConnectionLostError) {

@@ -835,7 +835,7 @@ class TestPoSBasicConfig(TestPoSCommon):
             self.assertTrue(cm.output[1].startswith(f'DEBUG:odoo.addons.point_of_sale.models.pos_order:PoS synchronisation #1996 processing order {order_log_str} order full data: '))
             self.assertEqual(cm.output[2], f'INFO:odoo.addons.point_of_sale.models.pos_order:PoS synchronisation #1996 order {order_log_str} created pos.order #{odoo_order_id}')
             self.assertEqual(cm.output[3], 'INFO:odoo.addons.point_of_sale.models.pos_order:PoS synchronisation #1996 finished')
-            
+
         session.post_closing_cash_details(amount_paid)
         session.close_session_from_ui()
 
@@ -1449,3 +1449,24 @@ class TestPoSBasicConfig(TestPoSCommon):
         })
 
         self.assertEqual(refund_order.refunded_order_id, orders[0])
+    def test_onchange_payment_method_type_reset_use_payment(self):
+        pm = self.env['pos.payment.method'].create({
+            'name': 'Test PM',
+            'journal_id': self.invoice_journal.id,
+        })
+        self.assertFalse(pm.use_payment_qr)
+        self.assertFalse(pm.use_payment_terminal)
+
+        pm.payment_method_type = 'use_payment_qr'
+        pm.use_payment_qr = '__test_external_qr_1__'
+        self.assertEqual(pm.use_payment_qr, '__test_external_qr_1__')
+        self.assertFalse(pm.use_payment_terminal)
+
+        pm.payment_method_type = 'use_payment_terminal'
+        pm.use_payment_terminal = '__test_terminal_1__'
+        self.assertFalse(pm.use_payment_qr)
+        self.assertEqual(pm.use_payment_terminal, '__test_terminal_1__')
+
+        pm.payment_method_type = 'none'
+        self.assertFalse(pm.use_payment_qr)
+        self.assertFalse(pm.use_payment_terminal)

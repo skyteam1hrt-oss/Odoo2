@@ -80,7 +80,7 @@ registry.category("web_tour.tours").add("PosAdyenTour", {
             PaymentScreen.clickPaymentMethod("Adyen"),
             {
                 content: "Waiting for Adyen payment to be processed",
-                trigger: ".electronic_status:contains('Waiting for card')",
+                trigger: ".paymentline_status_title:contains('Waiting for card')",
                 run: async function () {
                     const payment_terminal =
                         posmodel.getPendingPaymentLine("adyen").payment_method_id.payment_terminal;
