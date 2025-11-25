@@ -68,8 +68,29 @@ export function useMessageSearch(thread) {
     const sequential = useSequential();
     const state = useState({
         thread,
+        filterMessages() {
+            this.messages = this.thread.messages
+                .filter((msg) => {
+                    if (this.is_notification === undefined) {
+                        return true;
+                    }
+                    if (this.is_notification) {
+                        return msg.message_type === "notification";
+                    }
+                    return msg.message_type !== "notification";
+                })
+                .sort((a, b) => b.id - a.id);
+            this.searched = true;
+            this.searching = false;
+            this.count = this.messages.length;
+            this.loadMore = true;
+        },
         async search(before = false) {
-            if (this.searchTerm) {
+            if (!this.searchTerm && this.is_notification !== undefined && !before) {
+                this.filterMessages();
+                return;
+            }
+            if (this.searchTerm || this.is_notification !== undefined) {
                 this.searching = true;
                 const data = await sequential(() =>
                     store.searchMessagesInThread(
@@ -92,12 +113,13 @@ export function useMessageSearch(thread) {
                 } else {
                     this.messages = messages;
                 }
-            } else {
+            } else if (this.is_notification === undefined) {
                 this.clear();
             }
         },
         count: 0,
         clear() {
+            this.is_notification = undefined;
             this.messages = [];
             this.searched = false;
             this.searching = false;
