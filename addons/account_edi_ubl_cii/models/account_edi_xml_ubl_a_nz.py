@@ -23,6 +23,173 @@ class AccountEdiXmlUbl_A_Nz(models.AbstractModel):
     # EXPORT: Templates
     # -------------------------------------------------------------------------
 
+<<<<<<< 4419838af3374b484188c9e907b7b505a1494bb1
+    def _add_invoice_header_nodes(self, document_node, vals):
+||||||| d7f066fc507a4c402cbdca55bd88121cd2bea76b
+    def _get_partner_party_tax_scheme_vals_list(self, partner, role):
+        # EXTENDS account.edi.xml.ubl_bis3
+        vals_list = super()._get_partner_party_tax_scheme_vals_list(partner, role)
+
+        for vals in vals_list:
+            if partner.country_id.code == "AU" and partner.vat:
+                vals['company_id'] = partner.vat.replace(" ", "")
+
+        return vals_list
+
+    def _get_partner_party_vals(self, partner, role):
+        # EXTENDS account.edi.xml.ubl_bis3
+        vals = super()._get_partner_party_vals(partner, role)
+        vals.setdefault('party_tax_scheme_vals', [])
+
+        if partner.country_code == 'AU' and partner.vat:
+            vals['endpoint_id'] = partner.vat.replace(" ", "")
+        if partner.country_code == 'NZ':
+            vals['endpoint_id'] = partner.company_registry
+
+        for party_tax_scheme in vals['party_tax_scheme_vals']:
+            party_tax_scheme['tax_scheme_vals'] = {'id': 'GST'}
+
+        return vals
+
+    def _get_partner_party_legal_entity_vals_list(self, partner):
+        # EXTENDS account.edi.xml.ubl_bis3
+        vals_list = super()._get_partner_party_legal_entity_vals_list(partner)
+
+        for vals in vals_list:
+            if partner.country_code == 'AU' and partner.vat:
+                vals.update({
+                    'company_id': partner.vat.replace(" ", ""),
+                    'company_id_attrs': {'schemeID': '0151'},
+                })
+            if partner.country_code == 'NZ':
+                vals.update({
+                    'company_id': partner.company_registry,
+                    'company_id_attrs': {'schemeID': '0088'},
+                })
+        return vals_list
+
+    def _get_tax_category_list(self, customer, supplier, taxes):
+        # EXTENDS account.edi.xml.ubl_bis3
+        vals_list = super()._get_tax_category_list(customer, supplier, taxes)
+        for vals in vals_list:
+            vals['tax_scheme_vals'] = {'id': 'GST'}
+        return vals_list
+
+    def _export_invoice_vals(self, invoice):
+=======
+    def _get_partner_party_tax_scheme_vals_list(self, partner, role):
+        # EXTENDS account.edi.xml.ubl_bis3
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals_list = super()._get_partner_party_tax_scheme_vals_list(partner, role)
+
+        for vals in vals_list:
+            if partner.country_id.code == "AU" and partner.vat:
+                vals['company_id'] = partner.vat.replace(" ", "")
+
+        return vals_list
+
+    def _get_partner_party_vals(self, partner, role):
+        # EXTENDS account.edi.xml.ubl_bis3
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals = super()._get_partner_party_vals(partner, role)
+        vals.setdefault('party_tax_scheme_vals', [])
+
+        if partner.country_code == 'AU' and partner.vat:
+            vals['endpoint_id'] = partner.vat.replace(" ", "")
+        if partner.country_code == 'NZ':
+            vals['endpoint_id'] = partner.company_registry
+
+        for party_tax_scheme in vals['party_tax_scheme_vals']:
+            party_tax_scheme['tax_scheme_vals'] = {'id': 'GST'}
+
+        return vals
+
+    def _get_partner_party_legal_entity_vals_list(self, partner):
+        # EXTENDS account.edi.xml.ubl_bis3
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals_list = super()._get_partner_party_legal_entity_vals_list(partner)
+
+        for vals in vals_list:
+            if partner.country_code == 'AU' and partner.vat:
+                vals.update({
+                    'company_id': partner.vat.replace(" ", ""),
+                    'company_id_attrs': {'schemeID': '0151'},
+                })
+            if partner.country_code == 'NZ':
+                vals.update({
+                    'company_id': partner.company_registry,
+                    'company_id_attrs': {'schemeID': '0088'},
+                })
+        return vals_list
+
+    def _get_tax_category_list(self, customer, supplier, taxes):
+        # EXTENDS account.edi.xml.ubl_bis3
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals_list = super()._get_tax_category_list(customer, supplier, taxes)
+        for vals in vals_list:
+            vals['tax_scheme_vals'] = {'id': 'GST'}
+        return vals_list
+
+    def _export_invoice_vals(self, invoice):
+>>>>>>> 763ed8d66d0a14eb652743914224eb4d5429be7c
+        # EXTENDS account.edi.xml.ubl_21
+<<<<<<< 4419838af3374b484188c9e907b7b505a1494bb1
+        super()._add_invoice_header_nodes(document_node, vals)
+        document_node['cbc:CustomizationID'] = {'_text': self._get_customization_ids()['ubl_a_nz']}
+||||||| d7f066fc507a4c402cbdca55bd88121cd2bea76b
+        vals = super()._export_invoice_vals(invoice)
+=======
+        # Old helper not used by default (see _export_invoice override in account.edi.xml.ubl_bis3)
+        # If you change this method, please change the corresponding new helper (at the end of this file).
+        vals = super()._export_invoice_vals(invoice)
+>>>>>>> 763ed8d66d0a14eb652743914224eb4d5429be7c
+
+    def _get_party_node(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        party_node = super()._get_party_node(vals)
+        partner = vals['partner']
+        commercial_partner = partner.commercial_partner_id
+
+<<<<<<< 4419838af3374b484188c9e907b7b505a1494bb1
+        if commercial_partner.country_code == 'AU' and commercial_partner.vat:
+            vat = commercial_partner.vat.replace(" ", "")
+            party_node['cbc:EndpointID']['_text'] = vat
+            party_node['cac:PartyTaxScheme'][0]['cbc:CompanyID']['_text'] = vat
+            party_node['cac:PartyLegalEntity']['cbc:CompanyID'] = {
+                '_text': vat,
+                'schemeID': '0151',
+            }
+
+        elif commercial_partner.country_code == 'NZ':
+            party_node['cbc:EndpointID']['_text'] = commercial_partner.company_registry
+            party_node['cac:PartyTaxScheme'][0]['cbc:CompanyID']['_text'] = commercial_partner.company_registry
+            party_node['cac:PartyLegalEntity']['cbc:CompanyID'] = {
+                '_text': commercial_partner.company_registry,
+                'schemeID': '0088',
+            }
+
+        party_node['cac:PartyTaxScheme'][0]['cac:TaxScheme']['cbc:ID']['_text'] = 'GST'
+
+        return party_node
+
+    def _get_tax_category_node(self, vals):
+        # EXTENDS account.edi.xml.ubl_bis3
+        tax_category_node = super()._get_tax_category_node(vals)
+        tax_category_node['cac:TaxScheme']['cbc:ID']['_text'] = 'GST'
+        return tax_category_node
+||||||| d7f066fc507a4c402cbdca55bd88121cd2bea76b
+        return vals
+=======
+        return vals
+
+    # -------------------------------------------------------------------------
+    # EXPORT: New (dict_to_xml) helpers
+    # -------------------------------------------------------------------------
+
     def _add_invoice_header_nodes(self, document_node, vals):
         # EXTENDS account.edi.xml.ubl_21
         super()._add_invoice_header_nodes(document_node, vals)
@@ -60,3 +227,4 @@ class AccountEdiXmlUbl_A_Nz(models.AbstractModel):
         tax_category_node = super()._get_tax_category_node(vals)
         tax_category_node['cac:TaxScheme']['cbc:ID']['_text'] = 'GST'
         return tax_category_node
+>>>>>>> 763ed8d66d0a14eb652743914224eb4d5429be7c
