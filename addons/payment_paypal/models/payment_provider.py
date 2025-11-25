@@ -89,7 +89,10 @@ class PaymentProvider(models.Model):
         :raise ValidationError: If an HTTP error occurs.
         """
         url = self._paypal_get_api_url() + endpoint
-        headers = {'Content-Type': 'application/json'}  # PayPal always wants JSON content-type.
+        headers = {
+            'Content-Type': 'application/json',  # PayPal always wants JSON content-type.
+            'PayPal-Partner-Attribution-Id': 'OdooInc_SP_EC',  # PayPal specific to Odoo.
+        }
         if idempotency_key:
             headers['PayPal-Request-Id'] = idempotency_key
         if not is_refresh_token_request:
