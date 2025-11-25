@@ -30,6 +30,12 @@
     }
 }
 
+.fc-day:hover {
+    .wl_action {
+        opacity: 1 !important;
+    }
+}
+
 .fc-col-header-cell:hover {
     background-color: $o-gray-300;
     cursor: pointer;

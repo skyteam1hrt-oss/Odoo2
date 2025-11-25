@@ -16,21 +16,35 @@
         </t>
     </t>
 
-    <div t-name="hr_homeworking_calendar.MultiCalendarButtonWorkLocation" class="o_worklocation_btn w-100 d-flex align-items-center">
-        <div t-if="Object.keys(worklocation).length &gt; 0" class="d-flex gap-1 ms-1 flex-wrap w-100">
+    <div t-name="hr_homeworking_calendar.MultiCalendarButtonWorkLocation" class="o_worklocation_btn w-100 d-flex align-items-center cursor-default">
+        <div t-if="Object.keys(worklocation).length &gt; 0" class="d-flex gap-1 ms-1 flex-wrap w-75">
+        <t t-if="scale === 'month'">
+            <div class="o_homework_multi d-flex align-items-center gap-1 ms-1 w-100 overflow-hidden">
+                <t t-foreach="Object.keys(worklocation)" t-as="location" t-key="location">
+                    <t t-foreach="worklocation[location]" t-as="wl" t-key="wl.id">
+                        <div class="o_homeworking_content wl_action" t-att-data-location="location" t-att-data-id="wl.id" t-att-data-employee="wl.employeeId">
+                            <i style="width: 1rem; height: 1rem" t-att-title="wl.title" t-attf-class="o_homework_content d-flex align-items-center justify-content-center flex-wrap border border-1 rounded-circle me-0 fa {{iconMap[wl.icon] || 'fa-map-marker'}} wl_color_{{wl.colorIndex}} wl_outline_{{wl.colorIndex}} rounded:hover"/>
+                        </div>
+                    </t>
+                    <span t-if="worklocation[location].length === 1 &amp;&amp; Object.keys(worklocation).length === 1" class="fw-bolder me-3 text-truncate" t-out="worklocation[location][0].title"/>
+                </t>
+            </div>
+        </t>
+        <t t-else="">
             <div t-foreach="Object.keys(worklocation)" t-as="location" t-key="location" class="o_homework_multi d-flex gap-1 ms-1 w-100">
                 <t t-foreach="worklocation[location]" t-as="wl" t-key="wl.id">
                     <div class="o_homeworking_content wl_action" t-att-data-location="location" t-att-data-id="wl.id" t-att-data-employee="wl.employeeId">
-                        <i style="width: 1rem; height: 1rem" t-attf-class="o_homework_content d-flex align-items-center justify-content-center flex-wrap border border-1 rounded-circle me-0 fa {{iconMap[wl.icon] || 'fa-map-marker'}} wl_color_{{wl.colorIndex}} wl_outline_{{wl.colorIndex}} rounded:hover"/>
+                        <i style="width: 1rem; height: 1rem" t-att-title="wl.title" t-attf-class="o_homework_content d-flex align-items-center justify-content-center flex-wrap border border-1 rounded-circle me-0 fa {{iconMap[wl.icon] || 'fa-map-marker'}} wl_color_{{wl.colorIndex}} wl_outline_{{wl.colorIndex}} rounded:hover"/>
                     </div>
                 </t>
                 <span class="fw-bolder me-3 text-truncate" t-out="worklocation[location][0].title"/>
             </div>
+        </t>
         </div>
         <div t-if="!workLocationSetForCurrentUser" class="w-100 d-flex align-items-center opacity-0 opacity-100-hover wl_action" data-create="1">
-            <button class="o_worklocation_text d-flex justify-content-center align-items-center align-items-center bg-info bg-opacity-25 border-0 rounded-pill px-lg-2 py-0 text-nowrap mw-100">
-                <i class="add_wl fa fa-map-marker me-lg-1" style="width: 1rem; height: 1rem" aria-hidden="true"></i>
-                <span t-if="Object.keys(worklocation).length &lt; 1" class="d-lg-inline fw-bold location_xs_hide">Set<span class="d-none d-xl-inline"> Location</span></span>
+            <button class="o_worklocation_text d-flex justify-content-center align-items-center bg-info bg-opacity-25 border-0 rounded-pill px-lg-2 py-0 text-nowrap mw-100">
+                <i class="add_wl fa fa-map-marker" t-att-title="'Set location'" style="width: 1rem; height: 1rem;" aria-hidden="true"></i>
+                <span t-if="Object.keys(worklocation).length &lt; 1" class="d-lg-inline fw-bold location_xs_hide ms-lg-1">Set<span class="d-none d-xl-inline"> Location</span></span>
             </button>
             <button t-if="Object.keys(worklocation).length &lt; 1" class="o_worklocation_line d-lg-block w-100 bg-info bg-opacity-25 border-0 p-0"/>
         </div>
