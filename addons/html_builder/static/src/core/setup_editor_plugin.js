@@ -8,7 +8,7 @@ import { _t } from "@web/core/l10n/translation";
  */
 
 /**
- * @typedef {(() => void | true)[]} after_setup_editor_handlers
+ * @typedef {(() => void | true)[]} after_setup_editor_overrides
  * @typedef {(() => void)[]} before_setup_editor_handlers
  *
  * @typedef {CSSSelector[]} o_editable_selectors
@@ -47,7 +47,7 @@ export class SetupEditorPlugin extends Plugin {
             .filter((el) => !el.hasAttribute("data-oe-sanitize-prevent-edition"));
         editableEls.concat(Array.from(this.editable.querySelectorAll(".o_editable")));
         editableEls.forEach((el) => el.classList.add("o_editable"));
-        if (this.delegateTo("after_setup_editor_handlers")) {
+        if (this.delegateTo("after_setup_editor_overrides")) {
             return;
         }
 
