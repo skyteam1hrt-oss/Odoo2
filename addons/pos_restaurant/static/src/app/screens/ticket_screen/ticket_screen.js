@@ -1,19 +1,9 @@
 import { _t } from "@web/core/l10n/translation";
 import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_screen";
-import { useAutofocus } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
-import { Component, useState } from "@odoo/owl";
 import { logPosMessage } from "@point_of_sale/app/utils/pretty_console_log";
 
 patch(TicketScreen.prototype, {
-    _getScreenToStatusMap() {
-        return Object.assign(super._getScreenToStatusMap(...arguments), {
-            PaymentScreen: this.pos.config.set_tip_after_payment
-                ? "OPEN"
-                : super._getScreenToStatusMap(...arguments).PaymentScreen,
-            TipScreen: "TIPPING",
-        });
-    },
     getTableTag(order) {
         return order.table_id?.table_number;
     },
@@ -110,37 +100,4 @@ patch(TicketScreen.prototype, {
         }
         return super.isDefaultOrderEmpty(...arguments);
     },
-});
-
-export class TipCell extends Component {
-    static template = "pos_restaurant.TipCell";
-    static props = {
-        order: Object,
-    };
-
-    setup() {
-        this.state = useState({ isEditing: false });
-        this.orderUiState = this.props.order.uiState.TipScreen;
-        useAutofocus();
-    }
-    get tipAmountStr() {
-        return this.env.utils.formatCurrency(
-            this.env.utils.parseValidFloat(this.orderUiState.inputTipAmount)
-        );
-    }
-    onBlur() {
-        this.state.isEditing = false;
-    }
-    onKeydown(event) {
-        if (event.key === "Enter") {
-            this.state.isEditing = false;
-        }
-    }
-    editTip() {
-        this.state.isEditing = true;
-    }
-}
-
-patch(TicketScreen, {
-    components: { ...TicketScreen.components, TipCell },
 });
