@@ -49,8 +49,8 @@ patch(LocationSelectorDialog.prototype, {
             params.product_id = this.props.productId;
             params.uom_id = this.props.uomId;
         }
-        if (this.isClickAndCollect && this.state.selectedCountryData.code) {
-            params.country_code = this.state.selectedCountryData.code;
+        if (this.isClickAndCollect) {
+            params.country_code = this.state.selectedCountryData.code ?? this.props.countryCode;
         }
         return params;
     },
@@ -83,6 +83,11 @@ patch(LocationSelectorDialog.prototype, {
         this._selectLocation();
     },
 
+    /**
+     * Filter locations by selected country.
+     *
+     * @override method from `@delivery/static/src/js/location_selector_dialog`
+     */
     get locations() {
         if (this.isClickAndCollect && this.state.selectedCountryData.code) {
             return this.state.locations.filter(
@@ -92,6 +97,12 @@ patch(LocationSelectorDialog.prototype, {
         return super.locations;
     },
 
+    /**
+     * Set the countries on the location selector and set the first one as selected country if
+     * no country was selected previously.
+     *
+     * @override method from `@delivery/static/src/js/location_selector_dialog`
+     */
     _updateLocations(locations) {
         if (!this.isClickAndCollect) {
             return super._updateLocations(...arguments);

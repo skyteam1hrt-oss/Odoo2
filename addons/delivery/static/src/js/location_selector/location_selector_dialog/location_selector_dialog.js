@@ -37,7 +37,7 @@ export class LocationSelectorDialog extends Component {
         this.debouncedSearchButton = useDebounced(() => {
             this.state.locations = [];
             this._loadLocations();
-        }, 10);
+        }, 300);
 
         onMounted(() => {
             browser.addEventListener('resize', this.debouncedOnResize);

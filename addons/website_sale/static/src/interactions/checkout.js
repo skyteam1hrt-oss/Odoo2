@@ -163,28 +163,30 @@ export class Checkout extends Interaction {
     }
 
     /**
+     * Get the data needed by the location dialog.
+     *
+     * @param {*} dataset
+     * @returns {Object}
+     */
+    _prepareLocationDialogData(dataset) {
+        const { zipCode, locationId } = dataset;
+        return {
+            zipCode: zipCode,
+            selectedLocationId: locationId,
+            isFrontend: true,
+        };
+    }
+
+    /**
      * Fetch and display the closest pickup locations based on the zip code.
      *
      * @param {Event} ev
      * @return {void}
      */
     async selectPickupLocation(ev) {
-        const {
-            zipCode,
-            locationId,
-            countryCode,
-            deliveryMethodId,
-            deliveryMethodType,
-            pickupLocationCountryCode,
-        } = ev.currentTarget.dataset;
         const deliveryMethodContainer = this._getDeliveryMethodContainer(ev.currentTarget);
         this.services.dialog.add(LocationSelectorDialog, {
-            zipCode: zipCode,
-            selectedLocationId: locationId,
-            isFrontend: true,
-            countryCode: pickupLocationCountryCode ?? countryCode,
-            deliveryMethodId: parseInt(deliveryMethodId),
-            deliveryMethodType: deliveryMethodType,
+            ...this._prepareLocationDialogData(ev.currentTarget.dataset),
             save: async locationData => {
                 const jsonLocation = JSON.stringify(locationData);
                 // Assign the selected pickup location to the order.
@@ -559,15 +561,14 @@ export class Checkout extends Interaction {
     }
 
     /**
-     * Set the pickup location on the order and update the cart in case the fiscal position changed.
+     * Set the pickup location on the order.
      *
      * @private
      * @param {String} pickupLocationData - The pickup location's data to set.
-     * @return {void}
+     * @return {Dict} updated cart summary
      */
     async _setPickupLocation(pickupLocationData) {
-        return await rpc(
-            '/website_sale/set_pickup_location',
+        return await rpc('/website_sale/set_pickup_location',
             { pickup_location_data: pickupLocationData }
         );
     }

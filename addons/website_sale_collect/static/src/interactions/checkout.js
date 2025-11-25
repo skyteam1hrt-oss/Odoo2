@@ -66,6 +66,26 @@ patch(Checkout.prototype, {
     },
 
     /**
+     * Add country selector specific data to location selector.
+     *
+     * @override method from `@website_sale/interactions/checkout`
+     */
+    _prepareLocationDialogData(dataset) {
+        const {
+            countryCode,
+            deliveryMethodId,
+            deliveryMethodType,
+            pickupLocationCountryCode,
+        } = dataset
+        return {
+            ...super._prepareLocationDialogData(dataset),
+            countryCode: pickupLocationCountryCode ?? countryCode,
+            deliveryMethodId: parseInt(deliveryMethodId),
+            deliveryMethodType: deliveryMethodType,
+        };
+    },
+
+    /**
      * Reload the page after setting the pickup location if the delivery method is in_store to
      * update the warning message.
      *
