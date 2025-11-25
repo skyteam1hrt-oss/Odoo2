@@ -1136,6 +1136,7 @@ registry.category("web_tour.tours").add("test_combo_synchronisation", {
             },
         ].flat(),
 });
+<<<<<<< 6bfd3dc40d0eada12cd91600295d9491b40062c3
 
 registry.category("web_tour.tours").add("test_guest_count_bank_payment", {
     steps: () =>
@@ -1154,3 +1155,23 @@ registry.category("web_tour.tours").add("test_guest_count_bank_payment", {
             ProductScreen.isShown(),
         ].flat(),
 });
+||||||| 99bd394c1e38f9df3113c96f637e4b1809b5d462
+=======
+
+registry.category("web_tour.tours").add("test_name_preset_skip_screen", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            FloorScreen.clickTable("5"),
+            ProductScreen.clickDisplayedProduct("Coca-Cola"),
+            ProductScreen.clickPartnerButton(),
+            ProductScreen.clickCustomer("Deco Addict"),
+            ProductScreen.clickPayButton(),
+            PaymentScreen.clickPaymentMethod("Cash"),
+            PaymentScreen.clickValidate(),
+            ReceiptScreen.discardOrderWarningDialog(),
+            ReceiptScreen.clickNextOrder(),
+        ].flat(),
+});
+>>>>>>> d757590ee19c8bfc99d77089172493af70e80397
