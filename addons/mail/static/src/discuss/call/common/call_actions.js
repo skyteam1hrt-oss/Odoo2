@@ -176,10 +176,9 @@ registerCallAction("auto-focus", {
 });
 registerCallAction("record-call", {
     // TODO should maybe have a channel.canRecord computed server-side.
-    condition: ({ channel, store }) =>
-        channel?.eq(store.rtc?.channel) && store.self_user?.share === false,
+    condition: ({ channel, store }) => channel?.eq(store.rtc?.channel) && store.rtc?.canRecord,
     name: ({ store }) => (store.rtc.isRecording ? _t("Stop recording") : _t("Start recording")),
-    disabledCondition: ({ store }) => !store.rtc?.canRecord || store.rtc?.isRequestingRecording,
+    disabledCondition: ({ store }) => store.rtc?.isRequestingRecording,
     isActive: ({ store }) => store.rtc?.isRecording,
     icon: ({ action }) => (action.isActive ? "fa fa-dot-circle-o" : "fa fa-circle text-danger"),
     onSelected: ({ store }) => {
@@ -193,12 +192,10 @@ registerCallAction("record-call", {
     sequenceGroup: 200,
 });
 registerCallAction("transcribe-call", {
-    condition: ({ channel, store }) =>
-        channel?.eq(store.rtc?.channel) && store.self_user?.share === false,
+    condition: ({ channel, store }) => channel?.eq(store.rtc?.channel) && store.rtc?.canTranscribe,
     name: ({ store }) =>
         store.rtc.isTranscribing ? _t("Stop transcribing") : _t("Start transcribing"),
-    disabledCondition: ({ store }) =>
-        !store.rtc?.canTranscribe || store.rtc?.isRequestingTranscription,
+    disabledCondition: ({ store }) => store.rtc?.isRequestingTranscription,
     isActive: ({ store }) => store.rtc?.isTranscribing,
     icon: ({ action }) => (action.isActive ? "fa fa-dot-circle-o" : "fa fa-circle text-danger"),
     onSelected: ({ store }) => {

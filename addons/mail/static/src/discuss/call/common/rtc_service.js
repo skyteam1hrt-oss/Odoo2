@@ -405,13 +405,6 @@ export class Rtc extends Record {
     _crossTabTimeoutId;
     /** @type {number} count of how many times the p2p service attempted a connection recovery */
     _p2pRecoveryCount = 0;
-    upgradeConnectionDebounce = debounce(
-        () => {
-            this._upgradeConnection();
-        },
-        15000,
-        { leading: true, trailing: false }
-    );
 
     /**
      * Whether this tab serves as a remote for a call hosted on another tab.
@@ -425,6 +418,12 @@ export class Rtc extends Record {
     get isHost() {
         return Boolean(this.localSession);
     }
+
+    isInternal = fields.Attr(false, {
+        compute() {
+            return this.store.self_user?.share === false;
+        },
+    });
 
     callActions = fields.Attr([], {
         compute() {
@@ -461,6 +460,7 @@ export class Rtc extends Record {
     });
 
     setup() {
+        this.upgradeConnectionDebounce = debounce(this._upgradeConnection, 15000, true);
         this.linkVoiceActivationDebounce = debounce(this.linkVoiceActivation, 500);
         this.startRecordingDebounce = debounce(this.startRecording, 1000, true);
         this.stopRecordingDebounce = debounce(this.stopRecording, 1000, true);
@@ -885,7 +885,10 @@ export class Rtc extends Record {
     }
 
     async startRecording() {
-        if (this.sfuClient?.state !== this.SFU_CLIENT_STATE.CONNECTED) {
+        if (!this.sfuClient || this.sfuClient.state !== this.SFU_CLIENT_STATE.CONNECTED) {
+            if (this.isRequestingRecording) {
+                return;
+            }
             this.isRequestingRecording = true;
             if (!this.serverInfo) {
                 this.upgradeConnectionDebounce();
@@ -901,7 +904,10 @@ export class Rtc extends Record {
     }
 
     async startTranscription() {
-        if (this.sfuClient?.state !== this.SFU_CLIENT_STATE.CONNECTED) {
+        if (!this.sfuClient || this.sfuClient.state !== this.SFU_CLIENT_STATE.CONNECTED) {
+            if (this.isRequestingTranscription) {
+                return;
+            }
             this.isRequestingTranscription = true;
             if (!this.serverInfo) {
                 this.upgradeConnectionDebounce();
@@ -1602,6 +1608,8 @@ export class Rtc extends Record {
         this.clear();
         this.localChannel = channel;
         this.store.insert(data);
+        this.canRecord = this.isInternal; // should maybe be a specific permission from server
+        this.canTranscribe = this.isInternal;
         this.newLogs();
         this.updateAndBroadcastDebounce = debounce(
             async () => {
