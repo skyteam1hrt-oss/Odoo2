@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_l10n_hr_tax_category,access_l10n_hr_tax_category,model_l10n_hr_tax_category,account.group_account_manager,1,1,1,1
+access_account_edi_mojeracun_proxy_client_user,access_account_edi_mojeracun_proxy_client_user,model_account_edi_mojeracun_proxy_client_user,account.group_account_manager,1,1,1,1
+l10n_hr_mojeracun_reject_wizard,l10n.hr.mojeracun.reject.wizard,model_mojeracun_reject_wizard,account.group_account_invoice,1,1,1,1

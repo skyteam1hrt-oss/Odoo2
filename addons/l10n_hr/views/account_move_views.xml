@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="account_move_form_inherit" model="ir.ui.view">
+            <field name="name">account.move.form.inherit</field>
+            <field name="model">account.move</field>
+            <field name="inherit_id" ref="account.view_move_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//page[@id='other_tab']//group[@name='accounting_info_group']" position="after">
+                    <group string="Croatia: accounting information"
+                            name="l10n_hr_accounting_info_group"
+                            invisible="country_code != 'HR'">
+                        <field name="l10n_hr_invoice_time"
+                            invisible="move_type not in ('out_invoice', 'out_refund')"
+                            readonly="True"
+                        />             
+                        <field name="l10n_hr_process_type"
+                            invisible="move_type not in ('out_invoice', 'out_refund')"
+                            readonly="state in ['cancel', 'posted']"
+                        />
+                        <field name="l10n_hr_fiscal_user_id"
+                            invisible="move_type not in ('out_invoice', 'out_refund')"
+                            readonly="state in ['cancel', 'posted']"
+                        />
+                        <field name="l10n_hr_operator_name"
+                            readonly="l10n_hr_fiscal_user_id"
+                        />
+                        <field name="l10n_hr_operator_oib"
+                            readonly="l10n_hr_fiscal_user_id"
+                        />
+                        <field name="l10n_hr_fiscalization_number"
+                            invisible="not l10n_hr_fiscalization_number"
+                            readonly="True"
+                        />
+                    </group>
+                </xpath>
+                <xpath expr="//field[@name='invoice_line_ids']//list/field[@name='product_id']" position="after">
+                    <field name="l10n_hr_kpd_category_id"
+                        coloumn_invisible="parent.country_code != 'HR'"
+                        options="{'no_create': True}"
+                    />
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>
