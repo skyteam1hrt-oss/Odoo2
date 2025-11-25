@@ -246,6 +246,24 @@ export class OrderSummary extends Component {
         }
     }
 
+    /**
+     * Helper: set quantity on a line and its combo children,
+     * handle combo parent, errors, and number buffer reset.
+     */
+    _setLineQuantity(line, val) {
+        if (line.combo_parent_id) {
+            line = line.combo_parent_id;
+        }
+        const result = line.setQuantity(val, Boolean(line.combo_line_ids?.length));
+        for (const child of line.combo_line_ids) {
+            child.setQuantity(val, true);
+        }
+        if (result !== true) {
+            this.dialog.add(AlertDialog, result);
+            this.numberBuffer.reset();
+        }
+    }
+
     _setValue(val) {
         const { numpadMode } = this.pos;
         let selectedLine = this.currentOrder.getSelectedOrderline();
@@ -257,17 +275,7 @@ export class OrderSummary extends Component {
                 if (val === "remove") {
                     this.currentOrder.removeOrderline(selectedLine);
                 } else {
-                    const result = selectedLine.setQuantity(
-                        val,
-                        Boolean(selectedLine.combo_line_ids?.length)
-                    );
-                    for (const line of selectedLine.combo_line_ids) {
-                        line.setQuantity(val, true);
-                    }
-                    if (result !== true) {
-                        this.dialog.add(AlertDialog, result);
-                        this.numberBuffer.reset();
-                    }
+                    this._setLineQuantity(selectedLine, val);
                 }
             } else if (numpadMode === "discount" && val !== "remove") {
                 if (selectedLine.combo_parent_id) {
@@ -282,7 +290,12 @@ export class OrderSummary extends Component {
 
     async setLinePrice(line, price) {
         line.price_type = "manual";
-        line.setUnitPrice(price);
+        if (line.product_id.to_weight) {
+            const val = line.price_unit ? parseFloat(price) / line.price_unit : 0;
+            this._setLineQuantity(line, val);
+        } else {
+            line.setUnitPrice(price);
+        }
     }
 
     async _showDecreaseQuantityPopup() {

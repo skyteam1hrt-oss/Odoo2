@@ -84,8 +84,11 @@
                 {{ ui.isSmall ? 'btn-switchpane flex-fill' : 'button next w-50' }}
                 {{ currentOrder.canBeValidated() and !currentOrder.isRefundInProcess() ? 'highlight' : 'disabled' }}
             "
+            t-att-hidden="pos.config.set_tip_after_payment and !currentOrder.isPaid()"
         >
-            <span>Validate</span>
+            <span t-if="pos.config.set_tip_after_payment and currentOrder.isPaid()" class="back_text">Close Tab</span>
+            <span t-elif="pos.config.set_tip_after_payment">$0</span>
+            <span t-else="">Validate</span>
         </button>
     </t>
 
@@ -99,7 +102,8 @@
         <t t-else="">
             <button class="button back back-button validation btn btn-secondary btn-lg w-50 py-3 lh-lg "
                 t-on-click="() => pos.onClickBackButton()">
-                <span class="back_text">Back</span>
+                <span t-if="pos.config.set_tip_after_payment and currentOrder.isPaid()" class="back_text">Keep Open</span>
+                <span t-else="">Back</span>
             </button>
         </t>
     </t>
