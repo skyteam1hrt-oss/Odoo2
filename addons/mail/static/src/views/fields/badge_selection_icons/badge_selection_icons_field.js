@@ -22,6 +22,7 @@ export class BadgeSelectionWithIconsField extends BadgeSelectionField {
         ...BadgeSelectionField.props,
         iconField: { type: String },
         defaultIcon: { type: String, optional: true, default: "fa-check" },
+        iconMapping: { type: Object, optional: true },
     };
     static template = "mail.BadgeSelectionIconsField";
 
@@ -43,6 +44,8 @@ export class BadgeSelectionWithIconsField extends BadgeSelectionField {
                 const option = Object.values(opt);
                 if (!option[2]) {
                     option[2] = props.defaultIcon;
+                } else if (props.iconMapping) {
+                    option[2] = props.iconMapping[option[2]] ?? props.defaultIcon;
                 }
                 return option;
             });
@@ -59,6 +62,7 @@ export const badgeSelectionWithIconsField = {
         ...badgeSelectionField.extractProps(fieldInfo, dynamicInfo),
         iconField: fieldInfo.attrs.iconField,
         defaultIcon: fieldInfo.attrs.defaultIcon,
+        iconMapping: fieldInfo.options.icon_mapping,
     }),
 };
 registry.category("fields").add("selection_badge_icons", badgeSelectionWithIconsField);

@@ -17,9 +17,12 @@
                     <i class="fa fa-map-marker ms-1 pt-2 d-none d-sm-inline-block" title="Location"/>
                     <div class="o_row">
                         <field name="work_location_id"
-                               widget="selection_badge"
+                               class="m-0"
+                               widget="selection_badge_icons"
+                               iconField="location_type"
                                nolabel="1"
-                               class="m-0"/>
+                               defaultIcon="fa-map-marker"
+                               options="{'icon_mapping': {'office': 'fa-building-o', 'home': 'fa-home'}}"/>
                     </div>
                 </group>
                 <footer>
