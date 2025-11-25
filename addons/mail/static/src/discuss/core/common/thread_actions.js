@@ -210,31 +210,31 @@ registerThreadAction("mark-read", {
     sequence: 10,
     sequenceGroup: 20,
 });
-registerThreadAction("delete-thread", {
+registerThreadAction("delete-sub-channel", {
     actionPanelClose: ({ action }) => action.popover?.close(),
     actionPanelComponent: DeleteThreadDialog,
     actionPanelComponentProps({ action, thread }) {
         return { close: () => action.actionPanelClose(), thread };
     },
     actionPanelOuterClass: "bg-100",
-    condition({ owner, store, thread }) {
+    condition({ owner, store, channel }) {
         return (
-            thread?.parent_channel_id &&
-            store.self_user?.eq(thread.create_uid) &&
+            channel?.parent_channel_id &&
+            store.self_user?.eq(channel.create_uid) &&
             !owner.isDiscussContent
         );
     },
     icon: "fa fa-fw fa-trash",
     iconLarge: "fa fa-fw fa-lg fa-trash",
     name: _t("Delete Thread"),
-    actionPanelOpen: ({ owner, store, thread }) => {
+    actionPanelOpen: ({ owner, store, channel }) => {
         if (owner.isDiscussSidebarChannelActions) {
             store.env.services.dialog?.add(ChannelActionDialog, {
-                title: thread.name,
+                title: channel.name,
                 contentComponent: DeleteThreadDialog,
                 contentProps: {
                     close: () => store.env.services.dialog.closeAll(),
-                    thread,
+                    channel,
                 },
             });
         }

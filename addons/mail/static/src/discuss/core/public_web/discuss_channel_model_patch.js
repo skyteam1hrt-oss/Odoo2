@@ -1,5 +1,6 @@
 import { DiscussChannel } from "@mail/discuss/core/common/discuss_channel_model";
 import { fields } from "@mail/model/misc";
+import { rpc } from "@web/core/network/rpc";
 
 import { patch } from "@web/core/utils/patch";
 
@@ -10,6 +11,18 @@ const discussChannelPatch = {
         this.discuss_category_id = fields.One("discuss.category", {
             inverse: "channel_ids",
         });
+        this.parent_channel_id = fields.One("discuss.channel", {
+            onDelete() {
+                this.delete();
+            },
+        });
+        this.sub_channel_ids = fields.Many("discuss.channel", {
+            inverse: "parent_channel_id",
+            sort: (a, b) => b.id - a.id,
+        });
+        this.loadSubChannelsDone = false;
+        /** @type {import("models").DiscussChannel|null} */
+        this.lastSubChannelLoaded = null;
     },
     delete() {
         this.store.env.services.bus_service.deleteChannel(this.busChannel);
@@ -63,6 +76,57 @@ const discussChannelPatch = {
             return true;
         }
         return super.openChannel();
+    },
+    get hasSubChannelFeature() {
+        return ["channel", "group"].includes(this.channel_type);
+    },
+    /**
+     * @param {Object} [param0={}]
+     * @param {import("models").Message} [param0.initialMessage]
+     * @param {string} [param0.name]
+     */
+    async createSubChannel({ initialMessage, name } = {}) {
+        const { store_data, sub_channel } = await rpc("/discuss/channel/sub_channel/create", {
+            parent_channel_id: this.parent_channel_id?.id || this.id,
+            from_message_id: initialMessage?.id,
+            name,
+        });
+        this.store.insert(store_data);
+        this.store["discuss.channel"].get(sub_channel).open({ focus: true });
+    },
+    /**
+     * @param {*} param0
+     * @param {string} [param0.searchTerm]
+     * @returns {Promise<import("models").DiscussChannel[]|undefined>}
+     */
+    async loadMoreSubChannels({ searchTerm } = {}) {
+        if (this.loadSubChannelsDone) {
+            return;
+        }
+        const limit = 30;
+        const { store_data, sub_channel_ids } = await rpc("/discuss/channel/sub_channel/fetch", {
+            before: this.lastSubChannelLoaded?.id,
+            limit,
+            parent_channel_id: this.id,
+            search_term: searchTerm,
+        });
+        this.store.insert(store_data);
+        const channels = sub_channel_ids.map((id) => this.store["discuss.channel"].get(id));
+
+        if (searchTerm) {
+            // Ignore holes in the sub-channel list that may arise when
+            // searching for a specific term.
+            return;
+        }
+        const subChannels = channels.filter((channel) => this.eq(channel.parent_channel_id));
+        this.lastSubChannelLoaded = subChannels.reduce(
+            (min, channel) => (!min || channel.id < min.id ? channel : min),
+            this.lastSubChannelLoaded
+        );
+        if (subChannels.length < limit) {
+            this.loadSubChannelsDone = true;
+        }
+        return subChannels;
     },
 };
 patch(DiscussChannel.prototype, discussChannelPatch);

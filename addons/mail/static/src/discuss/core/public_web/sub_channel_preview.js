@@ -5,7 +5,7 @@ const { DateTime } = luxon;
 
 export class SubChannelPreview extends Component {
     static template = "mail.SubChannelPreview";
-    static props = ["class?", "onClick?", "thread"];
+    static props = ["class?", "onClick?", "channel"];
 
     dateText(message) {
         if (isToday(message.datetime)) {
@@ -14,8 +14,8 @@ export class SubChannelPreview extends Component {
         return message.datetime?.toLocaleString(DateTime.DATE_MED);
     }
 
-    get thread() {
-        return this.props.thread;
+    get channel() {
+        return this.props.channel;
     }
 
     onClick() {
