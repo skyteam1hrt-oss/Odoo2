@@ -131,20 +131,15 @@ class Delivery(WebsiteSale):
         return self._order_summary_values(order_sudo)
 
     @route('/website_sale/get_pickup_locations', type='jsonrpc', auth='public', website=True)
-    def website_sale_get_pickup_locations(self, zip_code=None, **kwargs):
+    def website_sale_get_pickup_locations(self, **kwargs):
         """ Fetch the order from the request and return the pickup locations close to the zip code.
 
-        Determine the country based on GeoIP or fallback on the order's delivery address' country.
-
-        :param int zip_code: The zip code to look up to.
         :return: The close pickup locations data.
         :rtype: dict
         """
         order_sudo = request.cart
-        # If no country specified on the location selector set in `website_sale_collect`
-        if not kwargs.get('country'):
-            kwargs['country'] = order_sudo.partner_shipping_id.country_id
-        return order_sudo._get_pickup_locations(zip_code, **kwargs)
+        country = order_sudo.partner_shipping_id.country_id
+        return order_sudo._get_pickup_locations(country=country, **kwargs)
 
     @route(_express_checkout_delivery_route, type='jsonrpc', auth='public', website=True)
     def express_checkout_process_delivery_address(self, partial_delivery_address):
