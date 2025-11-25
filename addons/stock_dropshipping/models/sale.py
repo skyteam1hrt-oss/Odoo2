@@ -42,6 +42,8 @@ class SaleOrderLine(models.Model):
     def _get_qty_procurement(self, previous_product_uom_qty=False):
         # People without purchase rights should be able to do this operation
         purchase_lines_sudo = self.sudo().purchase_line_ids
+        if not any(purchase_lines_sudo.mapped(lambda pol: pol._is_dropshipped())):
+            return super()._get_qty_procurement(previous_product_uom_qty=previous_product_uom_qty)
         # We make sure that it's not a kit with dropshipped components
         if self.product_id == purchase_lines_sudo.product_id and purchase_lines_sudo.filtered(lambda r: r.state != 'cancel'):
             qty = 0.0
