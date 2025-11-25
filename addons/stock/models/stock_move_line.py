@@ -963,7 +963,9 @@ class StockMoveLine(models.Model):
                 if keys:
                     aggregated_move_lines[keys[0]]['qty_ordered'] += empty_move.product_uom_qty
 
-        return aggregated_move_lines
+        sorted_items = sorted(aggregated_move_lines.items(), key=lambda item: item[1]['move'].id)
+        ordered_dict = dict(sorted_items)
+        return ordered_dict
 
     def _compute_sale_price(self):
         # To Override
