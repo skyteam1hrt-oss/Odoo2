@@ -301,6 +301,9 @@ export class Thread extends Record {
     }
 
     get displayName() {
+        if (this.channel) {
+            return this.channel.displayName;
+        }
         return this.display_name;
     }
 
