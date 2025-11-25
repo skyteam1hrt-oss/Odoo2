@@ -17408,6 +17408,8 @@ var CLIENT_REQUEST;
     CLIENT_REQUEST["START_RECORDING"] = "START_RECORDING";
     /** Requests to stop recording of the call */
     CLIENT_REQUEST["STOP_RECORDING"] = "STOP_RECORDING";
+    CLIENT_REQUEST["START_TRANSCRIPTION"] = "START_TRANSCRIPTION";
+    CLIENT_REQUEST["STOP_TRANSCRIPTION"] = "STOP_TRANSCRIPTION";
 })(CLIENT_REQUEST || (CLIENT_REQUEST = {}));
 var CLIENT_MESSAGE;
 (function (CLIENT_MESSAGE) {
@@ -17505,9 +17507,11 @@ class SfuClient extends EventTarget {
         this.errors = [];
         this.availableFeatures = {
             rtc: false,
-            recording: false
+            recording: false,
+            transcription: false
         };
         this.isRecording = false;
+        this.isTranscribing = false;
         /** Current client state */
         this._state = SfuClientState.DISCONNECTED;
         /** Producer recovery timeouts */
@@ -17594,7 +17598,7 @@ class SfuClient extends EventTarget {
     }
     async startRecording() {
         if (this.state !== SfuClientState.CONNECTED) {
-            throw new Error("Cannot start recording when not connected");
+            return false;
         }
         return this._bus.request({
             name: CLIENT_REQUEST.START_RECORDING
@@ -17602,10 +17606,26 @@ class SfuClient extends EventTarget {
     }
     async stopRecording() {
         if (this.state !== SfuClientState.CONNECTED) {
-            throw new Error("Cannot stop recording when not connected");
+            return false;
         }
         return this._bus.request({
             name: CLIENT_REQUEST.STOP_RECORDING
+        }, { batch: true });
+    }
+    async startTranscription() {
+        if (this.state !== SfuClientState.CONNECTED) {
+            return false;
+        }
+        return this._bus.request({
+            name: CLIENT_REQUEST.START_TRANSCRIPTION
+        }, { batch: true });
+    }
+    async stopTranscription() {
+        if (this.state !== SfuClientState.CONNECTED) {
+            return false;
+        }
+        return this._bus.request({
+            name: CLIENT_REQUEST.STOP_TRANSCRIPTION
         }, { batch: true });
     }
     /**
@@ -17780,9 +17800,10 @@ class SfuClient extends EventTarget {
              */
             webSocket.addEventListener("message", (message) => {
                 if (message.data) {
-                    const { availableFeatures, isRecording } = JSON.parse(message.data);
+                    const { availableFeatures, isRecording, isTranscribing } = JSON.parse(message.data);
                     this.availableFeatures = availableFeatures;
                     this.isRecording = isRecording;
+                    this.isTranscribing = isTranscribing;
                 }
                 resolve(new Bus(webSocket));
             }, { once: true });
@@ -17888,7 +17909,7 @@ class SfuClient extends EventTarget {
         // Retry connecting with an exponential backoff.
         this._connectRetryDelay =
             Math.min(this._connectRetryDelay * 1.5, MAXIMUM_RECONNECT_DELAY) + 1000 * Math.random();
-        const timeout = window.setTimeout(() => this._connect(), this._connectRetryDelay);
+        const timeout = setTimeout(() => this._connect(), this._connectRetryDelay);
         this._onCleanup(() => clearTimeout(timeout));
     }
     async _handleMessage({ name, payload }) {
@@ -17907,6 +17928,7 @@ class SfuClient extends EventTarget {
                 break;
             case SERVER_MESSAGE.CHANNEL_INFO_CHANGE:
                 this.isRecording = payload.isRecording;
+                this.isTranscribing = payload.isTranscribing;
                 this._updateClient(CLIENT_UPDATE.CHANNEL_INFO_CHANGE, payload);
                 break;
         }
@@ -17968,8 +17990,8 @@ export { CLIENT_UPDATE, SFU_CLIENT_STATE, SfuClient, SfuClientState };
 
 
 export const __info__ = {
-    date: '2025-11-05T10:51:40.772Z',
-    hash: '010f54e',
+    date: '2025-11-25T08:49:07.341Z',
+    hash: 'b4e51cf',
     url: 'https://github.com/odoo/sfu',
     version: '1.3.2',
 };
