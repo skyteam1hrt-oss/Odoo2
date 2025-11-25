@@ -24,8 +24,14 @@
                                 <field name="active" invisible="1" />
                                 <field name="name" />
                                 <field name="address_id" />
-                                <field name="location_type"/>
-                                <!-- TODO: extract icon badge component-->
+                                <field name="location_type"
+                                       widget="selection_badge_icon_mapping"
+                                       options="{
+                                            'icon_mapping': {'office': 'fa-building-o', 'home': 'fa-home'},
+                                            'default_icon': 'fa-map-marker'
+                                       }"
+                                />
+
                             </group>
                             <group>
                                 <field name="company_id" groups="base.group_multi_company" />
