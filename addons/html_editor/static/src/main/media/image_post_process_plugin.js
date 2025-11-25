@@ -68,7 +68,7 @@ export class ImagePostProcessPlugin extends Plugin {
                 return;
             }
         }
-        // These handlers can be asynchronous so we can't call `dispatchTo`.
+        // These handlers can be asynchronous so we can't call `trigger`.
         for (const cb of this.getResource("process_image_warmup_handlers")) {
             const addedContext = await cb(img, newDataset);
             if (addedContext) {
@@ -270,7 +270,7 @@ export class ImagePostProcessPlugin extends Plugin {
         return undefined;
     }
     async postProcessImage(url, newDataset, processContext) {
-        // These handlers can be asynchronous so we can't call `dispatchTo`.
+        // These handlers can be asynchronous so we can't call `trigger`.
         for (const cb of this.getResource("process_image_post_handlers")) {
             const [newUrl, handlerDataset] = (await cb(url, newDataset, processContext)) || [];
             url = newUrl || url;
@@ -293,7 +293,7 @@ export class ImagePostProcessPlugin extends Plugin {
                 delete el.dataset[key];
             }
         }
-        this.dispatchTo("on_image_updated_handlers", { imageEl: el });
+        this.trigger("on_image_updated_handlers", { imageEl: el });
     }
 }
 

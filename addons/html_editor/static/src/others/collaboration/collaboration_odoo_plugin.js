@@ -271,7 +271,7 @@ export class CollaborationOdooPlugin extends Plugin {
                 },
             },
             onNotification: async (notification) => {
-                this.dispatchTo("collaboration_notification_handlers", notification);
+                this.trigger("collaboration_notification_handlers", notification);
                 let { fromPeerId, notificationName, notificationPayload } = notification;
                 switch (notificationName) {
                     case "ptp_remove":
@@ -363,7 +363,7 @@ export class CollaborationOdooPlugin extends Plugin {
      * @param {CollaborationSelection} selection
      */
     onExternalMultiselectionUpdate(selection) {
-        this.dispatchTo("collaborative_selection_update_handlers", selection);
+        this.trigger("collaborative_selection_update_handlers", selection);
     }
 
     async requestPeer(peerId, requestName, requestPayload, params) {
@@ -603,7 +603,7 @@ export class CollaborationOdooPlugin extends Plugin {
             this.editable.replaceChildren(this.dependencies.baseContainer.createBaseContainer());
         }
         stripHistoryIds(this.editable);
-        this.dispatchTo("normalize_handlers", this.editable);
+        this.trigger("normalize_handlers", this.editable);
 
         this.dependencies.history.reset(content);
 

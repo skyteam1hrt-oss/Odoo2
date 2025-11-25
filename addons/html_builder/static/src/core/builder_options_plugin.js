@@ -272,7 +272,7 @@ export class BuilderOptionsPlugin extends Plugin {
         }
 
         this.lastContainers = newContainers;
-        this.dispatchTo("change_current_options_containers_listeners", this.lastContainers);
+        this.trigger("change_current_options_containers_listeners", this.lastContainers);
     }
 
     getTarget() {
@@ -282,7 +282,7 @@ export class BuilderOptionsPlugin extends Plugin {
     deactivateContainers() {
         this.target = null;
         this.lastContainers = [];
-        this.dispatchTo("change_current_options_containers_listeners", this.lastContainers);
+        this.trigger("change_current_options_containers_listeners", this.lastContainers);
     }
 
     computeContainers(target) {
@@ -456,7 +456,7 @@ export class BuilderOptionsPlugin extends Plugin {
                 targetEl = nextTarget;
             }
             if (targetEl) {
-                this.dispatchTo("on_restore_containers_handlers", targetEl);
+                this.trigger("on_restore_containers_handlers", targetEl);
                 this.updateContainers(targetEl, { forceUpdate: true });
                 // Scroll to the target if not visible.
                 if (!isElementInViewport(targetEl)) {
@@ -470,13 +470,13 @@ export class BuilderOptionsPlugin extends Plugin {
 
     getRemoveDisabledReason(el) {
         const reasons = [];
-        this.dispatchTo("remove_disabled_reason_providers", { el, reasons });
+        this.trigger("remove_disabled_reason_providers", { el, reasons });
         return reasons.length ? reasons.join(" ") : undefined;
     }
 
     getCloneDisabledReason(el) {
         const reasons = [];
-        this.dispatchTo("clone_disabled_reason_providers", { el, reasons });
+        this.trigger("clone_disabled_reason_providers", { el, reasons });
         return reasons.length ? reasons.join(" ") : undefined;
     }
 

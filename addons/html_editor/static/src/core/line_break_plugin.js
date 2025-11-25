@@ -35,7 +35,7 @@ export class LineBreakPlugin extends Plugin {
     };
 
     insertLineBreak() {
-        this.dispatchTo("before_line_break_handlers");
+        this.trigger("before_line_break_handlers");
         let selection = this.dependencies.selection.getSelectionData().deepEditableSelection;
         if (!selection.isCollapsed) {
             // @todo @phoenix collapseIfZWS is not tested

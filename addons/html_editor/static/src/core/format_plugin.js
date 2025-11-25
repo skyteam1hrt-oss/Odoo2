@@ -222,7 +222,7 @@ export class FormatPlugin extends Plugin {
     removeAllFormats() {
         const targetedNodes = this.dependencies.selection.getTargetedNodes();
         this.removeFormats(Object.keys(formatsSpecs), targetedNodes);
-        this.dispatchTo("remove_all_formats_handlers");
+        this.trigger("remove_all_formats_handlers");
         this.dependencies.history.addStep();
     }
 
@@ -279,7 +279,7 @@ export class FormatPlugin extends Plugin {
     }
 
     formatSelection(formatName, options) {
-        this.dispatchTo("format_selection_handlers", formatName, options);
+        this.trigger("format_selection_handlers", formatName, options);
         if (this._formatSelection(formatName, options) && !options?.removeFormat) {
             this.dependencies.history.addStep();
         }

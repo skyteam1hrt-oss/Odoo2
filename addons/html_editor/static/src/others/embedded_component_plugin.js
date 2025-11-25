@@ -189,7 +189,7 @@ export class EmbeddedComponentPlugin extends Plugin {
                 selection: { ...this.dependencies.selection },
             });
         }
-        this.dispatchTo("mount_component_handlers", { name, env, props });
+        this.trigger("mount_component_handlers", { name, env, props });
         const root = this.app.createRoot(Component, {
             props,
             env,
@@ -203,7 +203,7 @@ export class EmbeddedComponentPlugin extends Plugin {
         fiber.complete = () => {
             host.replaceChildren();
             fiberComplete.call(fiber);
-            this.dispatchTo("post_mount_component_handlers");
+            this.trigger("post_mount_component_handlers");
         };
         const onComponentInserted = this.extractOnComponentInserted(host);
         if (onComponentInserted) {

@@ -287,7 +287,7 @@ export class HistoryPlugin extends Plugin {
         /** @type { WeakMap<Node, { attributes: Map<string, string>, classList: Map<string, boolean>, characterData: Map<string, string> }> } */
         this.lastObservedState = new WeakMap();
         this.setNodeId(this.editable);
-        this.dispatchTo("history_cleaned_handlers");
+        this.trigger("history_cleaned_handlers");
     }
     /**
      * @param {string} id
@@ -305,7 +305,7 @@ export class HistoryPlugin extends Plugin {
         this.clean();
         this.stageSelection();
         this.steps.push(this.makeSnapshotStep());
-        this.dispatchTo("history_reset_handlers", content);
+        this.trigger("history_reset_handlers", content);
     }
     /**
      * @param { HistoryStep[] } steps
@@ -320,9 +320,9 @@ export class HistoryPlugin extends Plugin {
             }
             this.steps = steps;
             // todo: to test
-            this.dispatchTo("history_reset_from_steps_handlers");
+            this.trigger("history_reset_from_steps_handlers");
         });
-        this.dispatchTo("history_reset_from_steps_handlers");
+        this.trigger("history_reset_from_steps_handlers");
     }
     makeSnapshotStep() {
         return {
@@ -439,7 +439,7 @@ export class HistoryPlugin extends Plugin {
         this.stageRecords(records);
         records
             .filter(({ type }) => type === "attributes")
-            .forEach((record) => this.dispatchTo("attribute_change_handlers", record));
+            .forEach((record) => this.trigger("attribute_change_handlers", record));
         return records;
     }
 
@@ -474,7 +474,7 @@ export class HistoryPlugin extends Plugin {
         if (!root) {
             return;
         }
-        this.dispatchTo("content_updated_handlers", root);
+        this.trigger("content_updated_handlers", root);
     }
 
     /**
@@ -488,7 +488,7 @@ export class HistoryPlugin extends Plugin {
             // `undoOperation`
             if (dispatch) {
                 const stepType = this.currentStep.type;
-                this.dispatchTo("handleNewRecords", processedRecords, stepType);
+                this.trigger("handleNewRecords", processedRecords, stepType);
             }
             // Process potential new records adds by handleNewRecords.
             this.processNewRecords(this.observer.takeRecords());
@@ -746,7 +746,7 @@ export class HistoryPlugin extends Plugin {
      * @returns {HistoryMutationRecord[]}
      */
     filterAndAdjustHistoryMutationRecords(records) {
-        this.dispatchTo("before_filter_mutation_record_handlers", records);
+        this.trigger("before_filter_mutation_record_handlers", records);
         const isRecordSavable = (record) =>
             this.checkPredicates("savable_mutation_record_predicates", record);
         const result = [];
@@ -1073,7 +1073,7 @@ export class HistoryPlugin extends Plugin {
             return false;
         }
         const stepCommonAncestor = this.getMutationsRoot(currentStep.mutations) || this.editable;
-        this.dispatchTo("normalize_handlers", stepCommonAncestor, type);
+        this.trigger("normalize_handlers", stepCommonAncestor, type);
         this.handleObserverRecords(false);
         if (currentMutationsCount === currentStep.mutations.length) {
             // If there was no registered mutation during the normalization step,
@@ -1091,7 +1091,7 @@ export class HistoryPlugin extends Plugin {
         this.steps.push(currentStep);
         // @todo @phoenix add this in the linkzws plugin.
         // this._setLinkZws();
-        this.dispatchTo("before_add_step_handlers");
+        this.trigger("before_add_step_handlers");
         if (extraStepInfos) {
             currentStep.extraStepInfos = extraStepInfos;
         }
@@ -1104,7 +1104,7 @@ export class HistoryPlugin extends Plugin {
             extraStepInfos: {},
         });
         this.stageSelection();
-        this.dispatchTo("step_added_handlers", {
+        this.trigger("step_added_handlers", {
             step: currentStep,
             stepCommonAncestor,
             isPreviewing: this.isPreviewing,
@@ -1146,7 +1146,7 @@ export class HistoryPlugin extends Plugin {
             this.addStep({ type: "undo", extraStepInfos: revertedStep.extraStepInfos });
             // Consider the last position of the history as an undo.
         }
-        this.dispatchTo("post_undo_handlers", revertedStep);
+        this.trigger("post_undo_handlers", revertedStep);
     }
     redo() {
         this.handleObserverRecords();
@@ -1171,7 +1171,7 @@ export class HistoryPlugin extends Plugin {
             this.stageFocus();
             this.addStep({ type: "redo", extraStepInfos: revertedStep.extraStepInfos });
         }
-        this.dispatchTo("post_redo_handlers", revertedStep);
+        this.trigger("post_redo_handlers", revertedStep);
     }
     /**
      * @param { SerializedSelection } selection
@@ -1280,7 +1280,7 @@ export class HistoryPlugin extends Plugin {
                 this.revertMutations(stepToRevert.mutations);
             }
             this.applyMutations(newStep.mutations);
-            this.dispatchTo(
+            this.trigger(
                 "normalize_handlers",
                 this.getMutationsRoot(newStep.mutations) || this.editable
             );
@@ -1290,7 +1290,7 @@ export class HistoryPlugin extends Plugin {
             }
             // Reapply the uncommited draft, since this is not an operation which should cancel it
             this.applyMutations(this.currentStep.mutations);
-            this.dispatchTo("external_step_added_handlers");
+            this.trigger("external_step_added_handlers");
         });
     }
     /**
@@ -1519,7 +1519,7 @@ export class HistoryPlugin extends Plugin {
             // TODO ABD TODO @phoenix: evaluate if the selection is not restorable at the desired position
             selectionToRestore.restore();
             this.currentStep.extraStepInfos = extraToRestore;
-            this.dispatchTo("restore_savepoint_handlers");
+            this.trigger("restore_savepoint_handlers");
         };
     }
     /**

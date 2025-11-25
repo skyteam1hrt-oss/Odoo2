@@ -301,7 +301,7 @@ export class TranslationPlugin extends Plugin {
                 });
             });
         }
-        this.dispatchTo("mark_translatable_nodes", this.editableEls);
+        this.trigger("mark_translatable_nodes", this.editableEls);
     }
 
     updateTranslationMap(translateEl, translation, attrName) {

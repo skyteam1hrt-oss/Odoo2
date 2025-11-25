@@ -47,7 +47,7 @@ import { setElementContent } from "@web/core/utils/html";
  * @property { import("./editor").EditorConfig } config
  * @property { import("services").ServiceFactories } services
  * @property { Editor['getResource'] } getResource
- * @property { Editor['dispatchTo'] } dispatchTo
+ * @property { Editor['trigger'] } trigger
  * @property { Editor['delegateTo'] } delegateTo
  * @property { Editor['processThrough'] } processThrough
  * @property { Editor['predicateAnyOf'] } predicateAnyOf
@@ -201,8 +201,8 @@ export class Editor {
         for (const plugin of this.plugins) {
             plugin.setup();
         }
-        this.dispatchTo("normalize_handlers", this.editable);
-        this.dispatchTo("start_edition_handlers");
+        this.trigger("normalize_handlers", this.editable);
+        this.trigger("start_edition_handlers");
     }
 
     getDependencies(dependencies) {
@@ -265,7 +265,7 @@ export class Editor {
             config: this.config,
             services: this.services,
             getResource: this.getResource.bind(this),
-            dispatchTo: this.dispatchTo.bind(this),
+            trigger: this.trigger.bind(this),
             delegateTo: this.delegateTo.bind(this),
             processThrough: this.processThrough.bind(this),
             predicateAnyOf: this.predicateAnyOf.bind(this),
@@ -290,19 +290,19 @@ export class Editor {
      * This function is meant to enhance code readability by clearly expressing
      * its intent.
      *
-     * This function can be thought as an event dispatcher, calling the handlers
-     * with `args` as the payload.
+     * This function can be thought as an event dispatcher, calling the
+     * listeners with `args` as the payload.
      *
      * Example:
      * ```js
-     * this.dispatchTo("my_event_handlers", arg1, arg2);
+     * this.trigger("my_event_listeners", arg1, arg2);
      * ```
      *
      * @template {GlobalResourcesId} R
      * @param {R} resourceId
-     * @param {Parameters<GlobalResources[R][0]>} args The arguments to pass to the handlers.
+     * @param {Parameters<GlobalResources[R][0]>} args The arguments to pass to the listeners.
      */
-    dispatchTo(resourceId, ...args) {
+    trigger(resourceId, ...args) {
         this.getResource(resourceId).forEach((handler) => handler(...args));
     }
     /**
@@ -413,7 +413,7 @@ export class Editor {
 
     getElContent() {
         const el = this.editable.cloneNode(true);
-        this.dispatchTo("clean_for_save_handlers", { root: el });
+        this.trigger("clean_for_save_handlers", { root: el });
         return el;
     }
 

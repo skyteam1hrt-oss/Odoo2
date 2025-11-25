@@ -45,6 +45,6 @@ export class PositionPlugin extends Plugin {
         super.destroy();
     }
     layoutGeometryChange() {
-        this.dispatchTo("layout_geometry_change_handlers");
+        this.trigger("layout_geometry_change_handlers");
     }
 }

@@ -321,7 +321,7 @@ export class CustomizeWebsitePlugin extends Plugin {
                 this.services.ui.block({ delay: 2500 });
                 return applyFn({ ...arg, value: v })
                     .then(() => {
-                        this.dispatchTo("trigger_dom_updated");
+                        this.triggerrigger_dom_updated");
                     })
                     .finally(() => this.services.ui.unblock());
             };
@@ -522,7 +522,7 @@ export class CustomizeBodyBgTypeAction extends BuilderAction {
                 getAction("customizeBodyBgType")
                     .load({ editingElement, params, value, historyImageSrc: imageSrc })
                     .then(() => {
-                        this.dispatchTo("trigger_dom_updated");
+                        this.triggerrigger_dom_updated");
                     })
                     .finally(() => this.services.ui.unblock());
             },
@@ -536,7 +536,7 @@ export class CustomizeBodyBgTypeAction extends BuilderAction {
                         historyImageSrc: oldImageSrc,
                     })
                     .then(() => {
-                        this.dispatchTo("trigger_dom_updated");
+                        this.trigger("trigger_dom_updated");
                     })
                     .finally(() => this.services.ui.unblock());
             },

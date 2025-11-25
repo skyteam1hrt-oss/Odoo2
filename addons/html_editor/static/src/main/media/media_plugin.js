@@ -199,15 +199,15 @@ export class MediaPlugin extends Plugin {
             } else {
                 node.replaceWith(element);
             }
-            this.dispatchTo("on_replaced_media_handlers", { newMediaEl: element });
+            this.trigger("on_replaced_media_handlers", { newMediaEl: element });
         } else {
             this.dependencies.dom.insert(element);
-            this.dispatchTo("on_added_media_handlers", { newMediaEl: element });
+            this.trigger("on_added_media_handlers", { newMediaEl: element });
         }
         // Collapse selection after the inserted/replaced element.
         const [anchorNode, anchorOffset] = rightPos(element);
         this.dependencies.selection.setSelection({ anchorNode, anchorOffset });
-        this.dispatchTo("after_save_media_dialog_handlers", element);
+        this.trigger("after_save_media_dialog_handlers", element);
         this.dependencies.history.addStep();
     }
 
@@ -221,7 +221,7 @@ export class MediaPlugin extends Plugin {
                     ? selection
                     : [selection]
                 : [];
-            // These handlers can be asynchronous so we can't call `dispatchTo`.
+            // These handlers can be asynchronous so we can't call `trigger`.
             for (const onMediaDialogSaved of this.getResource("on_media_dialog_saved_handlers")) {
                 await onMediaDialogSaved(elements, { node: params.node });
             }

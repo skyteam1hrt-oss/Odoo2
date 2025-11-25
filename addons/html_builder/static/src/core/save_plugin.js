@@ -63,13 +63,13 @@ export class SavePlugin extends Plugin {
     async save({ alwaysSkipAfterSaveHandlers = true } = {}) {
         let success;
         try {
-            // These handlers can be asynchronous so we can't call `dispatchTo`.
+            // These handlers can be asynchronous so we can't call `trigger`.
             await Promise.all(this.getResource("before_save_handlers").map((handler) => handler()));
             await this._save();
             success = true;
         } finally {
             if (!(alwaysSkipAfterSaveHandlers || success)) {
-                this.dispatchTo("after_save_handlers");
+                this.trigger("after_save_handlers");
             }
         }
     }
@@ -98,7 +98,7 @@ export class SavePlugin extends Plugin {
             const cleanedEls = dirtyEls.map((dirtyEl) => {
                 dirtyEl.classList.remove("o_dirty");
                 const cleanedEl = dirtyEl.cloneNode(true);
-                this.dispatchTo("clean_for_save_handlers", { root: cleanedEl });
+                this.trigger("clean_for_save_handlers", { root: cleanedEl });
                 return cleanedEl;
             });
             for (const saveElementsOverride of this.getResource("save_elements_async_overrides")) {
@@ -107,14 +107,14 @@ export class SavePlugin extends Plugin {
                 }
             }
             for (const cleanedEl of cleanedEls) {
-                // These handlers can be asynchronous so we can't call `dispatchTo`.
+                // These handlers can be asynchronous so we can't call `trigger`.
                 for (const saveElementHandler of this.getResource("save_element_async_handlers")) {
                     await saveElementHandler(cleanedEl);
                 }
             }
         });
         // used to track dirty out of the editable scope, like header, footer or wrapwrap
-        // These handlers can be asynchronous so we can't call `dispatchTo`.
+        // These handlers can be asynchronous so we can't call `trigger`.
         const willSaves = this.getResource("save_handlers").map((c) => c());
         await Promise.all(saveProms.concat(willSaves));
         this.dependencies.history.reset();

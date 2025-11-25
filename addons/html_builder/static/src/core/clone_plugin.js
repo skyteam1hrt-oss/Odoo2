@@ -82,7 +82,7 @@ export class ClonePlugin extends Plugin {
         el,
         { position = "afterend", scrollToClone = false, activateClone = true } = {}
     ) {
-        this.dispatchTo("on_will_clone_handlers", { originalEl: el });
+        this.trigger("on_will_clone_handlers", { originalEl: el });
         const cloneEl = el.cloneNode(true);
         this.dependencies.dom.removeSystemProperties(cloneEl); // TODO check that
         el.insertAdjacentElement(position, cloneEl);
@@ -97,7 +97,7 @@ export class ClonePlugin extends Plugin {
             cloneEl.scrollIntoView({ behavior: "smooth", block: "center" });
         }
 
-        // These handlers can be asynchronous so we can't call `dispatchTo`.
+        // These handlers can be asynchronous so we can't call `trigger`.
         for (const onCloned of this.getResource("on_cloned_handlers")) {
             await onCloned({ cloneEl, originalEl: el });
         }

@@ -49,7 +49,7 @@ export class SaveSnippetPlugin extends Plugin {
      * @param {Function} callback
      */
     async wrapWithBeforeAfterSaveHandlers(snippetEl, callback) {
-        // These handlers can be asynchronous so we can't call `dispatchTo`.
+        // These handlers can be asynchronous so we can't call `trigger`.
         await Promise.all(
             this.getResource("before_save_handlers").map((handler) => handler(snippetEl))
         );
@@ -57,7 +57,7 @@ export class SaveSnippetPlugin extends Plugin {
         try {
             node = callback();
         } finally {
-            this.dispatchTo("after_save_handlers", snippetEl);
+            this.trigger("after_save_handlers", snippetEl);
         }
         return node;
     }

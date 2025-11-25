@@ -389,7 +389,7 @@ export class LinkPlugin extends Plugin {
             link.setAttribute(param, `${value}`);
         }
         link.innerText = label;
-        this.dispatchTo("create_link_handlers", link);
+        this.trigger("create_link_handlers", link);
         return link;
     }
 

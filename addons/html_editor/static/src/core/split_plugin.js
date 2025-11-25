@@ -98,7 +98,7 @@ export class SplitPlugin extends Plugin {
     // commands
     // --------------------------------------------------------------------------
     splitBlock() {
-        this.dispatchTo("before_split_block_handlers");
+        this.trigger("before_split_block_handlers");
         let selection = this.dependencies.selection.getSelectionData().deepEditableSelection;
         if (!selection.isCollapsed) {
             // @todo @phoenix collapseIfZWS is not tested
@@ -203,7 +203,7 @@ export class SplitPlugin extends Plugin {
         const children = childNodes(element);
         secondPart.append(...children.slice(offset));
         element.after(secondPart);
-        this.dispatchTo("after_split_element_handlers", { element, secondPart });
+        this.trigger("after_split_element_handlers", { element, secondPart });
         return [element, secondPart];
     }
 
