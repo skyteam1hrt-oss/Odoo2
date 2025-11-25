@@ -1,18 +1,15 @@
-# -*- coding: utf-8 -*-
 """
 Mimetypes-related utilities
-
-# TODO: reexport stdlib mimetypes?
 """
+# ruff: noqa: E302, E305
 import collections
-import functools
 import io
 import logging
 import mimetypes
 import re
 import zipfile
 
-__all__ = ['guess_mimetype']
+__all__ = ['guess_file_mimetype', 'guess_mimetype']
 
 _logger = logging.getLogger(__name__)
 _logger_guess_mimetype = _logger.getChild('guess_mimetype')
@@ -21,27 +18,35 @@ _logger_guess_mimetype = _logger.getChild('guess_mimetype')
 # use it instead.
 
 # discriminants for zip-based file formats
+def _check_zip(data_or_zip):
+    zipf = (data_or_zip if isinstance(data_or_zip, zipfile.ZipFile)
+       else zipfile.ZipFile(io.BytesIO(data_or_zip))
+    )
+    if ooxlm := _check_ooxml(zipf):
+        return ooxlm
+    if ocf := _check_open_container_format(zipf):
+        return ocf
+    return False
+
 _ooxml_dirs = {
     'word/': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'pt/': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     'xl/': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 }
-def _check_ooxml(data):
-    with io.BytesIO(data) as f, zipfile.ZipFile(f) as z:
-        filenames = z.namelist()
-        # OOXML documents should have a [Content_Types].xml file for early
-        # check that we're interested in this thing at all
-        if '[Content_Types].xml' not in filenames:
-            return False
-
-        # then there is a directory whose name denotes the type of the file:
-        # word, pt (powerpoint) or xl (excel)
-        for dirname, mime in _ooxml_dirs.items():
-            if any(entry.startswith(dirname) for entry in filenames):
-                return mime
-
+def _check_ooxml(z):
+    filenames = z.namelist()
+    # OOXML documents should have a [Content_Types].xml file for early
+    # check that we're interested in this thing at all
+    if '[Content_Types].xml' not in filenames:
         return False
 
+    # then there is a directory whose name denotes the type of the file:
+    # word, pt (powerpoint) or xl (excel)
+    for dirname, mime in _ooxml_dirs.items():
+        if any(entry.startswith(dirname) for entry in filenames):
+            return mime
+
+    return False
 
 # checks that a string looks kinda sorta like a mimetype
 _mime_validator = re.compile(r"""
@@ -51,29 +56,28 @@ _mime_validator = re.compile(r"""
     (?:\.[\w-]+)* # optional faceted name
     (?:\+[\w-]+)? # optional structured syntax specifier
 """, re.VERBOSE)
-def _check_open_container_format(data):
+def _check_open_container_format(z):
     # Open Document Format for Office Applications (OpenDocument) Version 1.2
     #
     # Part 3: Packages
     # 3 Packages
     # 3.3 MIME Media Type
-    with io.BytesIO(data) as f, zipfile.ZipFile(f) as z:
-        # If a MIME media type for a document exists, then an OpenDocument
-        # package should contain a file with name "mimetype".
-        if 'mimetype' not in z.namelist():
-            return False
-
-        # The content of this file shall be the ASCII encoded MIME media type
-        # associated with the document.
-        marcel = z.read('mimetype').decode('ascii')
-        # check that it's not too long (RFC6838 § 4.2 restricts type and
-        # subtype to 127 characters each + separator, strongly recommends
-        # limiting them to 64 but does not require it) and that it looks a lot
-        # like a valid mime type
-        if len(marcel) < 256 and _mime_validator.match(marcel):
-            return marcel
-
+    # If a MIME media type for a document exists, then an OpenDocument
+    # package should contain a file with name "mimetype".
+    if 'mimetype' not in z.namelist():
         return False
+
+    # The content of this file shall be the ASCII encoded MIME media type
+    # associated with the document.
+    marcel = z.read('mimetype').decode('ascii')
+    # check that it's not too long (RFC6838 § 4.2 restricts type and
+    # subtype to 127 characters each + separator, strongly recommends
+    # limiting them to 64 but does not require it) and that it looks a lot
+    # like a valid mime type
+    if len(marcel) < 256 and _mime_validator.match(marcel):
+        return marcel
+
+    return False
 
 
 _old_ms_office_mimetypes = {
@@ -177,19 +181,28 @@ def _odoo_guess_mimetype(bin_data, default='application/octet-stream'):
                 # primary mime type
                 return entry.mimetype
     try:
-        if bin_data and all(c >= ' ' or c in '\t\n\r' for c in bin_data[:1024].decode()):
+        if bin_data and all(c >= ' ' or c in '\t\n\r' for c in bin_data[:2048].decode()):
             return 'text/plain'
     except ValueError:
         pass
     return default
 
+def _odoo_guess_file_mimetype(path, default='application/octet-stream'):
+    with open(path, 'rb') as file:
+        mimetype = _odoo_guess_mimetype(file.read(2048))
+        if mimetype == 'application/zip':
+            file.seek(0)
+            with zipfile.ZipFile(file) as z:
+                mimetype = _check_zip(z) or mimetype
+    return mimetype or default
+
 
 try:
     import magic
-    def guess_mimetype(bin_data, default=None):
+    def guess_mimetype(bin_data):
         if isinstance(bin_data, bytearray):
-            bin_data = bytes(bin_data[:1024])
-        mimetype = magic.from_buffer(bin_data[:1024], mime=True)
+            bin_data = bytes(bin_data[:2048])
+        mimetype = magic.from_buffer(bin_data[:2048], mime=True)
         if mimetype in ('application/CDFV2', 'application/x-ole-storage'):
             # Those are the generic file format that Microsoft Office
             # was using before 2006, use our own check to further
@@ -221,8 +234,12 @@ try:
                 )
         return mimetype
 
+    def guess_file_mimetype(path):
+        return magic.from_file(path, mime=True)
+
 except ImportError:
     guess_mimetype = _odoo_guess_mimetype
+    guess_file_mimetype = _odoo_guess_file_mimetype
 
 
 def neuter_mimetype(mimetype, user):
