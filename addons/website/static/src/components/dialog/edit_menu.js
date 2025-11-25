@@ -40,6 +40,7 @@ export class MenuDialog extends Component {
         this.name = useControlledInput(this.props.name, value => !!value);
         this.url = useControlledInput(this.props.url, value => !!value);
         this.urlInputRef = useRef('url-input');
+        this.urlContainingSpaces = useState({ value: false });
 
         useEffect((input) => {
             if (!input) {
@@ -67,6 +68,10 @@ export class MenuDialog extends Component {
                 this.props.close();
             }
         }
+    }
+
+    onUrlInput(ev) {
+        this.urlContainingSpaces.value = ev.target.value.includes(" ");
     }
 }
 MenuDialog.template = 'website.MenuDialog';
