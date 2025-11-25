@@ -27,9 +27,10 @@ class ProductPricelistItem(models.Model):
         self.env['product.product.price']._run_cron_calculate_price_for_pricelist_products()
 
     def _invalidate_related_product_prices(self):
-        for item in self:
-            products = item._get_pricelist_products()
-            products._invalidate_product_price()
+        if self.env['product.product.price']._is_enabled():
+            for item in self:
+                products = item._get_pricelist_products()
+                products._invalidate_product_price(pricelist_id=item.pricelist_id.id)
 
     def _get_pricelist_products(self):
         if self.applied_on == '3_global':

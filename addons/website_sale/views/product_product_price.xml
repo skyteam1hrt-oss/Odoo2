@@ -20,6 +20,25 @@
         </field>
     </record>
 
+    <record id="product_price_search_view" model="ir.ui.view">
+        <field name="name">product.product.price.search</field>
+        <field name="model">product.product.price</field>
+        <field name="arch" type="xml">
+            <search string="Price">
+                <field
+                    name="product_product_id"
+                    string="Product"
+                    filter_domain="['|', ('product_product_id.default_code', 'ilike', self), ('product_product_id.name', 'ilike', self)]"
+                />
+                <field
+                    name="pricelist_id"
+                    string="Pricelist"
+                    filter_domain="[('pricelist_id.name', 'ilike', self)]"
+                />
+            </search>
+        </field>
+    </record>
+
     <record id="product_product_price_form" model="ir.ui.view">
         <field name="name">product.product.price.view.form</field>
         <field name="model">product.product.price</field>

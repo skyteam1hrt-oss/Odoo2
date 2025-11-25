@@ -274,7 +274,11 @@ class ProductTemplate(models.Model):
         fallback to the default implementation.
         """
         base_order = super()._order_to_sql(order, query, alias=alias, reverse=reverse)
-        if 'list_price' in order and (pricelist := request.pricelist):
+        if (
+            self.env['product.product.price']._is_enabled()
+            and 'list_price' in order
+            and (pricelist := request.pricelist)
+        ):
             pricelist_id = int(pricelist)
 
             table_alias = alias or self._table
@@ -897,15 +901,15 @@ class ProductTemplate(models.Model):
                 Domain('product_variant_ids.additional_product_tag_ids', 'in', tags),
             ]))
         if min_price or max_price:
-            if cur_pricelist := request.pricelist:
+            ProductPrice = self.env['product.product.price']
+            if ProductPrice._is_enabled() and (cur_pricelist := request.pricelist):
                 price_domain = Domain('pricelist_id', 'in', cur_pricelist.id)
                 if min_price:
                     price_domain &= Domain('price', '>=', min_price)
                 if max_price:
                     price_domain &= Domain('price', '<=', max_price)
-                domains.append(Domain('id', 'in', self.env['product.product.price'].sudo()._search(
-                    price_domain
-                ).select('product_tmpl_id')))
+                product_prices_query = ProductPrice._search(price_domain)
+                domains.append(Domain('id', 'in', product_prices_query).select('product_tmpl_id'))
             else:
                 if min_price:
                     domains.append([('list_price', '>=', min_price)])

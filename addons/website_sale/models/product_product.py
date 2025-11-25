@@ -217,18 +217,18 @@ class ProductProduct(models.Model):
     def create(self, vals_list):
         """Override to create the product price when creating the product."""
         res = super().create(vals_list)
-        res._create_product_price()
+        if self.env['product.product.price']._is_enabled():
+            res._create_product_price()
 
     def _create_product_price(self):
-        if self.env['res.groups']._is_feature_enabled('product.group_product_pricelist'):
-            all_pricelists = self.env['product.pricelist'].search([])
-            ProductPrice = self.env['product.product.price']
-            for product_product_id in self:
-                ProductPrice.create([{
-                    'product_product_id': product_product_id.id,
-                    'pricelist_id': pricelist_id.id,
-                } for pricelist_id in all_pricelists])
-            ProductPrice._run_cron_calculate_price_for_pricelist_products()
+        ProductPrice = self.env['product.product.price']
+        all_pricelists = self.env['product.pricelist'].search([])
+        for product_product_id in self:
+            ProductPrice.create([{
+                'product_product_id': product_product_id.id,
+                'pricelist_id': pricelist_id.id,
+            } for pricelist_id in all_pricelists])
+        ProductPrice._run_cron_calculate_price_for_pricelist_products()
 
     def write(self, vals):
         if 'active' in vals and not vals['active']:
@@ -239,14 +239,19 @@ class ProductProduct(models.Model):
                 ('order_id', 'any', [('website_id', '!=', False)]),
             ]).unlink()
         res = super().write(vals)
-        if 'list_price' in vals:
+        if self.env['product.product.price']._is_enabled() and 'list_price' in vals:
             # Recompute product price for pricelists on price change.
             res._invalidate_product_price()
             self.env['product.product.price']._run_cron_calculate_price_for_pricelist_products()
         return res
 
-    def _invalidate_product_price(self):
-        if self.env['res.groups']._is_feature_enabled('product.group_product_pricelist') and self:
-            self.env['product.product.price'].search([
-                ('product_product_id', 'in', self.ids)
-            ])._invalidate()
+    def _invalidate_product_price(self, pricelist_id=None):
+        """Invalidate product price records for products in the recordset and the pricelist if any.
+
+        :param int pricelist_id: ID of the pricelist to invalidate.
+        :return: None
+        """
+        self.env['product.product.price'].search([
+            ('product_product_id', 'in', self.ids),
+            ('pricelist_id', '=', pricelist_id or False),
+        ])._invalidate()

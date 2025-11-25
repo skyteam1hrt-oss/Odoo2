@@ -1,12 +1,8 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from datetime import timedelta
-from tabnanny import process_tokens
 
-from distlib.util import proceed
-from isort.core import process
-
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class ProductPrice(models.Model):
@@ -33,12 +29,23 @@ class ProductPrice(models.Model):
         'Only one product price allowed per product and pricelist!',
     )
 
+    @api.model
+    def _is_enabled(self):
+        """Check if the cron is enabled and the product pricelist feature is enabled."""
+        cron = self.env.ref(
+            'website_sale.ir_cron_calculate_product_price', raise_if_not_found=False
+        )
+        cron_enabled = cron and cron.sudo().active
+        pl_enabled = self.env['res.groups']._is_feature_enabled('product.group_product_pricelist')
+        return pl_enabled and cron_enabled
+
     def _invalidate(self):
         self.is_updated = False
 
+    @api.model
     def _cron_calculate_product_price(self, batch_size=100):
         """Recompute the obsolete prices of all products."""
-        if not self.env['res.groups']._is_feature_enabled('product.group_product_pricelist'):
+        if not self._is_enabled():
             return
         ProductPrice = self.env['product.product.price']
         today = fields.Datetime.now().replace(hour=2, minute=0, second=0)
@@ -54,20 +61,16 @@ class ProductPrice(models.Model):
                 prices_batch = prices_to_update[offset : offset + batch_size]
                 res = pricelist_id._compute_price_rule(prices_batch.product_product_id, 1)
                 for product_price in prices_batch:
-                    product_price.price, product_price.pricelist_item_id = res[product_price.product_product_id.id]
+                    product_id = product_price.product_product_id.id
+                    product_price.price, product_price.pricelist_item_id = res[product_id]
                 prices_batch.is_updated = True
                 prices_batch.last_update_date = today
                 remaining_time = self.env['ir.cron']._commit_progress(processed=len(prices_batch))
                 if not remaining_time:
                     break
 
+    @api.model
     def _run_cron_calculate_price_for_pricelist_products(self):
         """Trigger the cron to recompute the price of all products."""
-        if not self.env['res.groups']._is_feature_enabled('product.group_product_pricelist'):
-            return
-        cron = self.env.ref(
-            'website_sale.ir_cron_calculate_product_price', raise_if_not_found=False
-        )
-        cron_enabled = cron and cron.sudo().active
-        if cron_enabled:
-            cron._trigger()
+        if not self._is_enabled():
+            self.env.ref('website_sale.ir_cron_calculate_product_price')._trigger()
