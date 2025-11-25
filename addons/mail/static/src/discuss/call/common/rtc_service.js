@@ -309,8 +309,11 @@ export class Rtc extends Record {
     isPipMode = false;
     isFullscreen = false;
     canRecord = false;
+    canTranscribe = false;
     isRecording = false;
     isTranscribing = false;
+    isRequestingRecording = false;
+    isRequestingTranscription = false;
     /** @type {RtcLog} */
     logs = {};
     notifications = reactive(new Map());
@@ -459,6 +462,10 @@ export class Rtc extends Record {
 
     setup() {
         this.linkVoiceActivationDebounce = debounce(this.linkVoiceActivation, 500);
+        this.startRecordingDebounce = debounce(this.startRecording, 1000, true);
+        this.stopRecordingDebounce = debounce(this.stopRecording, 1000, true);
+        this.startTranscriptionDebounce = debounce(this.startTranscription, 1000, true);
+        this.stopTranscriptionDebounce = debounce(this.stopTranscription, 1000, true);
         this.blurManager = undefined;
     }
 
@@ -878,19 +885,35 @@ export class Rtc extends Record {
     }
 
     async startRecording() {
+        if (this.sfuClient?.state !== this.SFU_CLIENT_STATE.CONNECTED) {
+            this.isRequestingRecording = true;
+            if (!this.serverInfo) {
+                this.upgradeConnectionDebounce();
+            }
+            return;
+        }
         this.isRecording = Boolean(await this.sfuClient?.startRecording());
     }
 
     async stopRecording() {
+        this.isRequestingRecording = false;
         this.isRecording = Boolean(await this.sfuClient?.stopRecording());
     }
 
-    async startTranscribing() {
-        // TODO sfuClient code start/stop transcription
+    async startTranscription() {
+        if (this.sfuClient?.state !== this.SFU_CLIENT_STATE.CONNECTED) {
+            this.isRequestingTranscription = true;
+            if (!this.serverInfo) {
+                this.upgradeConnectionDebounce();
+            }
+            return;
+        }
+        this.isTranscribing = Boolean(await this.sfuClient?.startTranscription());
     }
 
-    async stopTranscribing() {
-        return true;
+    async stopTranscription() {
+        this.isRequestingTranscription = false;
+        this.isTranscribing = Boolean(await this.sfuClient?.stopTranscription());
     }
 
     /** @param {"microphone" | "camera"} media */
@@ -1409,8 +1432,17 @@ export class Rtc extends Record {
                 this.sfuClient.updateUpload("camera", this.cameraTrack);
                 this.sfuClient.updateUpload("screen", this.screenTrack);
                 this.canRecord = this.sfuClient.availableFeatures.recording;
+                this.canTranscribe = this.sfuClient.availableFeatures.transcription;
                 this.isRecording = this.sfuClient.isRecording;
                 this.isTranscribing = this.sfuClient.isTranscribing;
+                if (this.isRequestingRecording) {
+                    this.sfuClient?.startRecording();
+                    this.isRequestingRecording = false;
+                }
+                if (this.isRequestingTranscription) {
+                    this.sfuClient?.startTranscription();
+                    this.isRequestingTranscription = false;
+                }
                 return;
             case this.SFU_CLIENT_STATE.CLOSED:
                 {
@@ -1418,6 +1450,9 @@ export class Rtc extends Record {
                         return;
                     }
                     this.canRecord = false;
+                    this.canTranscribe = false;
+                    this.isRecording = false;
+                    this.isTranscribing = false;
                     let text;
                     if (cause === "full") {
                         text = _t("Channel full");
@@ -1765,6 +1800,9 @@ export class Rtc extends Record {
         this.sfuClient = undefined;
         this.network = undefined;
         this.canRecord = false;
+        this.canTranscribe = false;
+        this.isRequestingRecording = false;
+        this.isRequestingTranscription = false;
         this.isRecording = false;
         this.isTranscribing = false;
         this.audioContext?.close();
