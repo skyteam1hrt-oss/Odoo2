@@ -49,6 +49,7 @@ import { setElementContent } from "@web/core/utils/html";
  * @property { Editor['getResource'] } getResource
  * @property { Editor['trigger'] } trigger
  * @property { Editor['delegateTo'] } delegateTo
+ * @property { Editor['dispatchTo'] } dispatchTo
  * @property { Editor['processThrough'] } processThrough
  * @property { Editor['predicateAnyOf'] } predicateAnyOf
  * @property { Editor['checkPredicates'] } checkPredicates
@@ -267,6 +268,7 @@ export class Editor {
             getResource: this.getResource.bind(this),
             trigger: this.trigger.bind(this),
             delegateTo: this.delegateTo.bind(this),
+            dispatchTo: this.dispatchTo.bind(this),
             processThrough: this.processThrough.bind(this),
             predicateAnyOf: this.predicateAnyOf.bind(this),
             checkPredicates: this.checkPredicates.bind(this),
@@ -331,6 +333,28 @@ export class Editor {
      */
     delegateTo(resourceId, ...args) {
         return this.getResource(resourceId).some((fn) => fn(...args));
+    }
+    /**
+     * Execute the functions registered under resourceId with the given
+     * arguments.
+     *
+     * This function is meant to enhance code readability by clearly expressing
+     * its intent.
+     *
+     * Examples:
+     * ```js
+     * const values = this.dispatchTo("my_event_handlers", arg1, arg2);
+     * const asyncValues = this.dispatchTo("my_async_event_handlers", arg1, arg2);
+     * await Promise.all(asyncValues.filter(isPromise));
+     * ```
+     *
+     * @template {GlobalResourcesId} R
+     * @param {R} resourceId
+     * @param {Parameters<GlobalResources[R][0]>} args The arguments to pass to the listeners.
+     * @returns {Array<any>}
+     */
+    dispatchTo(resourceId, ...args) {
+        return this.getResource(resourceId).map((handler) => handler(...args));
     }
     /**
      * Execute a series of functions that each process an item, and return its

@@ -17,6 +17,7 @@ import { withSequence } from "@html_editor/utils/resource";
 import { closestElement } from "@html_editor/utils/dom_traversal";
 import { fuzzyLookup } from "@web/core/utils/search";
 import { FORMATTABLE_TAGS } from "@html_editor/utils/formatting";
+import { isPromise } from "@html_editor/utils/functions";
 
 /**
  * @typedef { Object } MediaShared
@@ -221,10 +222,11 @@ export class MediaPlugin extends Plugin {
                     ? selection
                     : [selection]
                 : [];
-            // These handlers can be asynchronous so we can't call `trigger`.
-            for (const onMediaDialogSaved of this.getResource("on_media_dialog_saved_handlers")) {
-                await onMediaDialogSaved(elements, { node: params.node });
-            }
+            await Promise.all(
+                this.dispatchTo("on_media_dialog_saved_handlers", elements, {
+                    node: params.node,
+                }).filter(isPromise)
+            );
             return oldSave(...args);
         };
         const { resModel, resId, field, type } = this.getRecordInfo(editableEl);

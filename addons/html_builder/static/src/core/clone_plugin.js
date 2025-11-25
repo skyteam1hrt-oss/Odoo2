@@ -4,6 +4,7 @@ import { _t } from "@web/core/l10n/translation";
 import { isElementInViewport } from "@html_builder/utils/utils";
 import { isRemovable } from "./remove_plugin";
 import { BuilderAction } from "@html_builder/core/builder_action";
+import { isPromise } from "@html_editor/utils/functions";
 
 /**
  * @typedef { Object } CloneShared
@@ -97,10 +98,9 @@ export class ClonePlugin extends Plugin {
             cloneEl.scrollIntoView({ behavior: "smooth", block: "center" });
         }
 
-        // These handlers can be asynchronous so we can't call `trigger`.
-        for (const onCloned of this.getResource("on_cloned_handlers")) {
-            await onCloned({ cloneEl, originalEl: el });
-        }
+        await Promise.all(
+            this.dispatchTo("on_cloned_handlers", { cloneEl, originalEl: el }).filter(isPromise)
+        );
 
         return cloneEl;
     }

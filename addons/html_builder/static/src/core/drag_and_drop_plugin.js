@@ -248,12 +248,9 @@ export class DragAndDropPlugin extends Plugin {
 
                 // Stop marking the elements with mutations as dirty and make
                 // some changes on the page to ease the drag and drop.
-                const restoreCallbacks = [];
-                for (const prepareDrag of this.getResource("on_prepare_drag_handlers")) {
-                    const restore = prepareDrag();
-                    restoreCallbacks.unshift(restore);
-                }
-                this.dragState.restoreCallbacks = restoreCallbacks;
+                this.dragState.restoreCallbacks = this.dispatchTo(
+                    "on_prepare_drag_handlers"
+                ).reverse();
 
                 this.trigger("on_element_dragged_handlers", {
                     draggedEl: this.overlayTarget,

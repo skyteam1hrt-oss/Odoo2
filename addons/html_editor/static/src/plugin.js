@@ -38,6 +38,8 @@ export class Plugin {
         this.trigger = context.trigger;
         /** @type { EditorContext['delegateTo'] } **/
         this.delegateTo = context.delegateTo;
+        /** @type { EditorContext['dispatchTo'] } **/
+        this.dispatchTo = context.dispatchTo;
         /** @type { EditorContext['processThrough'] } **/
         this.processThrough = context.processThrough;
         /** @type { EditorContext['predicateAnyOf'] } **/

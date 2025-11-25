@@ -1,4 +1,5 @@
 import { Plugin } from "@html_editor/plugin";
+import { isPromise } from "@html_editor/utils/functions";
 import { withSequence } from "@html_editor/utils/resource";
 import { groupBy } from "@web/core/utils/arrays";
 import { uniqueId } from "@web/core/utils/functions";
@@ -63,8 +64,7 @@ export class SavePlugin extends Plugin {
     async save({ alwaysSkipAfterSaveHandlers = true } = {}) {
         let success;
         try {
-            // These handlers can be asynchronous so we can't call `trigger`.
-            await Promise.all(this.getResource("before_save_handlers").map((handler) => handler()));
+            await Promise.all(this.dispatchTo("before_save_handlers"));
             await this._save();
             success = true;
         } finally {
@@ -107,15 +107,14 @@ export class SavePlugin extends Plugin {
                 }
             }
             for (const cleanedEl of cleanedEls) {
-                // These handlers can be asynchronous so we can't call `trigger`.
-                for (const saveElementHandler of this.getResource("save_element_async_handlers")) {
-                    await saveElementHandler(cleanedEl);
-                }
+                await Promise.all(
+                    this.dispatchTo("save_element_async_handlers", cleanedEl).filter(isPromise)
+                );
             }
         });
-        // used to track dirty out of the editable scope, like header, footer or wrapwrap
-        // These handlers can be asynchronous so we can't call `trigger`.
-        const willSaves = this.getResource("save_handlers").map((c) => c());
+        // used to track dirty out of the editable scope, like header, footer or
+        // wrapwrap
+        const willSaves = this.dispatchTo("save_handlers");
         await Promise.all(saveProms.concat(willSaves));
         this.dependencies.history.reset();
     }
