@@ -1,4 +1,5 @@
 import { Plugin } from "@html_editor/plugin";
+import { isPromise } from "@html_editor/utils/functions";
 import { withSequence } from "@html_editor/utils/resource";
 import { groupBy } from "@web/core/utils/arrays";
 import { uniqueId } from "@web/core/utils/functions";
@@ -15,13 +16,13 @@ import { uniqueId } from "@web/core/utils/functions";
  * @typedef {((el?: HTMLElement) => Promise<void>)[]} before_save_handlers
  * Called at the very beginning of the save process.
  *
- * @typedef {((el: HTMLElement) => Promise<void>)[]} save_element_handlers
+ * @typedef {((el: HTMLElement) => Promise<void>)[]} save_element_async_handlers
  * Called when saving an element (in parallel to saving the view).
  *
  * @typedef {(() => Promise<boolean>)[]} save_handlers
  * Called at the very end of the save process.
  *
- * @typedef {((cleanedEls: HTMLElement[]) => Promise<boolean>)[]} save_elements_overrides
+ * @typedef {((cleanedEls: HTMLElement[]) => Promise<boolean>)[]} save_elements_async_overrides
  *
  * @typedef {(() => HTMLElement[] | NodeList)[]} get_dirty_els
  *
@@ -36,14 +37,14 @@ export class SavePlugin extends Plugin {
     /** @type {import("plugins").BuilderResources} */
     resources = {
         handleNewRecords: this.handleMutations.bind(this),
-        start_edition_handlers: this.startObserving.bind(this),
+        start_edition_listeners: this.startObserving.bind(this),
         // Resource definitions:
         savable_selectors: [
             "#wrapwrap .oe_structure[data-oe-xpath][data-oe-id]",
             "#wrapwrap [data-oe-field]:not([data-oe-sanitize-prevent-edition])",
             "#wrapwrap .s_cover[data-res-model]",
         ],
-        clean_for_save_handlers: [
+        clean_for_save_listeners: [
             // ({root}) => {
             //     clean DOM before save (leaving edit mode)
             //     root is the clone of a node that was o_dirty
@@ -63,12 +64,12 @@ export class SavePlugin extends Plugin {
     async save({ alwaysSkipAfterSaveHandlers = true } = {}) {
         let success;
         try {
-            await Promise.all(this.getResource("before_save_handlers").map((handler) => handler()));
+            await Promise.all(this.dispatchTo("before_save_handlers"));
             await this._save();
             success = true;
         } finally {
             if (!(alwaysSkipAfterSaveHandlers || success)) {
-                this.getResource("after_save_handlers").forEach((handler) => handler());
+                this.trigger("after_save_listeners");
             }
         }
     }
@@ -97,22 +98,23 @@ export class SavePlugin extends Plugin {
             const cleanedEls = dirtyEls.map((dirtyEl) => {
                 dirtyEl.classList.remove("o_dirty");
                 const cleanedEl = dirtyEl.cloneNode(true);
-                this.dispatchTo("clean_for_save_handlers", { root: cleanedEl });
+                this.trigger("clean_for_save_listeners", { root: cleanedEl });
                 return cleanedEl;
             });
-            for (const saveElementsOverride of this.getResource("save_elements_overrides")) {
+            for (const saveElementsOverride of this.getResource("save_elements_async_overrides")) {
                 if (await saveElementsOverride(cleanedEls)) {
                     return;
                 }
             }
             for (const cleanedEl of cleanedEls) {
-                for (const saveElementHandler of this.getResource("save_element_handlers")) {
-                    await saveElementHandler(cleanedEl);
-                }
+                await Promise.all(
+                    this.dispatchTo("save_element_async_handlers", cleanedEl).filter(isPromise)
+                );
             }
         });
-        // used to track dirty out of the editable scope, like header, footer or wrapwrap
-        const willSaves = this.getResource("save_handlers").map((c) => c());
+        // used to track dirty out of the editable scope, like header, footer or
+        // wrapwrap
+        const willSaves = this.dispatchTo("save_handlers");
         await Promise.all(saveProms.concat(willSaves));
         this.dependencies.history.reset();
     }

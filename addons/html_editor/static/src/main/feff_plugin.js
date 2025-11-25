@@ -34,8 +34,8 @@ export class FeffPlugin extends Plugin {
 
     /** @type {import("plugins").EditorResources} */
     resources = {
-        normalize_handlers: this.updateFeffs.bind(this),
-        clean_for_save_handlers: this.cleanForSave.bind(this),
+        normalize_listeners: this.updateFeffs.bind(this),
+        clean_for_save_listeners: this.cleanForSave.bind(this),
         intangible_char_for_keyboard_navigation_predicates: (ev, char, lastSkipped) =>
             // Skip first FEFF, but not the second one (unless shift is pressed).
             char === "\uFEFF" && (ev.shiftKey || lastSkipped !== "\uFEFF"),
@@ -152,8 +152,7 @@ export class FeffPlugin extends Plugin {
         const feffNodesToKeep = new Set([...feffNodesBasedOnSelectors, ...customFeffNodes]);
         this.removeFeffs(root, cursors, {
             exclude: (node) =>
-                feffNodesToKeep.has(node) ||
-                this.getResource("legit_feff_predicates").some((predicate) => predicate(node)),
+                feffNodesToKeep.has(node) || this.predicateAnyOf("legit_feff_predicates", node),
         });
         cursors.restore();
     }

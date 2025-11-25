@@ -32,15 +32,15 @@ export class CollaborationPlugin extends Plugin {
     /** @type {import("plugins").EditorResources} */
     resources = {
         /** Handlers */
-        history_cleaned_handlers: this.onHistoryClean.bind(this),
-        history_reset_handlers: this.onHistoryReset.bind(this),
-        step_added_handlers: ({ step }) => this.onStepAdded(step),
+        history_cleaned_listeners: this.onHistoryClean.bind(this),
+        history_reset_listeners: this.onHistoryReset.bind(this),
+        step_added_listeners: ({ step }) => this.onStepAdded(step),
 
         /** Overrides */
         set_attribute_overrides: this.setAttribute.bind(this),
 
         history_step_processors: this.processHistoryStep.bind(this),
-        unreversible_step_predicates: this.isUnreversibleStep.bind(this),
+        reversible_step_predicates: this.isReversibleStep.bind(this),
     };
     static shared = [
         "getBranchIds",
@@ -80,8 +80,8 @@ export class CollaborationPlugin extends Plugin {
     /**
      * @param {HistoryStep} step
      */
-    isUnreversibleStep(step) {
-        return step.peerId !== this.peerId;
+    isReversibleStep(step) {
+        return step.peerId === this.peerId;
     }
     /**
      * @param {Node} node
@@ -146,7 +146,7 @@ export class CollaborationPlugin extends Plugin {
             this.dependencies.selection.rectifySelection(selectionData.editableSelection);
         }
 
-        this.dispatchTo("external_history_step_handlers");
+        this.trigger("external_history_step_listeners");
 
         // todo: ensure that if the selection was not in the editable before the
         // reset, it remains where it was after applying the snapshot.
@@ -190,7 +190,7 @@ export class CollaborationPlugin extends Plugin {
                 index--;
             }
             const fromStepId = historySteps[index].id;
-            this.dispatchTo("history_missing_parent_step_handlers", {
+            this.trigger("history_missing_parent_step_listeners", {
                 step: newStep,
                 fromStepId: fromStepId,
             });
@@ -296,7 +296,7 @@ export class CollaborationPlugin extends Plugin {
      */
     onStepAdded(step) {
         step.peerId = this.peerId;
-        this.dispatchTo("collaboration_step_added_handlers", step);
+        this.trigger("collaboration_step_added_listeners", step);
     }
     /**
      * @param {HistoryStep} step

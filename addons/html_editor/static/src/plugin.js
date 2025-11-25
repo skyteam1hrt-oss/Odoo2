@@ -34,10 +34,20 @@ export class Plugin {
         this.dependencies = context.dependencies;
         /** @type { EditorContext['getResource'] } **/
         this.getResource = context.getResource;
-        /** @type { EditorContext['dispatchTo'] } **/
-        this.dispatchTo = context.dispatchTo;
+        /** @type { EditorContext['trigger'] } **/
+        this.trigger = context.trigger;
         /** @type { EditorContext['delegateTo'] } **/
         this.delegateTo = context.delegateTo;
+        /** @type { EditorContext['dispatchTo'] } **/
+        this.dispatchTo = context.dispatchTo;
+        /** @type { EditorContext['processThrough'] } **/
+        this.processThrough = context.processThrough;
+        /** @type { EditorContext['predicateAnyOf'] } **/
+        this.predicateAnyOf = context.predicateAnyOf;
+        /** @type { EditorContext['checkPredicates'] } **/
+        this.checkPredicates = context.checkPredicates;
+        /** @type { EditorContext['checkPredicatesArray'] } **/
+        this.checkPredicatesArray = context.checkPredicatesArray;
 
         this._cleanups = [];
         this.isDestroyed = false;

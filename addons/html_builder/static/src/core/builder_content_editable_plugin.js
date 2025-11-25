@@ -56,7 +56,7 @@ export class BuilderContentEditablePlugin extends Plugin {
             }
             return !notEditableEl.closest("[data-snippet]");
         };
-        return (
+        return !!(
             !contentEditableEl.matches("input, [data-oe-readonly]") &&
             contentEditableEl.closest(".o_editable") &&
             !isDescendantOfNotEditableNotSnippet(contentEditableEl)

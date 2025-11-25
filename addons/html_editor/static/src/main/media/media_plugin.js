@@ -17,6 +17,7 @@ import { withSequence } from "@html_editor/utils/resource";
 import { closestElement } from "@html_editor/utils/dom_traversal";
 import { fuzzyLookup } from "@web/core/utils/search";
 import { FORMATTABLE_TAGS } from "@html_editor/utils/formatting";
+import { isPromise } from "@html_editor/utils/functions";
 
 /**
  * @typedef { Object } MediaShared
@@ -85,11 +86,15 @@ export class MediaPlugin extends Plugin {
         closest_savable_providers: withSequence(20, (el) => this.editable),
 
         /** Handlers */
-        clean_for_save_handlers: ({ root }) => this.cleanForSave(root),
-        normalize_handlers: this.normalizeMedia.bind(this),
-        selectionchange_handlers: this.selectAroundIcon.bind(this),
+        clean_for_save_listeners: ({ root }) => this.cleanForSave(root),
+        normalize_listeners: this.normalizeMedia.bind(this),
+        selectionchange_listeners: this.selectAroundIcon.bind(this),
 
-        unsplittable_node_predicates: isIconElement, // avoid merge
+        splittable_node_predicates: (node) => {
+            if (isIconElement(node)) {
+                return false;
+            }
+        }, // avoid merge
         is_node_editable_predicates: this.isEditableMediaElement.bind(this),
         clipboard_content_processors: this.clean.bind(this),
         clipboard_text_processors: (text) => text.replace(/\u200B/g, ""),
@@ -195,15 +200,15 @@ export class MediaPlugin extends Plugin {
             } else {
                 node.replaceWith(element);
             }
-            this.dispatchTo("on_replaced_media_handlers", { newMediaEl: element });
+            this.trigger("on_replaced_media_listeners", { newMediaEl: element });
         } else {
             this.dependencies.dom.insert(element);
-            this.dispatchTo("on_added_media_handlers", { newMediaEl: element });
+            this.trigger("on_added_media_listeners", { newMediaEl: element });
         }
         // Collapse selection after the inserted/replaced element.
         const [anchorNode, anchorOffset] = rightPos(element);
         this.dependencies.selection.setSelection({ anchorNode, anchorOffset });
-        this.dispatchTo("after_save_media_dialog_handlers", element);
+        this.trigger("after_save_media_dialog_listeners", element);
         this.dependencies.history.addStep();
     }
 
@@ -217,9 +222,11 @@ export class MediaPlugin extends Plugin {
                     ? selection
                     : [selection]
                 : [];
-            for (const onMediaDialogSaved of this.getResource("on_media_dialog_saved_handlers")) {
-                await onMediaDialogSaved(elements, { node: params.node });
-            }
+            await Promise.all(
+                this.dispatchTo("on_media_dialog_saved_handlers", elements, {
+                    node: params.node,
+                }).filter(isPromise)
+            );
             return oldSave(...args);
         };
         const { resModel, resId, field, type } = this.getRecordInfo(editableEl);

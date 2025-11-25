@@ -102,7 +102,7 @@ export class AddSnippetDialog extends Component {
             }
             return loadBundle(bundleName, loadOptions);
         };
-        this.props.editor.dispatchTo("snippet_preview_dialog_stylesheets_handlers", {
+        this.props.editor.trigger("snippet_preview_dialog_stylesheets_listeners", {
             iframe: this.iframeRef.el,
         });
         const editorPreviewAssetsBundles = this.props.editor.getResource(

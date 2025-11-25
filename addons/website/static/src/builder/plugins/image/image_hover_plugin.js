@@ -23,7 +23,7 @@ export class ImageHoverPlugin extends Plugin {
             SetHoverEffectStrokeWidthAction,
         },
         system_attributes: ["data-original-src-before-hover"],
-        default_shape_handlers: (dataset) =>
+        default_shape_providers: (dataset) =>
             dataset.hoverEffect && "html_builder/geometric/geo_square",
         post_compute_shape_listeners: async (svg, params) => {
             let rgba = null;
@@ -139,8 +139,8 @@ export class ImageHoverPlugin extends Plugin {
                 }
             }
         },
-        remove_hover_effect_handlers: this.removeHoverEffect.bind(this),
-        set_hover_effect_handlers: this.setHoverEffect.bind(this),
+        remove_hover_effect_listeners: this.removeHoverEffect.bind(this),
+        set_hover_effect_listeners: this.setHoverEffect.bind(this),
     };
 
     defaultHoverEffectIntensity = 20;

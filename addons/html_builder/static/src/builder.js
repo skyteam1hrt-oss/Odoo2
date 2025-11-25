@@ -147,7 +147,7 @@ export class Builder extends Component {
                             actionButtonEl.disabled = true;
                         }
                     },
-                    after_save_handlers: () => {
+                    after_save_listeners: () => {
                         for (const actionButtonEl of this.actionButtonEls) {
                             actionButtonEl.removeAttribute("disabled");
                         }
@@ -171,8 +171,11 @@ export class Builder extends Component {
                         Component: InvisibleElementsPanel,
                         props: this.invisibleElementsPanelState,
                     }),
-                    unsplittable_node_predicates: (/** @type {Node} */ node) =>
-                        node.querySelector?.("[data-oe-translation-source-sha]"),
+                    splittable_node_predicates: (/** @type {Node} */ node) => {
+                        if (node.querySelector?.("[data-oe-translation-source-sha]")) {
+                            return false;
+                        }
+                    },
                     can_display_toolbar: (namespace) => !["image", "icon"].includes(namespace),
 
                     // disable the toolbar for images and icons

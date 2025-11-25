@@ -40,7 +40,7 @@ export class ColorUIPlugin extends Plugin {
                 isAvailable: isHtmlContentSupported,
             },
         ],
-        selectionchange_handlers: this.updateSelectedColor.bind(this),
+        selectionchange_listeners: this.updateSelectedColor.bind(this),
         get_background_color_processors: this.getBackgroundColorProcessor.bind(this),
         apply_background_color_processors: this.applyBackgroundColorProcessor.bind(this),
     };

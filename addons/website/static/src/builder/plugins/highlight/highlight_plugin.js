@@ -46,21 +46,21 @@ export class HighlightPlugin extends Plugin {
                 isAvailable: isHtmlContentSupported,
             },
         ],
-        normalize_handlers: (root) => {
+        normalize_listeners: (root) => {
             for (const node of root.querySelectorAll(".o_text_highlight")) {
                 // Signal to the interaction that there is (maybe) a new element
                 node.dispatchEvent(new Event("text_highlight_added", { bubbles: true }));
             }
         },
         format_class_predicates: (className) => className.startsWith("o_text_highlight"),
-        selectionchange_handlers: this.updateSelectedHighlight.bind(this),
+        selectionchange_listeners: this.updateSelectedHighlight.bind(this),
         collapsed_selection_toolbar_predicate: (selectionData) =>
             !!closestElement(selectionData.editableSelection.anchorNode, ".o_text_highlight"),
-        remove_all_formats_handlers: () => {
+        remove_all_formats_listeners: () => {
             // we rely on the normalize handler to start it again
             this.dependencies.edit_interaction.stopInteraction("website.text_highlight");
         },
-        format_selection_handlers: () => {
+        format_selection_listeners: () => {
             this.dependencies.edit_interaction.stopInteraction("website.text_highlight");
         },
         before_save_handlers: () => {

@@ -27,8 +27,9 @@ export class ContentEditablePlugin extends Plugin {
     static id = "contentEditablePlugin";
     /** @type {import("plugins").EditorResources} */
     resources = {
-        normalize_handlers: withSequence(5, this.normalize.bind(this)),
-        clean_for_save_handlers: withSequence(Infinity, this.cleanForSave.bind(this)),
+        normalize_listeners: withSequence(5, this.normalize.bind(this)),
+        clean_for_save_listeners: withSequence(Infinity, this.cleanForSave.bind(this)),
+        valid_contenteditable_predicates: (node) => !!node, // default: true
     };
 
     normalize(root) {
@@ -44,7 +45,7 @@ export class ContentEditablePlugin extends Plugin {
             contentEditableEls.push(...fn(root));
         }
         const filteredContentEditableEls = contentEditableEls.filter((contentEditableEl) =>
-            this.getResource("valid_contenteditable_predicates").every((p) => p(contentEditableEl))
+            this.checkPredicates("valid_contenteditable_predicates", contentEditableEl)
         );
         for (const contentEditableEl of filteredContentEditableEls) {
             if (

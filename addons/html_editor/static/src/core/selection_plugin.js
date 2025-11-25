@@ -266,7 +266,7 @@ export class SelectionPlugin extends Plugin {
                         return;
                     }
                     this.focusEditableDocument = false;
-                    this.dispatchTo("selection_leave_handlers");
+                    this.trigger("selection_leave_listeners");
                 }
             };
             this.addDomListener(this.document, "focusin", focusEditable, { capture: true });
@@ -336,7 +336,7 @@ export class SelectionPlugin extends Plugin {
         if (this.fixSelectionOnEditableRoot(selectionData)) {
             return;
         }
-        this.dispatchTo("selectionchange_handlers", selectionData);
+        this.trigger("selectionchange_listeners", selectionData);
     }
 
     /**
@@ -762,9 +762,7 @@ export class SelectionPlugin extends Plugin {
         const lastLeafNode = lastLeaf(node);
         return (
             // Custom rules
-            this.getResource("fully_selected_node_predicates").some((cb) =>
-                cb(node, selection, range)
-            ) ||
+            this.predicateAnyOf("fully_selected_node_predicates", node, selection, range) ||
             // Default rule
             (range.isPointInRange(firstLeafNode, 0) &&
                 range.isPointInRange(lastLeafNode, nodeSize(lastLeafNode)))
@@ -814,7 +812,7 @@ export class SelectionPlugin extends Plugin {
                     (node === selection.anchorNode || node === selection.focusNode))
         );
 
-        const modifiers = [
+        const processors = [
             // Remove the editable from the list
             (nodes) => (nodes[0] === this.editable ? nodes.slice(1) : nodes),
             // Filter out text nodes that have no content selected
@@ -826,13 +824,12 @@ export class SelectionPlugin extends Plugin {
                     return nodes.filter((node) => !edgeTextNodes.has(node));
                 }
             },
-            // Custom modifiers
-            ...this.getResource("targeted_nodes_processors"),
         ];
-        for (const modifier of modifiers) {
-            targetedNodes = modifier(targetedNodes);
+        for (const processor of processors) {
+            targetedNodes = processor(targetedNodes);
         }
-        return targetedNodes;
+        // Custom modifiers
+        return this.processThrough("targeted_nodes_processors", targetedNodes);
     }
 
     /**
@@ -1005,16 +1002,17 @@ export class SelectionPlugin extends Plugin {
                     ? ["anchorNode", "anchorOffset"]
                     : ["focusNode", "focusOffset"];
 
-            // Whether the character next to the cursor should be skipped.
-            const shouldSkipCallbacks = this.getResource(
-                "intangible_char_for_keyboard_navigation_predicates"
-            );
             let adjacentCharacter = getAdjacentCharacter(
                 selection[edgeNode],
                 selection[edgeOffset],
                 domDirection
             );
-            let shouldSkip = shouldSkipCallbacks.some((cb) => cb(ev, adjacentCharacter));
+            // Whether the character next to the cursor should be skipped.
+            let shouldSkip = this.predicateAnyOf(
+                "intangible_char_for_keyboard_navigation_predicates",
+                ev,
+                adjacentCharacter
+            );
 
             while (shouldSkip) {
                 const { focusNode: nodeBefore, focusOffset: offsetBefore } = selection;
@@ -1032,7 +1030,12 @@ export class SelectionPlugin extends Plugin {
 
                 shouldSkip =
                     hasSelectionChanged &&
-                    shouldSkipCallbacks.some((cb) => cb(ev, adjacentCharacter, lastSkippedChar));
+                    this.predicateAnyOf(
+                        "intangible_char_for_keyboard_navigation_predicates",
+                        ev,
+                        adjacentCharacter,
+                        lastSkippedChar
+                    );
             }
         }
 
@@ -1070,13 +1073,8 @@ export class SelectionPlugin extends Plugin {
     }
 
     isNodeEditable(node) {
-        const results = this.getResource("is_node_editable_predicates")
-            .map((p) => p(node))
-            .filter((r) => r !== undefined);
-        if (!results.length) {
-            return node.parentElement?.isContentEditable;
-        }
-        return results.every((r) => r);
+        const result = this.checkPredicates("is_node_editable_predicates", node);
+        return typeof result === "undefined" ? !!node.parentElement?.isContentEditable : result;
     }
 
     focusEditable() {

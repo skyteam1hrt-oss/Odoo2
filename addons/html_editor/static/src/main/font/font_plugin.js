@@ -293,19 +293,19 @@ export class FontPlugin extends Plugin {
         ],
 
         /** Handlers */
-        selectionchange_handlers: [
+        selectionchange_listeners: [
             this.updateFontSelectorParams.bind(this),
             this.updateFontSizeSelectorParams.bind(this),
         ],
-        post_undo_handlers: [
+        post_undo_listeners: [
             this.updateFontSelectorParams.bind(this),
             this.updateFontSizeSelectorParams.bind(this),
         ],
-        post_redo_handlers: [
+        post_redo_listeners: [
             this.updateFontSelectorParams.bind(this),
             this.updateFontSizeSelectorParams.bind(this),
         ],
-        normalize_handlers: this.normalize.bind(this),
+        normalize_listeners: this.normalize.bind(this),
 
         /** Overrides */
         split_element_block_overrides: [
@@ -322,6 +322,7 @@ export class FontPlugin extends Plugin {
 
         format_class_predicates: (className) =>
             [...FONT_SIZE_CLASSES, "o_default_font_size"].includes(className),
+        removable_node_predicates: (node) => !!node, // default: all nodes are removable
     };
 
     setup() {
@@ -561,7 +562,7 @@ export class FontPlugin extends Plugin {
             return;
         }
         // Check if unremovable.
-        if (this.getResource("unremovable_node_predicates").some((p) => p(closestHandledElement))) {
+        if (!this.checkPredicates("removable_node_predicates", closestHandledElement)) {
             return;
         }
         const baseContainer = this.dependencies.baseContainer.createBaseContainer();
@@ -608,9 +609,10 @@ export class FontPlugin extends Plugin {
         if (block.nodeName !== "PRE") {
             return insertContainer;
         }
-        for (const cb of this.getResource("before_insert_within_pre_processors")) {
-            insertContainer = cb(insertContainer);
-        }
+        insertContainer = this.processThrough(
+            "before_insert_within_pre_processors",
+            insertContainer
+        );
         const isDeepestBlock = (node) =>
             isBlock(node) && ![...node.querySelectorAll("*")].some(isBlock);
         let linebreak;

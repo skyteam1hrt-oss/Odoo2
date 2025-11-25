@@ -75,7 +75,7 @@ function getConnectedParents(nodes) {
  * @typedef {((el: HTMLElement) => void)[]} before_set_tag_handlers
  *
  * @typedef {((insertedNode: Node) => insertedNode)[]} before_insert_processors
- * @typedef {((arg: { nodeToInsert: Node, container: HTMLElement }) => nodeToInsert)[]} node_to_insert_processors
+ * @typedef {((nodeToInsert: Node, container: HTMLElement) => nodeToInsert)[]} node_to_insert_processors
  *
  * @typedef {string[]} system_attributes
  * @typedef {string[]} system_classes
@@ -108,7 +108,7 @@ export class DomPlugin extends Plugin {
             },
         ],
         /** Handlers */
-        clean_for_save_handlers: ({ root }) => {
+        clean_for_save_listeners: ({ root }) => {
             this.removeEmptyClassAndStyleAttributes(root);
         },
         clipboard_content_processors: this.removeEmptyClassAndStyleAttributes.bind(this),
@@ -148,19 +148,17 @@ export class DomPlugin extends Plugin {
             container.textContent = content;
         } else {
             if (content.nodeType === Node.ELEMENT_NODE) {
-                this.dispatchTo("normalize_handlers", content);
+                this.trigger("normalize_listeners", content);
             } else {
                 for (const child of children(content)) {
-                    this.dispatchTo("normalize_handlers", child);
+                    this.trigger("normalize_listeners", child);
                 }
             }
             container.replaceChildren(content);
         }
 
         const block = closestBlock(selection.anchorNode);
-        for (const cb of this.getResource("before_insert_processors")) {
-            container = cb(container, block);
-        }
+        container = this.processThrough("before_insert_processors", container, block);
         selection = this.dependencies.selection.getEditableSelection();
 
         let startNode;
@@ -384,9 +382,7 @@ export class DomPlugin extends Plugin {
             // Ensure that all adjacent paragraph elements are converted to
             // <li> when inserting in a list.
             const block = closestBlock(currentNode);
-            for (const processor of this.getResource("node_to_insert_processors")) {
-                nodeToInsert = processor({ nodeToInsert, container: block });
-            }
+            nodeToInsert = this.processThrough("node_to_insert_processors", nodeToInsert, block);
             if (insertBefore) {
                 currentNode.before(nodeToInsert);
                 insertBefore = false;
@@ -400,7 +396,7 @@ export class DomPlugin extends Plugin {
             currentNode = nodeToInsert;
         }
         allInsertedNodes.push(...lastInsertedNodes);
-        this.getResource("after_insert_handlers").forEach((handler) => handler(allInsertedNodes));
+        this.trigger("after_insert_listeners", allInsertedNodes);
         let insertedNodesParents = getConnectedParents(allInsertedNodes);
         for (const parent of insertedNodesParents) {
             if (
@@ -575,7 +571,7 @@ export class DomPlugin extends Plugin {
             (isParagraphRelatedElement(block) ||
                 isListItemElement(block) ||
                 isPhrasingContent(block)) &&
-            this.getResource("unremovable_node_predicates").some((predicate) => predicate(block))
+            this.dependencies.delete.isUnremovable(block)
         );
     }
 
@@ -622,7 +618,7 @@ export class DomPlugin extends Plugin {
                 if (newCandidate.matches(baseContainerGlobalSelector) && isListItemElement(block)) {
                     continue;
                 }
-                this.dispatchTo("before_set_tag_handlers", block);
+                this.trigger("before_set_tag_listeners", block);
                 const newEl = this.setTagName(block, tagName);
                 cursors.remapNode(block, newEl);
                 // We want to be able to edit the case `<h2 class="h3">`

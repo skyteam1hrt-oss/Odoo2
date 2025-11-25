@@ -129,12 +129,12 @@ export class BuilderOptionsPlugin extends Plugin {
     ];
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        before_add_step_handlers: this.onWillAddStep.bind(this),
-        step_added_handlers: this.onStepAdded.bind(this),
-        post_undo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "undo"),
-        post_redo_handlers: (revertedStep) => this.restoreContainers(revertedStep, "redo"),
-        clean_for_save_handlers: this.cleanForSave.bind(this),
-        start_edition_handlers: () => {
+        before_add_step_listeners: this.onWillAddStep.bind(this),
+        step_added_listeners: this.onStepAdded.bind(this),
+        post_undo_listeners: (revertedStep) => this.restoreContainers(revertedStep, "undo"),
+        post_redo_listeners: (revertedStep) => this.restoreContainers(revertedStep, "redo"),
+        clean_for_save_listeners: this.cleanForSave.bind(this),
+        start_edition_listeners: () => {
             if (this.config.initialTarget) {
                 const el = this.editable.querySelector(this.config.initialTarget);
                 this.updateContainers(el);
@@ -272,7 +272,7 @@ export class BuilderOptionsPlugin extends Plugin {
         }
 
         this.lastContainers = newContainers;
-        this.dispatchTo("change_current_options_containers_listeners", this.lastContainers);
+        this.trigger("change_current_options_containers_listeners", this.lastContainers);
     }
 
     getTarget() {
@@ -282,7 +282,7 @@ export class BuilderOptionsPlugin extends Plugin {
     deactivateContainers() {
         this.target = null;
         this.lastContainers = [];
-        this.dispatchTo("change_current_options_containers_listeners", this.lastContainers);
+        this.trigger("change_current_options_containers_listeners", this.lastContainers);
     }
 
     computeContainers(target) {
@@ -456,7 +456,7 @@ export class BuilderOptionsPlugin extends Plugin {
                 targetEl = nextTarget;
             }
             if (targetEl) {
-                this.dispatchTo("on_restore_containers_handlers", targetEl);
+                this.trigger("on_restore_containers_listeners", targetEl);
                 this.updateContainers(targetEl, { forceUpdate: true });
                 // Scroll to the target if not visible.
                 if (!isElementInViewport(targetEl)) {
@@ -470,13 +470,13 @@ export class BuilderOptionsPlugin extends Plugin {
 
     getRemoveDisabledReason(el) {
         const reasons = [];
-        this.dispatchTo("remove_disabled_reason_providers", { el, reasons });
+        this.trigger("remove_disabled_reason_providers", { el, reasons });
         return reasons.length ? reasons.join(" ") : undefined;
     }
 
     getCloneDisabledReason(el) {
         const reasons = [];
-        this.dispatchTo("clone_disabled_reason_providers", { el, reasons });
+        this.trigger("clone_disabled_reason_providers", { el, reasons });
         return reasons.length ? reasons.join(" ") : undefined;
     }
 

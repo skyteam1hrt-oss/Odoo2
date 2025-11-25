@@ -43,11 +43,11 @@ export class SyntaxHighlightingPlugin extends Plugin {
     ];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        mount_component_handlers: this.setupNewCodeBlock.bind(this),
-        normalize_handlers: (root) => this.addCodeBlocks(root, true),
-        post_undo_handlers: () => this.addCodeBlocks(this.editable, true),
-        post_redo_handlers: () => this.addCodeBlocks(this.editable, true),
-        clean_for_save_handlers: withSequence(0, ({ root }) => this.cleanForSave(root)),
+        mount_component_listeners: this.setupNewCodeBlock.bind(this),
+        normalize_listeners: (root) => this.addCodeBlocks(root, true),
+        post_undo_listeners: () => this.addCodeBlocks(this.editable, true),
+        post_redo_listeners: () => this.addCodeBlocks(this.editable, true),
+        clean_for_save_listeners: withSequence(0, ({ root }) => this.cleanForSave(root)),
         // Ensure focus can be preserved within the textarea:
         is_node_editable_predicates: (node) => {
             if (node?.classList?.contains("o_prism_source")) {

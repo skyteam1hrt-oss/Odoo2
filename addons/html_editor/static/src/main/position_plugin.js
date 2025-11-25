@@ -15,9 +15,9 @@ export class PositionPlugin extends Plugin {
     /** @type {import("plugins").EditorResources} */
     resources = {
         // todo: it is strange that the position plugin is aware of external_history_step_handlers and history_reset_from_steps_handlers.
-        external_history_step_handlers: this.layoutGeometryChange.bind(this),
-        history_reset_from_steps_handlers: this.layoutGeometryChange.bind(this),
-        step_added_handlers: this.layoutGeometryChange.bind(this),
+        external_history_step_listeners: this.layoutGeometryChange.bind(this),
+        history_reset_from_steps_listeners: this.layoutGeometryChange.bind(this),
+        step_added_listeners: this.layoutGeometryChange.bind(this),
     };
 
     setup() {
@@ -45,6 +45,6 @@ export class PositionPlugin extends Plugin {
         super.destroy();
     }
     layoutGeometryChange() {
-        this.dispatchTo("layout_geometry_change_handlers");
+        this.trigger("layout_geometry_change_listeners");
     }
 }

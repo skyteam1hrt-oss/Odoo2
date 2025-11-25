@@ -1,8 +1,8 @@
 import { Plugin } from "@html_editor/plugin";
 import { withSequence } from "@html_editor/utils/resource";
 import { _t } from "@web/core/l10n/translation";
-import { unremovableNodePredicates as deletePluginPredicates } from "@html_editor/core/delete_plugin";
-import { isUnremovableQWebElement as qwebPluginPredicate } from "@html_editor/others/qweb_plugin";
+import { removableNodePredicates as deletePluginPredicates } from "@html_editor/core/delete_plugin";
+import { isUnremovableQWebElement } from "@html_editor/others/qweb_plugin";
 import { isEditable } from "@html_builder/utils/utils";
 import { closestElement } from "@html_editor/utils/dom_traversal";
 
@@ -22,15 +22,15 @@ import { closestElement } from "@html_editor/utils/dom_traversal";
  * @typedef {CSSSelector[]} is_unremovable_selector
  */
 
-const unremovableNodePredicates = [
-    (node) => !isEditable(node.parentNode),
+const removableNodePredicates = [
+    (node) => isEditable(node.parentNode),
     ...deletePluginPredicates,
-    qwebPluginPredicate,
-    (node) => node.parentNode.matches('[data-oe-type="image"]'),
+    (node) => !isUnremovableQWebElement(node),
+    (node) => !node.parentNode.matches('[data-oe-type="image"]'),
 ];
 
 export function isRemovable(el) {
-    return !unremovableNodePredicates.some((p) => p(el));
+    return removableNodePredicates.every((p) => p(el));
 }
 
 export class RemovePlugin extends Plugin {
@@ -60,7 +60,7 @@ export class RemovePlugin extends Plugin {
             unremovableSelectors.push(unremovableSelector);
         }
         if (unremovableSelectors.length) {
-            unremovableNodePredicates.push((node) => node.matches(unremovableSelectors.join(", ")));
+            removableNodePredicates.push((node) => !node.matches(unremovableSelectors.join(", ")));
         }
     }
 
@@ -86,7 +86,7 @@ export class RemovePlugin extends Plugin {
 
     isEmptyAndRemovable(el, optionsTargetEls) {
         return (
-            this.getResource("empty_node_predicates").some((predicate) => predicate(el)) &&
+            this.predicateAnyOf("empty_node_predicates", el) &&
             !el.classList.contains("oe_structure") &&
             !el.parentElement.classList.contains("carousel-item") &&
             (!optionsTargetEls.includes(el) ||
@@ -108,7 +108,7 @@ export class RemovePlugin extends Plugin {
             targetEl.contains(toRemoveEl)
         );
         const nextTargetEl = this.removeCurrentTarget(toRemoveEl, optionTargetEls);
-        this.dispatchTo("on_removed_handlers", { removedEl: toRemoveEl, nextTargetEl });
+        this.trigger("on_removed_listeners", { removedEl: toRemoveEl, nextTargetEl });
         if (updateContainers) {
             this.dependencies.builderOptions.setNextTarget(nextTargetEl);
         }
@@ -125,7 +125,7 @@ export class RemovePlugin extends Plugin {
      * @returns {HTMLElement}
      */
     removeCurrentTarget(toRemoveEl, optionsTargetEls) {
-        this.dispatchTo("on_will_remove_handlers", toRemoveEl);
+        this.trigger("on_will_remove_listeners", toRemoveEl);
 
         // Get the parent and the previous and next visible siblings.
         let parentEl = toRemoveEl.parentElement;

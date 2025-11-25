@@ -8,7 +8,7 @@ import { _t } from "@web/core/l10n/translation";
  */
 
 /**
- * @typedef {(() => void | true)[]} after_setup_editor_handlers
+ * @typedef {(() => void | true)[]} after_setup_editor_overrides
  * @typedef {(() => void)[]} before_setup_editor_handlers
  *
  * @typedef {CSSSelector[]} o_editable_selectors
@@ -19,10 +19,10 @@ export class SetupEditorPlugin extends Plugin {
     static shared = ["getEditableAreas"];
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_listeners: this.cleanForSave.bind(this),
         closest_savable_providers: withSequence(10, (el) => el.closest(".o_editable")),
         o_editable_selectors: "[data-oe-model]",
-        unremovable_node_predicates: (node) => node.classList?.contains("o_editable"),
+        removable_node_predicates: (node) => !node.classList?.contains("o_editable"),
     };
 
     setup() {
@@ -30,7 +30,7 @@ export class SetupEditorPlugin extends Plugin {
             "#wrap .o_homepage_editor_welcome_message"
         );
         welcomeMessageEl?.remove();
-        this.dispatchTo("before_setup_editor_handlers");
+        this.trigger("before_setup_editor_listeners");
         let editableEls = this.getEditableElements(
             this.getResource("o_editable_selectors").join(", ")
         )
@@ -47,7 +47,7 @@ export class SetupEditorPlugin extends Plugin {
             .filter((el) => !el.hasAttribute("data-oe-sanitize-prevent-edition"));
         editableEls.concat(Array.from(this.editable.querySelectorAll(".o_editable")));
         editableEls.forEach((el) => el.classList.add("o_editable"));
-        if (this.delegateTo("after_setup_editor_handlers")) {
+        if (this.delegateTo("after_setup_editor_overrides")) {
             return;
         }
 

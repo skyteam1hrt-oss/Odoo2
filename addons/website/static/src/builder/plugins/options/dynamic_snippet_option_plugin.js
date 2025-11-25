@@ -219,7 +219,7 @@ class DynamicSnippetOptionPlugin extends Plugin {
             el.classList.remove(...(oldTemplate.extraSnippetClasses?.split(" ") || []));
             el.classList.add(...(template.extraSnippetClasses?.split(" ") || []));
         }
-        this.dispatchTo("dynamic_snippet_template_updated", { el: el, template: template });
+        this.trigger("dynamic_snippet_template_updated", { el: el, template: template });
     }
     async fetchDynamicFilters(params) {
         this.fetchedDynamicFilters = await this.dynamicFiltersCache.read(params);

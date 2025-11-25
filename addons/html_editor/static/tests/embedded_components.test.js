@@ -857,7 +857,7 @@ describe("Mount processing", () => {
             static id = "simple";
             static dependencies = ["selection", "embeddedComponents", "dom", "history"];
             resources = {
-                mount_component_handlers: this.setupNewComponent.bind(this),
+                mount_component_listeners: this.setupNewComponent.bind(this),
             };
 
             setupNewComponent({ name, env }) {

@@ -21,11 +21,11 @@ export class SelectionPlaceholderPlugin extends Plugin {
     static id = "selectionPlaceholder";
     static dependencies = ["baseContainer", "history", "selection"];
     resources = {
-        external_history_step_handlers: this.updatePlaceholders.bind(this),
-        normalize_handlers: this.updatePlaceholders.bind(this),
-        step_added_handlers: this.updatePlaceholders.bind(this),
-        selectionchange_handlers: (selectionData) => this.onSelectionChange(selectionData),
-        clean_for_save_handlers: withSequence(0, ({ root }) => {
+        external_history_step_listeners: this.updatePlaceholders.bind(this),
+        normalize_listeners: this.updatePlaceholders.bind(this),
+        step_added_listeners: this.updatePlaceholders.bind(this),
+        selectionchange_listeners: (selectionData) => this.onSelectionChange(selectionData),
+        clean_for_save_listeners: withSequence(0, ({ root }) => {
             for (const placeholder of root.querySelectorAll(PLACEHOLDER_SELECTOR)) {
                 placeholder.remove();
             }
@@ -37,7 +37,11 @@ export class SelectionPlaceholderPlugin extends Plugin {
             }
         },
         selection_blocker_predicates: (blocker) => {
-            if ((blocker.nodeType === Node.ELEMENT_NODE && blocker.hasAttribute(PLACEHOLDER_ATTRIBUTE)) || !isBlock(blocker)) {
+            if (
+                (blocker.nodeType === Node.ELEMENT_NODE &&
+                    blocker.hasAttribute(PLACEHOLDER_ATTRIBUTE)) ||
+                !isBlock(blocker)
+            ) {
                 return false;
             } else if (isNotEditableNode(blocker)) {
                 return true;
@@ -74,15 +78,11 @@ export class SelectionPlaceholderPlugin extends Plugin {
      * everywhere we need them, and absent wherever they are not useful.
      */
     updatePlaceholders() {
-        const checkPredicate = (resourceId, node) => {
-            const results = this.getResource(resourceId)
-                .map((p) => p(node))
-                .filter((result) => result !== undefined);
-            return !!results.length && results.every(Boolean);
-        };
-        const isSelectionBlocker = (node) => checkPredicate("selection_blocker_predicates", node);
+        const isSelectionBlocker = (node) =>
+            this.checkPredicates("selection_blocker_predicates", node);
         const placeholderParents = [this.editable, ...this.editable.querySelectorAll("*")].filter(
-            (container) => checkPredicate("selection_placeholder_container_predicates", container)
+            (container) =>
+                this.checkPredicates("selection_placeholder_container_predicates", container)
         );
 
         // 1. Update current placeholders.
