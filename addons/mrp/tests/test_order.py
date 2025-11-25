@@ -2344,7 +2344,7 @@ class TestMrpOrder(TestMrpCommon):
         mo.workorder_ids[1].duration_expected = 60
 
         mo.action_confirm()
-        mo.button_plan()
+        mo.button_plan(as_soon_as_possible=False)
 
         # Asia/Bangkok is UTC+7 and the start date is on Monday at 06:00 UTC (i.e., 13:00 UTC+7).
         # So, in Bangkok, the first workorder uses the entire Monday afternoon slot 13:00 - 17:00 UTC+7 (i.e., 06:00 - 10:00 UTC)
@@ -3393,7 +3393,7 @@ class TestMrpOrder(TestMrpCommon):
         This test ensures that when BoM operation's field `time_cycle_manual` is changed,
         clicking Update BoM in MO should update MO workorder planning accordingly.
         """
-
+        self.env.company.resource_calendar_id.tz = 'UTC'
         self.bom_3.write({'product_uom_id': self.uom_unit.id})
 
         # Create an MO.
@@ -5308,6 +5308,33 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(len(bom.operation_ids), 2)
         copied_operation = bom.operation_ids[1]
         self.assertFalse(copied_operation.bom_product_template_attribute_value_ids, "'Apply on Variants' should not be copied to the new operation.")
+
+    def test_plan_as_soon_as_possible(self):
+        now = datetime.now()
+        self.product_1.is_storable = True
+        # Receive component in 3 weeks on next monday
+        receipt_form = Form(self.env['stock.picking'])
+        receipt_form.partner_id = self.partner
+        receipt_form.picking_type_id = self.picking_type_in
+        receipt_form.scheduled_date = now + timedelta(days=21 + (7 - now.weekday()))
+        receipt = receipt_form.save()
+        with receipt_form.move_ids.new() as move_line:
+            move_line.product_id = self.product_1
+            move_line.product_uom_qty = 100
+        receipt = receipt_form.save()
+        receipt.action_confirm()
+        # Make production order
+        production_form = Form(self.env['mrp.production'])
+        production_form.bom_id = self.bom_4
+        production = production_form.save()
+        production.action_confirm()
+        # Check plan based on components availability : on receipt's date
+        production.action_plan_with_components_availability()
+        self.assertAlmostEqual(production.date_start, receipt.scheduled_date, delta=timedelta(seconds=10))
+        # Check as soon as possible : now
+        production.button_unplan()
+        production.button_plan()  # as soon as possible
+        self.assertAlmostEqual(production.date_start, now, delta=timedelta(seconds=10))
 
 
 @tagged('-at_install', 'post_install')
