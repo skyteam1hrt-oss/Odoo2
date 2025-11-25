@@ -94,7 +94,7 @@ export class FormOptionPlugin extends Plugin {
         builder_header_middle_buttons: [
             {
                 Component: FormOptionAddFieldButton,
-                selector: ".s_website_form",
+                selector: ".s_website_form:not(.o_website_form_ignore_add_field)",
                 applyTo: "form",
                 props: {
                     addField: (formEl) => this.addFieldToForm(formEl),
