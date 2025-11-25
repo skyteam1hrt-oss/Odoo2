@@ -30,7 +30,8 @@ class TestFlows(PaymentHttpCommon):
             if key in route_values:
                 self.assertEqual(val, route_values[key])
 
-        # Route values are taken from payment_context result of /pay route to correctly simulate the flow
+        # Route values are taken from payment_context result of /pay route to correctly simulate the
+        # flow.
         route_values = {
             k: payment_context[k]
             for k in [

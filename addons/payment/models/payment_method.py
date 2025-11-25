@@ -112,7 +112,7 @@ class PaymentMethod(models.Model):
         for payment_method in self:
             payment_method.is_primary = not payment_method.primary_payment_method_id
 
-    def _search_is_primary(self, operator, value):
+    def _search_is_primary(self, operator, value):  # noqa: ARG002
         if operator not in ('in', 'not in'):
             return NotImplemented
         return [('primary_payment_method_id', operator, [False])]
@@ -260,7 +260,7 @@ class PaymentMethod(models.Model):
         force_tokenization=False,
         is_express_checkout=False,
         report=None,
-        **kwargs,
+        **_kwargs,
     ):
         """Search and return the payment methods matching the compatibility criteria.
 
@@ -278,7 +278,7 @@ class PaymentMethod(models.Model):
         :param bool is_express_checkout: Whether the payment is made through express checkout.
         :param dict report: The report in which each provider's availability status and reason must
                             be logged.
-        :param dict kwargs: Optional data. This parameter is not used here.
+        :param dict _kwargs: Optional data. This parameter is not used here.
         :return: The compatible payment methods.
         :rtype: payment.method
         """

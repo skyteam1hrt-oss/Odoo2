@@ -250,7 +250,7 @@ class PaymentTransaction(models.Model):
         return txs
 
     @api.model
-    def _get_specific_create_values(self, provider_code, values):
+    def _get_specific_create_values(self, provider_code, values):  # noqa: ARG002
         """Complete the values of the `create` method with provider-specific values.
 
         For a provider to add its own create values, it must overwrite this method and return a dict
@@ -396,7 +396,7 @@ class PaymentTransaction(models.Model):
     # === BUSINESS METHODS - PRE-PROCESSING === #
 
     @api.model
-    def _compute_reference(self, provider_code, prefix=None, separator='-', **kwargs):
+    def _compute_reference(self, provider_code, prefix=None, separator='-', **kwargs):  # noqa: ARG002
         """Compute a unique reference for the transaction.
 
         The reference corresponds to the prefix if no other transaction with that prefix already
@@ -479,7 +479,7 @@ class PaymentTransaction(models.Model):
         return reference
 
     @api.model
-    def _compute_reference_prefix(self, separator, **values):
+    def _compute_reference_prefix(self, separator, **_values):  # noqa: ARG002
         """Compute the reference prefix from the transaction values.
 
         Note: This method should be called in sudo mode to give access to the documents (invoices,
@@ -487,7 +487,7 @@ class PaymentTransaction(models.Model):
 
         :param str separator: The custom separator used to separate parts of the computed
                               reference prefix.
-        :param dict values: The transaction values used to compute the reference prefix.
+        :param dict _values: The transaction values used to compute the reference prefix.
         :return: The computed reference prefix.
         :rtype: str
         """
@@ -545,7 +545,7 @@ class PaymentTransaction(models.Model):
 
         return processing_values
 
-    def _get_specific_processing_values(self, processing_values):
+    def _get_specific_processing_values(self, processing_values):  # noqa: ARG002
         """Return a dict of provider-specific values used to process the transaction.
 
         For a provider to add its own processing values, it must overwrite this method and return a
@@ -559,7 +559,7 @@ class PaymentTransaction(models.Model):
         """
         return dict()
 
-    def _get_specific_rendering_values(self, processing_values):
+    def _get_specific_rendering_values(self, processing_values):  # noqa: ARG002
         """Return a dict of provider-specific values used to render the redirect form.
 
         For a provider to add its own rendering values, it must overwrite this method and return a
@@ -809,7 +809,7 @@ class PaymentTransaction(models.Model):
         return tx
 
     @api.model
-    def _extract_reference(self, provider_code, payment_data):
+    def _extract_reference(self, provider_code, payment_data):  # noqa: ARG002
         """Extract the transaction reference from the payment data.
 
         This method must be overridden by providers to extract the reference from the payment data.
@@ -870,7 +870,7 @@ class PaymentTransaction(models.Model):
             )
             self._set_error(error_message)
 
-    def _extract_amount_data(self, payment_data):
+    def _extract_amount_data(self, payment_data):  # noqa: ARG002
         """Extract the amount, currency and rounding precision from the payment data.
 
         This method must be overridden by providers to parse the amount data from the payment data.
@@ -883,7 +883,7 @@ class PaymentTransaction(models.Model):
         """
         return {}
 
-    def _apply_updates(self, payment_data):
+    def _apply_updates(self, payment_data):  # noqa: ARG002
         """Update the transaction based on the payment data received from the provider.
 
         The updates typically include the payment's state, the provider reference, and the selected
@@ -924,7 +924,7 @@ class PaymentTransaction(models.Model):
             {'token_id': token.id, 'partner_id': self.partner_id.id, 'ref': self.reference},
         )
 
-    def _extract_token_values(self, payment_data):
+    def _extract_token_values(self, payment_data):  # noqa: ARG002
         """Extract the create values of a token from the payment data.
 
         Providers can override this to supply their own token data based on the payment data.
@@ -1127,9 +1127,9 @@ class PaymentTransaction(models.Model):
                 self.env.cr.commit()
             except psycopg2.OperationalError:
                 self.env.cr.rollback()  # Rollback and try later.
-            except Exception as e:
+            except Exception:
                 _logger.exception(
-                    "An error occurred while post-processing transaction %s:\n%s", tx.reference, e
+                    "An error occurred while post-processing transaction %s.", tx.reference
                 )
                 self.env.cr.rollback()
 
@@ -1201,7 +1201,7 @@ class PaymentTransaction(models.Model):
             if message := tx._get_received_message():
                 tx._log_message_on_linked_documents(message)
 
-    def _log_message_on_linked_documents(self, message):
+    def _log_message_on_linked_documents(self, message):  # noqa: ARG002
         """Log a message on the records linked to the transaction.
 
         For a module to implement payments and link documents to a transaction, it must override
@@ -1262,6 +1262,7 @@ class PaymentTransaction(models.Model):
             'ref': self._get_html_link(),
             'formatted_amount': self.currency_id.format(self.amount),
         }
+        received_message = None
         match self.state:
             case 'pending':
                 received_message = _(
@@ -1287,8 +1288,6 @@ class PaymentTransaction(models.Model):
                     "The %(tx_label)s %(ref)s of %(formatted_amount)s encountered an error.",
                     **msg_values,
                 )
-            case _:
-                received_message = None
 
         # Append any state_message for cancel or error.
         if self.state in {'cancel', 'error'} and self.state_message:

@@ -138,7 +138,7 @@ class PaymentCommon(BaseCommon):
         return provider
 
     @classmethod
-    def _get_provider_domain(cls, code, **kwargs):
+    def _get_provider_domain(cls, code, **_kwargs):
         return [('code', '=', code)]
 
     @classmethod
@@ -189,8 +189,7 @@ class PaymentCommon(BaseCommon):
         :rtype: str
         """
         token_str = '|'.join(str(val) for val in values)
-        access_token = hmac_tool(self.env(su=True), 'generate_access_token', token_str)
-        return access_token
+        return hmac_tool(self.env(su=True), 'generate_access_token', token_str)
 
     def _extract_values_from_html_form(self, html_form):
         """Extract the transaction rendering values from an HTML form.
@@ -228,7 +227,7 @@ class PaymentCommon(BaseCommon):
             func(*args, **kwargs)
         except exception_class:
             self.fail(f"{func.__name__} should not raise error of class {exception_class.__name__}")
-        except Exception:
+        except Exception:  # noqa: BLE001
             pass  # Any exception whose class is not monitored is caught and ignored.
 
     def _skip_if_account_payment_is_not_installed(self):

@@ -65,8 +65,9 @@ class PaymentLinkWizard(models.TransientModel):
             else:
                 payment_link.link = f'{url}?{urls.url_encode(query_params)}{anchor}'
 
-    def _prepare_url(self, base_url, related_document):
+    def _prepare_url(self, base_url, related_document):  # noqa: ARG002
         """Build the URL of the payment link with the website's base URL and return it.
+
         :param str base_url: The website's base URL.
         :param recordset related_document: The record for which the payment link is generated.
         :return: The URL of the payment link.
@@ -74,7 +75,7 @@ class PaymentLinkWizard(models.TransientModel):
         """
         return f'{base_url}/payment/pay'
 
-    def _prepare_query_params(self, related_document):
+    def _prepare_query_params(self, related_document):  # noqa: ARG002
         """Prepare the query string params to append to the payment link URL.
 
         Note: self.ensure_one()

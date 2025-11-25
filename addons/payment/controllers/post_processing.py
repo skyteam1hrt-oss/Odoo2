@@ -5,6 +5,7 @@ import logging
 import psycopg2
 
 from odoo import http
+from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.tools.translate import LazyTranslate
 
@@ -32,10 +33,10 @@ class PaymentPostProcessing(http.Controller):
         sitemap=False,
         list_as_website_content=_lt("Payment Status"),
     )
-    def display_status(self, **kwargs):
+    def display_status(self, **_kwargs):
         """Fetch the transaction and display it on the payment status page.
 
-        :param dict kwargs: Optional data. This parameter is not used here
+        :param dict _kwargs: Optional data. This parameter is not used here
         :return: The rendered status page
         :rtype: str
         """
@@ -61,13 +62,13 @@ class PaymentPostProcessing(http.Controller):
                 monitored_tx._post_process()
             except (psycopg2.OperationalError, psycopg2.IntegrityError):  # Concurrent update error.
                 request.env.cr.rollback()  # Rollback and try later.
-                raise Exception('retry')
-            except Exception as e:
+                msg = 'retry'
+                raise UserError(msg) from None
+            except Exception:
                 request.env.cr.rollback()
-                _logger.exception(
-                    "Encountered an error while post-processing transaction with id %s:\n%s",
+                _logger.error(
+                    "Encountered an error while post-processing transaction with id %s.",
                     monitored_tx.id,
-                    e,
                 )
                 raise
 

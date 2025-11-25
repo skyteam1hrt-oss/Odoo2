@@ -151,25 +151,25 @@ class PaymentProvider(models.Model):
     pending_msg = fields.Html(
         string="Pending Message",
         help="The message displayed if the order pending after the payment process",
-        default=lambda self: _("Your payment has been processed but is waiting for approval."),
+        default=lambda _self: _("Your payment has been processed but is waiting for approval."),
         translate=True,
     )
     auth_msg = fields.Html(
         string="Authorize Message",
         help="The message displayed if payment is authorized",
-        default=lambda self: _("Your payment has been authorized."),
+        default=lambda _self: _("Your payment has been authorized."),
         translate=True,
     )
     done_msg = fields.Html(
         string="Done Message",
         help="The message displayed if the order is successfully done after the payment process",
-        default=lambda self: _("Your payment has been processed."),
+        default=lambda _self: _("Your payment has been processed."),
         translate=True,
     )
     cancel_msg = fields.Html(
         string="Cancelled Message",
         help="The message displayed if the order is cancelled during the payment process",
-        default=lambda self: _("Your payment has been cancelled."),
+        default=lambda _self: _("Your payment has been cancelled."),
         translate=True,
     )
 
@@ -250,7 +250,7 @@ class PaymentProvider(models.Model):
         :return: None
         """
         for provider in self:
-            if provider.module_id and not provider.module_state == 'installed':
+            if provider.module_id and provider.module_state != 'installed':
                 provider.color = 4  # blue
             elif provider.state == 'disabled':
                 provider.color = 3  # yellow
@@ -514,7 +514,7 @@ class PaymentProvider(models.Model):
             self.module_id.button_immediate_install()
             return {'type': 'ir.actions.client', 'tag': 'reload'}
 
-    def action_start_onboarding(self, menu_id=None):
+    def action_start_onboarding(self, menu_id=None):  # noqa: ARG002
         """Start the provider-specific onboarding.
 
         Providers implementing a specific onboarding must override this method and return the action
@@ -693,13 +693,13 @@ class PaymentProvider(models.Model):
 
         return providers
 
-    def _is_tokenization_required(self, **kwargs):
+    def _is_tokenization_required(self, **_kwargs):
         """Return whether tokenizing the transaction is required given its context.
 
         For a module to make the tokenization required based on the payment context, it must
         override this method and return whether it is required.
 
-        :param dict kwargs: The payment context. This parameter is not used here.
+        :param dict _kwargs: The payment context. This parameter is not used here.
         :return: Whether tokenizing the transaction is required.
         :rtype: bool
         """
@@ -752,7 +752,7 @@ class PaymentProvider(models.Model):
             validation_currency = self.company_id.currency_id
         return validation_currency
 
-    def _get_redirect_form_view(self, is_validation=False):
+    def _get_redirect_form_view(self, is_validation=False):  # noqa: ARG002
         """Return the view of the template used to render the redirect form.
 
         For a provider to return a different view depending on whether the operation is a
@@ -815,7 +815,9 @@ class PaymentProvider(models.Model):
                 timeout=10,
             )
         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
-            raise ValidationError(_("Could not establish the connection to the payment provider."))
+            raise ValidationError(
+                _("Could not establish the connection to the payment provider.")
+            ) from None
 
         # Log the response.
         self._log_response(response, reference=reference)
@@ -825,22 +827,24 @@ class PaymentProvider(models.Model):
             response.raise_for_status()
         except requests.exceptions.HTTPError:
             error_msg = self._parse_response_error(response)
-            raise ValidationError(_("The payment provider rejected the request.\n%s", error_msg))
+            raise ValidationError(
+                _("The payment provider rejected the request.\n%s", error_msg)
+            ) from None
         return self._parse_response_content(response, **kwargs)
 
-    def _build_request_url(self, endpoint, **kwargs):
+    def _build_request_url(self, endpoint, **_kwargs):  # noqa: ARG002
         """Build the URL of the request.
 
         This method serves as a hook to allow providers to build the request URL.
 
         :param str endpoint: The endpoint of the API to reach with the request.
-        :param dict kwargs: Provider-specific data.
+        :param dict _kwargs: Provider-specific data.
         :return: The request URL.
         :rtype: str
         """
         return ''
 
-    def _build_request_headers(self, method, endpoint, payload, **kwargs):
+    def _build_request_headers(self, method, endpoint, payload, **_kwargs):  # noqa: ARG002
         """Build the headers of the request.
 
         This method serves as a hook to allow providers to build the request headers.
@@ -848,18 +852,18 @@ class PaymentProvider(models.Model):
         :param str method: The HTTP method of the request.
         :param str endpoint: The endpoint of the API to reach with the request.
         :param dict payload: The payload of the request.
-        :param dict kwargs: Provider-specific data.
+        :param dict _kwargs: Provider-specific data.
         :return: The request headers.
         :rtype: dict
         """
         return {}
 
-    def _build_request_auth(self, **kwargs):
-        """Set the basic HTTP Auth of the request
+    def _build_request_auth(self, **_kwargs):
+        """Set the basic HTTP Auth of the request.
 
         This method serves as a hook to allow providers to build the request's basic HTTP Auth.
 
-        :param dict kwargs: Provider-specific data.
+        :param dict _kwargs: Provider-specific data.
         :return: The basic HTTP Auth, if any.
         :rtype: tuple
         """
@@ -925,13 +929,13 @@ class PaymentProvider(models.Model):
         else:
             _logger.error(log_msg, log_values)
 
-    def _parse_response_content(self, response, **kwargs):
+    def _parse_response_content(self, response, **_kwargs):
         """Retrieve the JSON-formatted content of the response.
 
         This method serves as a hook to allow providers to parse the response content.
 
         :param requests.Response response: The response to parse.
-        :param dict kwargs: Provider-specific data.
+        :param dict _kwargs: Provider-specific data.
         :return: The response content.
         :rtype: dict
         """
@@ -1008,11 +1012,11 @@ class PaymentProvider(models.Model):
         providers.write(self._get_removal_values())
 
     @api.model
-    def _get_provider_domain(self, provider_code, **kwargs):
+    def _get_provider_domain(self, provider_code, **_kwargs):
         """Return the payment provider domain.
 
         :param str provider_code: The code of the provider to search for.
-        :param dict kwargs: Additional keyword arguments.
+        :param dict _kwargs: Additional keyword arguments.
         :return: The domain to search for the provider.
         :rtype: list[tuple]
         """
@@ -1049,6 +1053,7 @@ class PaymentProvider(models.Model):
         return self.code
 
     def _get_status_message(self, status):
+        status_message = ""
         match status:
             case 'pending':
                 status_message = self.pending_msg
@@ -1058,8 +1063,6 @@ class PaymentProvider(models.Model):
                 status_message = self.done_msg
             case 'cancel':
                 status_message = self.cancel_msg
-            case _:
-                status_message = ''
         if not is_html_empty(status_message):
             return status_message
         return ''

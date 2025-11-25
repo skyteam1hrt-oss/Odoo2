@@ -80,7 +80,7 @@ class PaymentPortal(portal.CustomerPortal):
         # Raise an HTTP 404 if a partner is provided with an invalid access token
         if partner_id:
             if not payment_utils.check_access_token(access_token, partner_id, amount, currency_id):
-                raise NotFound()  # Don't leak information about ids.
+                raise NotFound  # Don't leak information about ids.
 
         user_sudo = request.env.user
         logged_in = not user_sudo._is_public()
@@ -111,7 +111,7 @@ class PaymentPortal(portal.CustomerPortal):
         # Make sure that the currency exists and is active
         currency = request.env['res.currency'].browse(currency_id).exists()
         if not currency or not currency.active:
-            raise NotFound()  # The currency must exist and be active.
+            raise NotFound  # The currency must exist and be active.
 
         availability_report = {}
         # Select all the payment methods and tokens that match the payment context.
@@ -204,7 +204,7 @@ class PaymentPortal(portal.CustomerPortal):
             show_tokenize_input_mapping[provider_sudo.id] = show_tokenize_input
         return show_tokenize_input_mapping
 
-    def _get_payment_page_template_xmlid(self, **kwargs):
+    def _get_payment_page_template_xmlid(self, **_kwargs):
         return 'payment.pay'
 
     @http.route('/my/payment_method', type='http', methods=['GET'], auth='user', website=True)
@@ -273,10 +273,10 @@ class PaymentPortal(portal.CustomerPortal):
         }
         return request.render('payment.payment_methods', rendering_context)
 
-    def _get_extra_payment_form_values(self, **kwargs):
+    def _get_extra_payment_form_values(self, **_kwargs):
         """Return a dict of extra payment form values to include in the rendering context.
 
-        :param dict kwargs: Optional data. This parameter is not used here.
+        :param dict _kwargs: Optional data. This parameter is not used here.
         :return: The dict of extra payment form values.
         :rtype: dict
         """
@@ -300,7 +300,7 @@ class PaymentPortal(portal.CustomerPortal):
         # Check the access token against the transaction values
         amount = amount and float(amount)  # Cast as float in case the JS stripped the '.0'
         if not payment_utils.check_access_token(access_token, partner_id, amount, currency_id):
-            raise Forbidden()
+            raise Forbidden
 
         self._validate_transaction_kwargs(kwargs, additional_allowed_keys=('reference_prefix',))
         tx_sudo = self._create_transaction(
@@ -335,7 +335,7 @@ class PaymentPortal(portal.CustomerPortal):
         :param int|None currency_id: The currency of the amount, as a `res.currency` id, or `None`
                                      if in a validation operation.
         :param int partner_id: The partner making the payment, as a `res.partner` id.
-        :param str flow: The online payment flow of the transaction: 'redirect', 'direct' or 'token'.
+        :param str flow: The online payment flow of the transaction: redirect, direct or token.
         :param bool tokenization_requested: Whether the user requested that a token is created.
         :param str landing_route: The route the user is redirected to after the transaction.
         :param str reference_prefix: The custom prefix to compute the full reference.
@@ -436,12 +436,12 @@ class PaymentPortal(portal.CustomerPortal):
         )
 
     @http.route('/payment/confirmation', type='http', methods=['GET'], auth='public', website=True)
-    def payment_confirm(self, tx_id, access_token, **kwargs):
+    def payment_confirm(self, tx_id, access_token, **_kwargs):
         """Display the payment confirmation page to the user.
 
         :param str tx_id: The transaction to confirm, as a `payment.transaction` id
         :param str access_token: The access token used to verify the user
-        :param dict kwargs: Optional data. This parameter is not used here
+        :param dict _kwargs: Optional data. This parameter is not used here
         :raise NotFound: If the access token is invalid.
         """
         tx_id = self._cast_as_int(tx_id)
@@ -452,7 +452,7 @@ class PaymentPortal(portal.CustomerPortal):
             if not payment_utils.check_access_token(
                 access_token, tx_sudo.partner_id.id, tx_sudo.amount, tx_sudo.currency_id.id
             ):
-                raise NotFound()  # Don't leak information about ids.
+                raise NotFound  # Don't leak information about ids.
 
             # Display the payment confirmation page to the user
             return request.render('payment.confirm', qcontext={'tx': tx_sudo})

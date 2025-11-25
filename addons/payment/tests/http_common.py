@@ -69,14 +69,14 @@ class PaymentHttpCommon(PaymentCommon, HttpCase):
         return self.url_open(url, json=data)
 
     @contextmanager
-    def _assertNotFound(self):
+    def _assertNotFound(self):  # noqa: N802
         with self.assertRaises(JsonRpcException) as cm:
             yield
         self.assertEqual(cm.exception.code, 404)
 
     def _get_payment_context(self, response):
-        """Extracts the payment context & other form info (provider & token ids)
-        from a payment response
+        """Extract the payment context & other form info (provider & token ids) from a payment
+        response.
 
         :param response: http Response, with a payment form as text
         :return: Transaction context (+ provider_ids & token_ids)
@@ -120,7 +120,7 @@ class PaymentHttpCommon(PaymentCommon, HttpCase):
     ###############
 
     def _prepare_pay_values(self, amount=0.0, currency=None, reference='', partner=None):
-        """Prepare basic payment/pay route values
+        """Prepare basic payment/pay route values.
 
         NOTE: needs PaymentCommon to enable fallback values.
 
@@ -139,7 +139,7 @@ class PaymentHttpCommon(PaymentCommon, HttpCase):
         }
 
     def _portal_pay(self, **route_kwargs):
-        """/payment/pay payment context feedback
+        """/payment/pay payment context feedback.
 
         NOTE: must be authenticated before calling method.
         Or an access_token should be specified in route_kwargs
@@ -159,7 +159,7 @@ class PaymentHttpCommon(PaymentCommon, HttpCase):
     ######################
 
     def _portal_payment_method(self):
-        """/my/payment_method payment context feedback
+        """/my/payment_method payment context feedback.
 
         NOTE: must be authenticated before calling method
             validation flow is restricted to logged users
@@ -205,7 +205,7 @@ class PaymentHttpCommon(PaymentCommon, HttpCase):
         }
 
     def _portal_transaction(self, tx_route='/payment/transaction', **route_kwargs):
-        """/payment/transaction feedback
+        """/payment/transaction feedback.
 
         :return: The response to the json request
         """
