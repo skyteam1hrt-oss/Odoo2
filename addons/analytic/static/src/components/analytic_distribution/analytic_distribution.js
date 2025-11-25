@@ -657,15 +657,16 @@ export class AnalyticDistribution extends Component {
             - click is not targeting document dom element (drag and drop search more modal)
         */
 
-        const selectors = [
-            ".o_popover",
-            ".modal:not(.o_inactive_modal):not(:has(.o_act_window))",
-        ];
-        if (this.isDropdownOpen
-            && !this.widgetRef.el.contains(ev.target)
-            && !ev.target.closest(selectors.join(","))
-            && !ev.target.isSameNode(document.documentElement)
-           ) {
+        const selectors = [".o_popover", ".modal:not(.o_inactive_modal):not(:has(.o_act_window))"];
+        if (
+            this.isDropdownOpen &&
+            !this.widgetRef.el.contains(ev.target) &&
+            (!ev.target.closest(selectors.join(",")) ||
+                document
+                    .querySelector(".modal:not(.o_inactive_modal)")
+                    .contains(this.widgetRef.el)) &&
+            !ev.target.isSameNode(document.documentElement)
+        ) {
             this.forceCloseEditor();
         }
     }
