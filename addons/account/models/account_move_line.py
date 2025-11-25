@@ -1354,7 +1354,6 @@ class AccountMoveLine(models.Model):
         # before all write are complete, causing a false positive
         for line in self.filtered(lambda x: x.display_type not in ('line_section', 'line_subsection', 'line_note')):
             account = line.account_id
-            journal = line.move_id.journal_id
 
             if not account.active and not self.env.context.get('skip_account_deprecation_check'):
                 raise UserError(_('The account %(name)s (%(code)s) is archived.', name=account.name, code=account.code))
@@ -1362,9 +1361,6 @@ class AccountMoveLine(models.Model):
             account_currency = account.currency_id
             if account_currency and account_currency != line.company_currency_id and account_currency != line.currency_id:
                 raise UserError(_('The account selected on your journal entry forces to provide a secondary currency. You should remove the secondary currency on the account.'))
-
-            if account in (journal.default_account_id, journal.suspense_account_id):
-                continue
 
     @api.constrains('account_id', 'tax_ids', 'tax_line_id', 'reconciled')
     def _check_off_balance(self):
