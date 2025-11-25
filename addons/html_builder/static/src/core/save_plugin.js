@@ -37,14 +37,14 @@ export class SavePlugin extends Plugin {
     /** @type {import("plugins").BuilderResources} */
     resources = {
         handleNewRecords: this.handleMutations.bind(this),
-        start_edition_handlers: this.startObserving.bind(this),
+        start_edition_listeners: this.startObserving.bind(this),
         // Resource definitions:
         savable_selectors: [
             "#wrapwrap .oe_structure[data-oe-xpath][data-oe-id]",
             "#wrapwrap [data-oe-field]:not([data-oe-sanitize-prevent-edition])",
             "#wrapwrap .s_cover[data-res-model]",
         ],
-        clean_for_save_handlers: [
+        clean_for_save_listeners: [
             // ({root}) => {
             //     clean DOM before save (leaving edit mode)
             //     root is the clone of a node that was o_dirty
@@ -69,7 +69,7 @@ export class SavePlugin extends Plugin {
             success = true;
         } finally {
             if (!(alwaysSkipAfterSaveHandlers || success)) {
-                this.trigger("after_save_handlers");
+                this.trigger("after_save_listeners");
             }
         }
     }
@@ -98,7 +98,7 @@ export class SavePlugin extends Plugin {
             const cleanedEls = dirtyEls.map((dirtyEl) => {
                 dirtyEl.classList.remove("o_dirty");
                 const cleanedEl = dirtyEl.cloneNode(true);
-                this.trigger("clean_for_save_handlers", { root: cleanedEl });
+                this.trigger("clean_for_save_listeners", { root: cleanedEl });
                 return cleanedEl;
             });
             for (const saveElementsOverride of this.getResource("save_elements_async_overrides")) {

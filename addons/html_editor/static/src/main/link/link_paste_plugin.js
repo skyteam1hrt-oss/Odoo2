@@ -13,7 +13,7 @@ export class LinkPastePlugin extends Plugin {
     static dependencies = ["link", "clipboard", "selection", "dom", "history"];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        before_paste_handlers: this.selectFullySelectedLink.bind(this),
+        before_paste_listeners: this.selectFullySelectedLink.bind(this),
         paste_text_overrides: this.handlePasteText.bind(this),
         removable_node_predicates: (node) => !!node, // default: all nodes are removable
     };

@@ -213,7 +213,7 @@ export class ToggleBgImageAction extends BuilderAction {
             loadResult: "",
             params: { forceClean: true },
         });
-        this.trigger("on_bg_image_hide_handlers", editingElement);
+        this.trigger("on_bg_image_hide_listeners", editingElement);
     }
 }
 

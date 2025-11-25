@@ -56,7 +56,7 @@ export class TranslationPlugin extends Plugin {
 
     /** @type {import("plugins").WebsiteResources} */
     resources = {
-        clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_listeners: this.cleanForSave.bind(this),
         get_dirty_els: this.getDirtyTranslations.bind(this),
         after_setup_editor_overrides: () => {
             const translationSavableEls = getTranslationAttributeEls(
@@ -79,7 +79,7 @@ export class TranslationPlugin extends Plugin {
             }
             return true;
         },
-        start_edition_handlers: withSequence(5, () => {
+        start_edition_listeners: withSequence(5, () => {
             this.prepareTranslation();
         }),
         system_classes: ["o_editable_attribute"],

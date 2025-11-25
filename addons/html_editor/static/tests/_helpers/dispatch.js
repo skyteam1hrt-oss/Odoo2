@@ -5,7 +5,7 @@ function trigger(editor, resourceId, ...args) {
 }
 
 export function dispatchNormalize(editor) {
-    trigger(editor, "normalize_handlers", editor.editable);
+    trigger(editor, "normalize_listeners", editor.editable);
 }
 
 export function cleanHints(editor) {
@@ -16,5 +16,5 @@ export function cleanHints(editor) {
 }
 
 export function dispatchCleanForSave(editor, payload) {
-    trigger(editor, "clean_for_save_handlers", payload);
+    trigger(editor, "clean_for_save_listeners", payload);
 }

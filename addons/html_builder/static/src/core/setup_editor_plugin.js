@@ -19,7 +19,7 @@ export class SetupEditorPlugin extends Plugin {
     static shared = ["getEditableAreas"];
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        clean_for_save_handlers: this.cleanForSave.bind(this),
+        clean_for_save_listeners: this.cleanForSave.bind(this),
         closest_savable_providers: withSequence(10, (el) => el.closest(".o_editable")),
         o_editable_selectors: "[data-oe-model]",
         removable_node_predicates: (node) => !node.classList?.contains("o_editable"),
@@ -30,7 +30,7 @@ export class SetupEditorPlugin extends Plugin {
             "#wrap .o_homepage_editor_welcome_message"
         );
         welcomeMessageEl?.remove();
-        this.trigger("before_setup_editor_handlers");
+        this.trigger("before_setup_editor_listeners");
         let editableEls = this.getEditableElements(
             this.getResource("o_editable_selectors").join(", ")
         )

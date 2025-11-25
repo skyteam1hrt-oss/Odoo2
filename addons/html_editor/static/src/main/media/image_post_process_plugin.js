@@ -293,7 +293,7 @@ export class ImagePostProcessPlugin extends Plugin {
                 delete el.dataset[key];
             }
         }
-        this.trigger("on_image_updated_handlers", { imageEl: el });
+        this.trigger("on_image_updated_listeners", { imageEl: el });
     }
 }
 

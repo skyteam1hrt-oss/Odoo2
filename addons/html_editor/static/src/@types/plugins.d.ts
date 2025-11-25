@@ -1,5 +1,5 @@
 declare module "plugins" {
-    import { clean_for_save_handlers, normalize_handlers, start_edition_handlers } from "@html_editor/editor";
+    import { clean_for_save_handlers, normalize_listeners, start_edition_listeners } from "@html_editor/editor";
     import { Plugin } from "@html_editor/plugin";
     import { ResourceWithSequence } from "@html_editor/utils/resource";
 
@@ -51,7 +51,7 @@ declare module "plugins" {
     import { CollaborationOdooShared } from "@html_editor/others/collaboration/collaboration_odoo_plugin";
     import { CollaborationShared, external_history_step_handlers } from "@html_editor/others/collaboration/collaboration_plugin";
     import { DynamicPlaceholderShared } from "@html_editor/others/dynamic_placeholder_plugin";
-    import { EmbeddedComponentShared, mount_component_handlers, post_mount_component_handlers } from "@html_editor/others/embedded_component_plugin";
+    import { EmbeddedComponentShared, mount_component_listeners, post_mount_component_listeners } from "@html_editor/others/embedded_component_plugin";
 
     /* Misc */
     export interface CSSSelector extends String {}
@@ -152,14 +152,14 @@ declare module "plugins" {
         history_reset_from_steps_handlers: history_reset_from_steps_handlers;
         input_handlers: input_handlers;
         layout_geometry_change_handlers: layout_geometry_change_handlers;
-        mount_component_handlers: mount_component_handlers;
-        normalize_handlers: normalize_handlers;
+        mount_component_listeners: mount_component_listeners;
+        normalize_listeners: normalize_listeners;
         on_added_media_handlers: on_added_media_handlers;
         on_image_saved_handlers: on_image_saved_handlers;
         on_image_updated_handlers: on_image_updated_handlers;
         on_media_dialog_saved_handlers: on_media_dialog_saved_handlers;
         on_replaced_media_handlers: on_replaced_media_handlers;
-        post_mount_component_handlers: post_mount_component_handlers;
+        post_mount_component_listeners: post_mount_component_listeners;
         post_redo_handlers: post_redo_handlers;
         post_undo_handlers: post_undo_handlers;
         process_image_warmup_processors: process_image_warmup_processors;
@@ -169,7 +169,7 @@ declare module "plugins" {
         selectionchange_handlers: selectionchange_handlers;
         selection_leave_handlers: selection_leave_handlers;
         set_movable_element_handlers: set_movable_element_handlers;
-        start_edition_handlers: start_edition_handlers;
+        start_edition_listeners: start_edition_listeners;
         step_added_handlers: step_added_handlers;
         unset_movable_element_handlers: unset_movable_element_handlers;
 

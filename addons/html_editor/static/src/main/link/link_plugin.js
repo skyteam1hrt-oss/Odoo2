@@ -276,17 +276,17 @@ export class LinkPlugin extends Plugin {
         removable_node_predicates: (node) => !!node, // default: all nodes are removable
 
         /** Handlers */
-        beforeinput_handlers: withSequence(5, this.onBeforeInput.bind(this)),
-        input_handlers: this.onInputDeleteNormalizeLink.bind(this),
-        before_delete_handlers: this.updateCurrentLinkSyncState.bind(this),
-        delete_handlers: this.onInputDeleteNormalizeLink.bind(this),
-        before_paste_handlers: this.updateCurrentLinkSyncState.bind(this),
-        after_paste_handlers: this.onPasteNormalizeLink.bind(this),
-        selectionchange_handlers: this.handleSelectionChange.bind(this),
-        clean_for_save_handlers: ({ root }) => this.removeEmptyLinks(root),
-        normalize_handlers: this.normalizeLink.bind(this),
-        after_insert_handlers: this.handleAfterInsert.bind(this),
-        to_inline_code_handlers: (node) => {
+        beforeinput_listeners: withSequence(5, this.onBeforeInput.bind(this)),
+        input_listeners: this.onInputDeleteNormalizeLink.bind(this),
+        before_delete_listeners: this.updateCurrentLinkSyncState.bind(this),
+        delete_listeners: this.onInputDeleteNormalizeLink.bind(this),
+        before_paste_listeners: this.updateCurrentLinkSyncState.bind(this),
+        after_paste_listeners: this.onPasteNormalizeLink.bind(this),
+        selectionchange_listeners: this.handleSelectionChange.bind(this),
+        clean_for_save_listeners: ({ root }) => this.removeEmptyLinks(root),
+        normalize_listeners: this.normalizeLink.bind(this),
+        after_insert_listeners: this.handleAfterInsert.bind(this),
+        to_inline_code_listeners: (node) => {
             this.removeEmptyLinks(node);
             for (const btn of selectElements(node, "a.btn")) {
                 // Remove all attributes from the button link except "href"
@@ -389,7 +389,7 @@ export class LinkPlugin extends Plugin {
             link.setAttribute(param, `${value}`);
         }
         link.innerText = label;
-        this.trigger("create_link_handlers", link);
+        this.trigger("create_link_listeners", link);
         return link;
     }
 

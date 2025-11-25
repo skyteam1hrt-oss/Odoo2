@@ -69,7 +69,7 @@ export class SetGalleryElementPositionAction extends BuilderAction {
         }
 
         // Update the DOM with the new items order.
-        this.trigger("reorder_items_handlers", activeItemEl, itemEls, optionName);
+        this.trigger("reorder_items_listeners", activeItemEl, itemEls, optionName);
     }
 }
 

@@ -108,7 +108,7 @@ export class DomPlugin extends Plugin {
             },
         ],
         /** Handlers */
-        clean_for_save_handlers: ({ root }) => {
+        clean_for_save_listeners: ({ root }) => {
             this.removeEmptyClassAndStyleAttributes(root);
         },
         clipboard_content_processors: this.removeEmptyClassAndStyleAttributes.bind(this),
@@ -148,10 +148,10 @@ export class DomPlugin extends Plugin {
             container.textContent = content;
         } else {
             if (content.nodeType === Node.ELEMENT_NODE) {
-                this.trigger("normalize_handlers", content);
+                this.trigger("normalize_listeners", content);
             } else {
                 for (const child of children(content)) {
-                    this.trigger("normalize_handlers", child);
+                    this.trigger("normalize_listeners", child);
                 }
             }
             container.replaceChildren(content);
@@ -396,7 +396,7 @@ export class DomPlugin extends Plugin {
             currentNode = nodeToInsert;
         }
         allInsertedNodes.push(...lastInsertedNodes);
-        this.trigger("after_insert_handlers", allInsertedNodes);
+        this.trigger("after_insert_listeners", allInsertedNodes);
         let insertedNodesParents = getConnectedParents(allInsertedNodes);
         for (const parent of insertedNodesParents) {
             if (
@@ -618,7 +618,7 @@ export class DomPlugin extends Plugin {
                 if (newCandidate.matches(baseContainerGlobalSelector) && isListItemElement(block)) {
                     continue;
                 }
-                this.trigger("before_set_tag_handlers", block);
+                this.trigger("before_set_tag_listeners", block);
                 const newEl = this.setTagName(block, tagName);
                 cursors.remapNode(block, newEl);
                 // We want to be able to edit the case `<h2 class="h3">`

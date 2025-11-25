@@ -350,7 +350,7 @@ export class BlockTab extends Component {
                     toInsertInline: isInlineSnippet,
                 });
 
-                this.env.editor.trigger("on_snippet_dragged_handlers", {
+                this.env.editor.trigger("on_snippet_dragged_listeners", {
                     snippetEl,
                     dragState: this.dragState,
                 });
@@ -366,7 +366,7 @@ export class BlockTab extends Component {
                 dropzoneEl.classList.add("invisible");
                 this.dragState.currentDropzoneEl = dropzoneEl;
 
-                this.env.editor.trigger("on_snippet_over_dropzone_handlers", {
+                this.env.editor.trigger("on_snippet_over_dropzone_listeners", {
                     snippetEl,
                     dragState: this.dragState,
                 });
@@ -376,7 +376,7 @@ export class BlockTab extends Component {
                     return;
                 }
 
-                this.env.editor.trigger("on_snippet_move_handlers", {
+                this.env.editor.trigger("on_snippet_move_listeners", {
                     snippetEl,
                     dragState: this.dragState,
                     x,
@@ -391,7 +391,7 @@ export class BlockTab extends Component {
                     return;
                 }
 
-                this.env.editor.trigger("on_snippet_out_dropzone_handlers", {
+                this.env.editor.trigger("on_snippet_out_dropzone_listeners", {
                     snippetEl,
                     dragState: this.dragState,
                 });
@@ -425,13 +425,13 @@ export class BlockTab extends Component {
                     this.dragState.snippetEl.classList.remove("o_snippet_previewing_on_drag");
 
                     if (isDroppedOver) {
-                        this.env.editor.trigger("on_snippet_dropped_over_handlers", {
+                        this.env.editor.trigger("on_snippet_dropped_over_listeners", {
                             droppedEl: draggedEl,
                             dragState: this.dragState,
                         });
                     } else {
                         currentDropzoneEl.after(draggedEl);
-                        this.env.editor.trigger("on_snippet_dropped_near_handlers", {
+                        this.env.editor.trigger("on_snippet_dropped_near_listeners", {
                             droppedEl: draggedEl,
                             dropzoneEl: currentDropzoneEl,
                             dragState: this.dragState,

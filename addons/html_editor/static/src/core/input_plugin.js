@@ -15,11 +15,11 @@ export class InputPlugin extends Plugin {
 
     onBeforeInput(ev) {
         this.dependencies.history.stageSelection();
-        this.trigger("beforeinput_handlers", ev);
+        this.trigger("beforeinput_listeners", ev);
     }
 
     onInput(ev) {
         this.dependencies.history.addStep();
-        this.trigger("input_handlers", ev);
+        this.trigger("input_listeners", ev);
     }
 }

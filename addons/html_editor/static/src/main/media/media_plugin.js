@@ -86,9 +86,9 @@ export class MediaPlugin extends Plugin {
         closest_savable_providers: withSequence(20, (el) => this.editable),
 
         /** Handlers */
-        clean_for_save_handlers: ({ root }) => this.cleanForSave(root),
-        normalize_handlers: this.normalizeMedia.bind(this),
-        selectionchange_handlers: this.selectAroundIcon.bind(this),
+        clean_for_save_listeners: ({ root }) => this.cleanForSave(root),
+        normalize_listeners: this.normalizeMedia.bind(this),
+        selectionchange_listeners: this.selectAroundIcon.bind(this),
 
         splittable_node_predicates: (node) => {
             if (isIconElement(node)) {
@@ -200,15 +200,15 @@ export class MediaPlugin extends Plugin {
             } else {
                 node.replaceWith(element);
             }
-            this.trigger("on_replaced_media_handlers", { newMediaEl: element });
+            this.trigger("on_replaced_media_listeners", { newMediaEl: element });
         } else {
             this.dependencies.dom.insert(element);
-            this.trigger("on_added_media_handlers", { newMediaEl: element });
+            this.trigger("on_added_media_listeners", { newMediaEl: element });
         }
         // Collapse selection after the inserted/replaced element.
         const [anchorNode, anchorOffset] = rightPos(element);
         this.dependencies.selection.setSelection({ anchorNode, anchorOffset });
-        this.trigger("after_save_media_dialog_handlers", element);
+        this.trigger("after_save_media_dialog_listeners", element);
         this.dependencies.history.addStep();
     }
 

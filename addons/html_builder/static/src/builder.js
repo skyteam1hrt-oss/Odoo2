@@ -147,7 +147,7 @@ export class Builder extends Component {
                             actionButtonEl.disabled = true;
                         }
                     },
-                    after_save_handlers: () => {
+                    after_save_listeners: () => {
                         for (const actionButtonEl of this.actionButtonEls) {
                             actionButtonEl.removeAttribute("disabled");
                         }

@@ -54,7 +54,7 @@ export class SaveSnippetPlugin extends Plugin {
         try {
             node = callback();
         } finally {
-            this.trigger("after_save_handlers", snippetEl);
+            this.trigger("after_save_listeners", snippetEl);
         }
         return node;
     }
@@ -68,7 +68,7 @@ export class SaveSnippetPlugin extends Plugin {
             }
         }
         const cleanForSaveHandlers = [
-            ...this.getResource("clean_for_save_handlers"),
+            ...this.getResource("clean_for_save_listeners"),
             ({ root }) => escapeTextNodes(root),
         ];
         const savedName = await this.config.saveSnippet(

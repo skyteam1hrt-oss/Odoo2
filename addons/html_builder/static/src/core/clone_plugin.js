@@ -83,7 +83,7 @@ export class ClonePlugin extends Plugin {
         el,
         { position = "afterend", scrollToClone = false, activateClone = true } = {}
     ) {
-        this.trigger("on_will_clone_handlers", { originalEl: el });
+        this.trigger("on_will_clone_listeners", { originalEl: el });
         const cloneEl = el.cloneNode(true);
         this.dependencies.dom.removeSystemProperties(cloneEl); // TODO check that
         el.insertAdjacentElement(position, cloneEl);

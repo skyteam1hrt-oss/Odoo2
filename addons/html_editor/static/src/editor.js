@@ -57,14 +57,14 @@ import { setElementContent } from "@web/core/utils/html";
  */
 
 /**
- * @typedef {((arg: {root: EditorContext["editable"]}) => void)[]} clean_for_save_handlers
- * @typedef {(() => void)[]} start_edition_handlers
+ * @typedef {((arg: {root: EditorContext["editable"]}) => void)[]} clean_for_save_listeners
+ * @typedef {(() => void)[]} start_edition_listeners
  */
 
 /**
  * Clean up DOM before taking into account for next history step remaining in
  * edit mode
- * @typedef {((root: EditorContext["editable"] | HTMLElement) => void)[]} normalize_handlers
+ * @typedef {((root: EditorContext["editable"] | HTMLElement) => void)[]} normalize_listeners
  */
 
 /**
@@ -202,8 +202,8 @@ export class Editor {
         for (const plugin of this.plugins) {
             plugin.setup();
         }
-        this.trigger("normalize_handlers", this.editable);
-        this.trigger("start_edition_handlers");
+        this.trigger("normalize_listeners", this.editable);
+        this.trigger("start_edition_listeners");
     }
 
     getDependencies(dependencies) {
@@ -437,7 +437,7 @@ export class Editor {
 
     getElContent() {
         const el = this.editable.cloneNode(true);
-        this.trigger("clean_for_save_handlers", { root: el });
+        this.trigger("clean_for_save_listeners", { root: el });
         return el;
     }
 

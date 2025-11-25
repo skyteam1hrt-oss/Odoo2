@@ -26,7 +26,7 @@ export class MoveNodePlugin extends Plugin {
     static dependencies = ["baseContainer", "selection", "history", "position", "localOverlay"];
     /** @type {import("plugins").EditorResources} */
     resources = {
-        layout_geometry_change_handlers: () => {
+        layout_geometry_change_listeners: () => {
             if (this.currentMovableElement) {
                 this.setMovableElement(this.currentMovableElement);
             }
@@ -247,7 +247,7 @@ export class MoveNodePlugin extends Plugin {
     setMovableElement(movableElement) {
         this.removeMoveWidget();
         this.currentMovableElement = movableElement;
-        this.trigger("set_movable_element_handlers", movableElement);
+        this.trigger("set_movable_element_listeners", movableElement);
 
         const containerRect = this.widgetContainer.getBoundingClientRect();
         const anchorBlockRect = this.currentMovableElement.getBoundingClientRect();
@@ -332,7 +332,7 @@ export class MoveNodePlugin extends Plugin {
         }
     }
     removeMoveWidget() {
-        this.trigger("unset_movable_element_handlers");
+        this.trigger("unset_movable_element_listeners");
         this.moveWidget?.remove();
         this.moveWidget = undefined;
         this.currentMovableElement = undefined;

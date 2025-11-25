@@ -108,7 +108,7 @@ export class RemovePlugin extends Plugin {
             targetEl.contains(toRemoveEl)
         );
         const nextTargetEl = this.removeCurrentTarget(toRemoveEl, optionTargetEls);
-        this.trigger("on_removed_handlers", { removedEl: toRemoveEl, nextTargetEl });
+        this.trigger("on_removed_listeners", { removedEl: toRemoveEl, nextTargetEl });
         if (updateContainers) {
             this.dependencies.builderOptions.setNextTarget(nextTargetEl);
         }
@@ -125,7 +125,7 @@ export class RemovePlugin extends Plugin {
      * @returns {HTMLElement}
      */
     removeCurrentTarget(toRemoveEl, optionsTargetEls) {
-        this.trigger("on_will_remove_handlers", toRemoveEl);
+        this.trigger("on_will_remove_listeners", toRemoveEl);
 
         // Get the parent and the previous and next visible siblings.
         let parentEl = toRemoveEl.parentElement;
