@@ -76,16 +76,20 @@ class CustomerPortal(sale_portal.CustomerPortal):
                 if (
                     picking.picking_type_id.code == 'outgoing'
                     and picking.state == 'done'
-                    and not picking.return_ids
                 ):
-                    line_vals = {
-                        **line_vals,
-                        'delivery_id': picking.id,
-                        'delivery_name': picking.name,
-                        'delivered_qty': move.quantity,
-                        'lot_name': ', '.join(move.lot_ids.mapped('name')) if move.lot_ids else False,
-                    }
-                    result['products'].append(line_vals)
+                    returned_moved = picking.return_ids.move_ids.filtered(
+                        lambda m: move in m.move_orig_ids
+                    )
+                    remaining_delivered_qty = move.quantity - sum(returned_moved.mapped('quantity'))
+                    if remaining_delivered_qty:
+                        line_vals = {
+                            **line_vals,
+                            'delivery_id': picking.id,
+                            'delivery_name': picking.name,
+                            'delivered_qty': remaining_delivered_qty,
+                            'lot_name': ', '.join(move.lot_ids.mapped('name')) if move.lot_ids else False,
+                        }
+                        result['products'].append(line_vals)
 
         return result
 
