@@ -606,6 +606,9 @@ class SaleOrderLine(models.Model):
 
         :return: A python dictionary.
         """
+
+        quantity = kwargs.pop('quantity', 0)
+
         self.ensure_one()
         return self.env['account.tax']._convert_to_tax_base_line_dict(
             self,
@@ -614,7 +617,7 @@ class SaleOrderLine(models.Model):
             product=self.product_id,
             taxes=self.tax_id,
             price_unit=self.price_unit,
-            quantity=self.product_uom_qty,
+            quantity=quantity if quantity else self.product_uom_qty,
             discount=self.discount,
             price_subtotal=self.price_subtotal,
             **kwargs,

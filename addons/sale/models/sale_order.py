@@ -642,7 +642,7 @@ class SaleOrder(models.Model):
             else:
                 record.tax_country_id = record.company_id.account_fiscal_country_id
 
-    @api.depends('invoice_ids.state', 'currency_id', 'amount_total')
+    @api.depends('invoice_ids.state', 'currency_id', 'amount_total', 'order_line.qty_to_invoice')
     def _compute_amount_to_invoice(self):
         for order in self:
             # If the invoice status is 'Fully Invoiced' force the amount to invoice to equal zero and return early.
@@ -650,16 +650,27 @@ class SaleOrder(models.Model):
                 order.amount_to_invoice = 0.0
                 continue
 
-            invoices = order.invoice_ids.filtered(lambda x: x.state == 'posted' or x.payment_state == 'invoicing_legacy')
             # Note: A negative amount can happen, since we can invoice more than the sales order amount.
             # Care has to be taken when summing amount_to_invoice of multiple orders.
             # E.g. consider one invoiced order with -100 and one uninvoiced order of 100: 100 + -100 = 0
-            order.amount_to_invoice = order.amount_total - invoices._get_sale_order_invoiced_amount(order)
+            order = order.with_company(order.company_id)
+            order_lines = order.order_line.filtered(lambda x: not x.display_type)
+            tax_totals = order.env['account.tax']._prepare_tax_totals(
+                [
+                    x._convert_to_tax_base_line_dict(
+                        quantity=max(x.qty_to_invoice + x.qty_invoiced, x.product_uom_qty)
+                    )
+                    for x in order_lines
+                ],
+                order.currency_id or order.company_id.currency_id,
+            )
+            order.amount_to_invoice = tax_totals.get('amount_total', 0.0) - order.amount_invoiced
 
-    @api.depends('amount_total', 'amount_to_invoice')
+    @api.depends('amount_total', 'invoice_ids')
     def _compute_amount_invoiced(self):
         for order in self:
-            order.amount_invoiced = order.amount_total - order.amount_to_invoice
+            invoices = order.invoice_ids.filtered(lambda x: x.state == 'posted' or x.payment_state == 'invoicing_legacy')
+            order.amount_invoiced = invoices._get_sale_order_invoiced_amount(order)
 
     @api.depends('company_id', 'partner_id', 'amount_total')
     def _compute_partner_credit_warning(self):

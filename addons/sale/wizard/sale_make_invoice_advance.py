@@ -312,7 +312,9 @@ class SaleAdvancePaymentInv(models.TransientModel):
         if self.advance_payment_method == 'percentage':
             percentage = self.amount / 100
         else:
-            percentage = self.fixed_amount / order.amount_total if order.amount_total else 1
+            amount = order.amount_to_invoice + order.amount_invoiced
+            amount_total = order.amount_total or 1
+            percentage = self.fixed_amount / amount if amount else amount_total
 
         order_lines = order.order_line.filtered(lambda l: not l.display_type and not l.is_downpayment)
         base_downpayment_lines_values = self._prepare_base_downpayment_line_values(order)
@@ -320,7 +322,8 @@ class SaleAdvancePaymentInv(models.TransientModel):
         tax_base_line_dicts = [
             line._convert_to_tax_base_line_dict(
                 analytic_distribution=line.analytic_distribution,
-                handle_price_include=False
+                handle_price_include=False,
+                quantity=max(line.qty_to_invoice + line.qty_invoiced, line.product_uom_qty),
             )
             for line in order_lines
         ]
