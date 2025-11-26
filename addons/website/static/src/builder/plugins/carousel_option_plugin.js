@@ -144,17 +144,37 @@ export class CarouselOptionPlugin extends Plugin {
         const newItemEl = await this.dependencies.clone.cloneElement(activeItemEl, {
             activateClone: false,
         });
-        newItemEl.classList.remove("active");
+        // Here, there is no need to add indicators or call slide for quotes
+        // carousel, since they are already handled in patched Clone plugin.
+        if (
+            !editingElement.classList.contains("s_quotes_carousel") ||
+            editingElement.dataset.numberOfElements === "1" ||
+            !newItemEl.dataset.index ||
+            editingElement.dataset.scrollMode === "single"
+        ) {
+            newItemEl.classList.remove("active");
 
-        // Show the controllers (now that there is always more than one item).
-        const controlEls = editingElement.querySelectorAll(carouselControlsSelector);
-        controlEls.forEach((controlEl) => {
-            controlEl.classList.remove("d-none");
-        });
-        updateSlideIndex(editingElement);
-
-        // Slide to the new item.
-        await this.slide(editingElement, "next");
+            // Show the controllers (now that there is always more than one item).
+            const controlEls = editingElement.querySelectorAll(carouselControlsSelector);
+            controlEls.forEach((controlEl) => {
+                controlEl.classList.remove("d-none");
+            });
+            // Add the new indicator.
+            const indicatorsEl = editingElement.querySelector(".carousel-indicators");
+            if (indicatorsEl) {
+                const newIndicatorEl = this.document.createElement("button");
+                newIndicatorEl.setAttribute("data-bs-target", "#" + editingElement.id);
+                newIndicatorEl.setAttribute("aria-label", _t("Carousel indicator"));
+                indicatorsEl.appendChild(newIndicatorEl);
+            }
+            // Slide to the new item.
+            await slide(
+                editingElement,
+                this.dependencies["builderOptions"],
+                this.slideTimestamp,
+                "next"
+            );
+        }
     }
 
     /**
@@ -171,7 +191,12 @@ export class CarouselOptionPlugin extends Plugin {
                 ".carousel-indicators > .active"
             );
             // Slide to the previous item.
-            await this.slide(editingElement, "prev");
+            await slide(
+                editingElement,
+                this.dependencies["builderOptions"],
+                this.slideTimestamp,
+                "prev"
+            );
 
             // Remove the carousel item and the indicator.
             activeItemEl.remove();
@@ -193,70 +218,12 @@ export class CarouselOptionPlugin extends Plugin {
      * @param {String} direction "prev" or "next".
      */
     async slideCarousel(editingElement, direction) {
-        await this.slide(editingElement, direction);
-    }
-
-    /**
-     * Slides the carousel in the given direction.
-     *
-     * @param {String|Number} direction the direction in which to slide:
-     *     - "prev": the previous slide;
-     *     - "next": the next slide;
-     *     - number: a slide number.
-     * @param {Element} editingElement the carousel element.
-     * @returns {Promise}
-     */
-    slide(editingElement, direction) {
-        editingElement.addEventListener("slide.bs.carousel", () => {
-            this.slideTimestamp = window.performance.now();
-        });
-
-        return new Promise((resolve) => {
-            editingElement.addEventListener(
-                "slid.bs.carousel",
-                () => {
-                    // slid.bs.carousel is most of the time fired too soon by
-                    // bootstrap since it emulates the transitionEnd with a
-                    // setTimeout. We wait here an extra 20% of the time before
-                    // retargeting edition, which should be enough...
-                    const slideDuration = window.performance.now() - this.slideTimestamp;
-                    setTimeout(() => {
-                        // Setting the active indicator manually, as Bootstrap
-                        // could not do it because the `data-bs-slide-to`
-                        // attribute is not here in edit mode anymore.
-                        const itemEls = editingElement.querySelectorAll(".carousel-item");
-                        const activeItemEl = editingElement.querySelector(".carousel-item.active");
-                        const activeIndex = [...itemEls].indexOf(activeItemEl);
-                        const indicatorEls = editingElement.querySelectorAll(
-                            ".carousel-indicators > *"
-                        );
-                        indicatorEls.forEach((el, index) => {
-                            const isActive = index === activeIndex;
-                            el.classList.toggle("active", isActive);
-                            isActive
-                                ? el.setAttribute("aria-current", "true")
-                                : el.removeAttribute("aria-current");
-                        });
-                        // Activate the active item.
-                        this.dependencies["builderOptions"].setNextTarget(activeItemEl);
-
-                        resolve();
-                    }, 0.2 * slideDuration);
-                },
-                { once: true }
-            );
-
-            const carouselInstance = window.Carousel.getOrCreateInstance(editingElement, {
-                ride: false,
-                pause: true,
-                keyboard: false,
-            });
-            if (typeof direction === "number") {
-                carouselInstance.to(direction);
-            } else {
-                carouselInstance[direction]();
-            }
-        });
+        await slide(
+            editingElement,
+            this.dependencies["builderOptions"],
+            this.slideTimestamp,
+            direction
+        );
     }
 
     onCloned({ cloneEl }) {
@@ -318,18 +285,31 @@ export class CarouselOptionPlugin extends Plugin {
     reorderCarouselItems(activeItemEl, itemEls, optionName) {
         if (optionName === "Carousel") {
             const carouselEl = activeItemEl.closest(".carousel");
-
-            // Replace the content with the new slides.
-            const carouselInnerEl = carouselEl.querySelector(".carousel-inner");
-            const newCarouselInnerEl = document.createElement("div");
-            newCarouselInnerEl.classList.add("carousel-inner");
-            newCarouselInnerEl.append(...itemEls);
-            carouselInnerEl.replaceWith(newCarouselInnerEl);
-
-            // Update the indicators.
-            const newPosition = itemEls.indexOf(activeItemEl);
-            updateCarouselIndicators(carouselEl, newPosition);
-            updateSlideIndex(carouselEl);
+            itemEls.forEach((itemEl, index) => {
+                itemEl.dataset.index = index;
+            });
+            const scrollMode = carouselEl.dataset.scrollMode;
+            if (scrollMode === "single") {
+                const activeIndex = itemEls.indexOf(activeItemEl);
+                if (activeIndex > 0) {
+                    // rotate array so active element becomes the first
+                    const rotated = [
+                        ...itemEls.slice(activeIndex),
+                        ...itemEls.slice(0, activeIndex),
+                    ];
+                    itemEls = rotated;
+                }
+            } else {
+                // Replace the content with the new slides.
+                const carouselInnerEl = carouselEl.querySelector(".carousel-inner");
+                const newCarouselInnerEl = document.createElement("div");
+                newCarouselInnerEl.classList.add("carousel-inner");
+                newCarouselInnerEl.append(...itemEls);
+                carouselInnerEl.replaceWith(newCarouselInnerEl);
+                // Update the indicators.
+                const newPosition = itemEls.indexOf(activeItemEl);
+                updateCarouselIndicators(carouselEl, newPosition);
+            }
 
             // Activate the active slide.
             this.dependencies.builderOptions.setNextTarget(activeItemEl);
@@ -425,8 +405,8 @@ export class UpdateCarouselLayoutAction extends BuilderAction {
  * @param {HTMLElement} editingElement the carousel element.
  */
 function updateSlideIndex(editingElement) {
-    editingElement.querySelectorAll(".carousel-slide").forEach((carouselDiv, index) => {
-        carouselDiv.dataset.index = index;
+    editingElement.querySelectorAll(".carousel-slide").forEach((carouselSlideEl, index) => {
+        carouselSlideEl.dataset.index = index;
     });
 }
 
@@ -545,11 +525,13 @@ function regenerateCarouselLayout(editingElement, numberOfElements, scrollMode) 
             carouselInnerEl.appendChild(carouselSlideEl);
             addIndicator(idx);
         });
-        editingElement.classList.add("o_carousel_multi_items");
-        editingElement.style.setProperty(
-            "--o-carousel-item-width-percentage",
-            `${100 / numberOfElements}%`
-        );
+        if (numberOfElements !== "1") {
+            editingElement.classList.add("o_carousel_multi_items");
+            editingElement.style.setProperty(
+                "--o-carousel-item-width-percentage",
+                `${100 / numberOfElements}%`
+            );
+        }
     }
 
     const hideArrows = totalSlides <= numberOfElements;
@@ -571,9 +553,6 @@ function triggerQuotesCarouselRebuild(carouselEl) {
     updateSlideIndex(carouselEl);
     const numberOfElements = carouselEl.dataset.numberOfElements;
     const scrollMode = carouselEl.dataset.scrollMode;
-    if (numberOfElements === 1) {
-        return;
-    }
     regenerateCarouselLayout(carouselEl, numberOfElements, scrollMode);
     const newSlideEls = carouselEl.querySelectorAll(".carousel-item");
     let targetIndex = oldIndex;
@@ -593,6 +572,69 @@ function triggerQuotesCarouselRebuild(carouselEl) {
     }
 }
 
+/**
+ * Slides the carousel in the given direction.
+ *
+ * @param {String|Number} direction the direction in which to slide:
+ *     - "prev": the previous slide;
+ *     - "next": the next slide;
+ *     - number: a slide number.
+ * @param {Element} editingElement the carousel element.
+ * @returns {Promise}
+ */
+async function slide(editingElement, builderOptions, slideTimestamp, direction) {
+    editingElement.addEventListener("slide.bs.carousel", () => {
+        slideTimestamp = window.performance.now();
+    });
+
+    return new Promise((resolve) => {
+        editingElement.addEventListener(
+            "slid.bs.carousel",
+            () => {
+                // slid.bs.carousel is most of the time fired too soon by
+                // bootstrap since it emulates the transitionEnd with a
+                // setTimeout. We wait here an extra 20% of the time before
+                // retargeting edition, which should be enough...
+                const slideDuration = window.performance.now() - slideTimestamp;
+                setTimeout(() => {
+                    // Setting the active indicator manually, as Bootstrap
+                    // could not do it because the `data-bs-slide-to`
+                    // attribute is not here in edit mode anymore.
+                    const itemEls = editingElement.querySelectorAll(".carousel-item");
+                    const activeItemEl = editingElement.querySelector(".carousel-item.active");
+                    const activeIndex = [...itemEls].indexOf(activeItemEl);
+                    const indicatorEls = editingElement.querySelectorAll(
+                        ".carousel-indicators > *"
+                    );
+                    indicatorEls.forEach((el, index) => {
+                        const isActive = index === activeIndex;
+                        el.classList.toggle("active", isActive);
+                        isActive
+                            ? el.setAttribute("aria-current", "true")
+                            : el.removeAttribute("aria-current");
+                    });
+                    // Activate the active item.
+                    builderOptions.setNextTarget(activeItemEl);
+
+                    resolve();
+                }, 0.2 * slideDuration);
+            },
+            { once: true }
+        );
+
+        const carouselInstance = window.Carousel.getOrCreateInstance(editingElement, {
+            ride: false,
+            pause: true,
+            keyboard: false,
+        });
+        if (typeof direction === "number") {
+            carouselInstance.to(direction);
+        } else {
+            carouselInstance[direction]();
+        }
+    });
+}
+
 patch(MovePlugin.prototype, {
     onMoveClick(direction) {
         super.onMoveClick(direction);
@@ -606,6 +648,7 @@ patch(RemovePlugin.prototype, {
         const carouselEl = toRemoveEl.closest(".s_quotes_carousel_wrapper .carousel");
         const nextTarget = super.removeCurrentTarget(toRemoveEl, optionsTargetEls);
         triggerQuotesCarouselRebuild(carouselEl);
+        this.dependencies.builderOptions.setNextTarget(nextTarget);
         return nextTarget;
     },
 });
@@ -614,7 +657,27 @@ patch(ClonePlugin.prototype, {
     async cloneElement(el, options = {}) {
         const cloneEl = await super.cloneElement(el, options);
         const carouselEl = cloneEl.closest(".s_quotes_carousel_wrapper .carousel");
+        if (!carouselEl) {
+            return cloneEl;
+        }
+        const numberOfElements = carouselEl.dataset.numberOfElements;
+        const scrollMode = carouselEl.dataset.scrollMode;
+        if (numberOfElements === "1" || !cloneEl.dataset.index || scrollMode === "single") {
+            updateSlideIndex(carouselEl);
+            return cloneEl;
+        }
         triggerQuotesCarouselRebuild(carouselEl);
+        const direction =
+            cloneEl.dataset.index / parseInt(numberOfElements, 10) ===
+            Math.floor(cloneEl.dataset.index / parseInt(numberOfElements, 10));
+        direction &&
+            (await slide(
+                carouselEl,
+                this.dependencies["builderOptions"],
+                this.slideTimestamp,
+                "next"
+            ));
+        this.dependencies.builderOptions.setNextTarget(cloneEl);
         return cloneEl;
     },
 });
