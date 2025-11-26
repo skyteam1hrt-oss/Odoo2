@@ -604,12 +604,13 @@ class EventEvent(models.Model):
                 if date_details[0] != 'scheduled':
                     current_date = date_details[1]
 
-        search_fields = ['name']
-        fetch_fields = ['name', 'website_url', 'address_name']
+        search_fields = ['name', 'tag_ids.name']
+        fetch_fields = ['name', 'website_url', 'address_name', 'tag_ids']
         mapping = {
             'name': {'name': 'name', 'type': 'text', 'match': True},
             'website_url': {'name': 'website_url', 'type': 'text', 'truncate': False},
             'address_name': {'name': 'address_name', 'type': 'text', 'match': True},
+            'tags': {'name': 'tag_ids', 'type': 'tags', 'match': True}
         }
         if with_description:
             search_fields.append('subtitle')
@@ -652,4 +653,6 @@ class EventEvent(models.Model):
                     Markup('{} <i class="fa fa-long-arrow-right"></i> {}').format(begin, end)
                     if begin != end else begin
                 )
+        for i, data in enumerate(results_data, start=0):
+            data['tag_ids'] = self[i].tag_ids.read(['name'])
         return results_data
