@@ -25,9 +25,9 @@ class CustomerPortal(sale_portal.CustomerPortal):
                 'custom_product_template_attribute_value_id': pcav.custom_product_template_attribute_value_id.id,
                 'custom_value': pcav.custom_value,
             } for pcav in line.product_custom_attribute_value_ids],
-            'combinationInfo': line.product_id.product_tmpl_id.with_context(
-                website_sale_stock_get_quantity=True
-            )._get_combination_info(combination, line.product_id.id, line.product_uom_qty),
+            'combinationInfo': line.product_id.product_tmpl_id._get_combination_info(
+                combination, line.product_id.id, line.product_uom_qty
+            ),
         }
 
     @route(
@@ -40,9 +40,9 @@ class CustomerPortal(sale_portal.CustomerPortal):
         except (AccessError, MissingError):
             return request.redirect('/my')
 
-        currency = request.env['website'].get_current_website().currency_id
+        # currency = request.env['website'].get_current_website().currency_id
         result = {
-            'currency': currency.id,
+            # 'currency': currency.id,
             'products': [],
             'reasons': [{
                 'id': reason.id,
@@ -111,7 +111,7 @@ class CustomerPortal(sale_portal.CustomerPortal):
         }
 
         pdf = request.env['ir.actions.report'].sudo()._render_qweb_pdf(
-            'website_sale_stock.action_report_return_slip',
+            'sale_stock.action_report_return_slip',
             list(selected_products_per_delivery.keys()), data=return_data,
         )[0]
         pdfhttpheaders = [

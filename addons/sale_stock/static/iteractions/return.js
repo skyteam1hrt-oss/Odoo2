@@ -2,12 +2,12 @@ import { registry } from '@web/core/registry';
 import { Interaction } from '@web/public/interaction';
 import {
     ReturnOrderDialog
-} from '@website_sale_stock/js/return_order_dialog/return_order_dialog';
+} from '@sale_stock/js/return_order_dialog/return_order_dialog';
 
 export class returnOrder extends Interaction {
     static selector = '.o_portal_sale_sidebar';
     dynamicContent = {
-        '.o_wsale_return_button': { 't-on-click': this.onReturn },
+        '.o_return_button': { 't-on-click': this.onReturn },
     };
 
     async onReturn(ev) {
@@ -30,4 +30,4 @@ export class returnOrder extends Interaction {
 
 registry
     .category('public.interactions')
-    .add('website_sale.return_order', returnOrder);
+    .add('sale_stock.return_order', returnOrder);

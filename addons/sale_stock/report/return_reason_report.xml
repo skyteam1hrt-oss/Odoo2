@@ -45,7 +45,7 @@
     <menuitem
         id="menu_stock_return"
         name="Returns"
-        action="website_sale_stock.action_stock_picking_return_report"
+        action="sale_stock.action_stock_picking_return_report"
         parent="stock.menu_warehouse_report"
         sequence="350"
     />

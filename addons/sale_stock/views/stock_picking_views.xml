@@ -25,6 +25,9 @@
             <xpath expr="//field[@name='move_type']" position="before">
                 <field name="sale_id"/>
             </xpath>
+            <field name="origin" position="after">
+                <field name="return_reason" invisible="picking_type_code != 'incoming'"/>
+            </field>
         </field>
     </record>
 

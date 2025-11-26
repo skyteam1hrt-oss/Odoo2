@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
-    <t t-name="website_sale.ReturnOrderDialog">
-        <Dialog size="size" title="title" contentClass="'o_wsale_return_order_dialog'">
-            <table id="o_wsale_reorder_table" class="table table-sm oe_website_sale">
+    <t t-name="sale_stock.ReturnOrderDialog">
+        <Dialog size="size" title="title" contentClass="'o_return_order_dialog'">
+            <table id="o_reorder_table" class="table table-sm">
                 <thead class="bg-100">
-                    <tr id="o_wsale_reorder_header">
+                    <tr id="o_reorder_header">
                         <th class="text-start td-img">Product</th>
                         <!-- Product name + description -->
                         <th/>
@@ -14,7 +14,7 @@
                         <th class="text-end td-price">Price</th>
                     </tr>
                 </thead>
-                <tbody id="o_wsale_reorder_body" class="sale_tbody">
+                <tbody id="o_reorder_body" class="sale_tbody">
                     <t t-foreach="this.state.products" t-as="product" t-key="product_index">
                         <tr class="js_product">
                             <td t-if="product.has_image" class="td-img">

@@ -11,7 +11,7 @@ import { download } from '@web/core/network/download';
 
 export class ReturnOrderDialog extends Component {
     static components = { Dialog, QuantityButtons };
-    static template = 'website_sale.ReturnOrderDialog';
+    static template = 'sale_stock.ReturnOrderDialog';
     static props = {
         saleOrderId: Number,
         accessToken: String,

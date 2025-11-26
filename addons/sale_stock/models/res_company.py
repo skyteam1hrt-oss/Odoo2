@@ -7,9 +7,15 @@ from odoo import fields, models
 class ResCompany(models.Model):
     _inherit = 'res.company'
 
+    allow_spontaneous_returns = fields.Boolean(string="Allow Spontaneous Returns")
+    return_validity_days = fields.Integer(string="Return Validity days", default=15)
     security_lead = fields.Float(
         'Sales Safety Days', default=0.0, required=True,
         help="Margin of error for dates promised to customers. "
              "Products will be scheduled for procurement and delivery "
              "that many days earlier than the actual promised date, to "
              "cope with unexpected delays in the supply chain.")
+    
+    def get_detailed_address(self):
+        """ Return company address."""
+        return self.partner_id._display_address()
