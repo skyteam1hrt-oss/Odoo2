@@ -102,11 +102,11 @@ class MailTrackingDurationMixinCase(MailCommon):
             for record in records:
                 self.assertDictEqual(
                     record.duration_tracking, {
-                        'False': 30*60,  # no stage tracking
-                        str(self.stage_1.id): 5*60,
-                        str(self.stage_2.id): 115*60,
-                        str(self.stage_3.id): 70*60,
-                        str(self.stage_4.id): 220*60,
+                        'False': 30 * 60,  # no stage tracking
+                        str(self.stage_1.id): 5 * 60,
+                        str(self.stage_2.id): 115 * 60,
+                        str(self.stage_3.id): 70 * 60,
+                        str(self.stage_4.id): 220 * 60,
                     }
                 )
 
