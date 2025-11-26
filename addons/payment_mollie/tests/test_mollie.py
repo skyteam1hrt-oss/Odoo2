@@ -12,7 +12,6 @@ from odoo.addons.payment_mollie.tests.common import MollieCommon
 
 @tagged('post_install', '-at_install')
 class MollieTest(MollieCommon, PaymentHttpCommon):
-
     def test_payment_request_payload_values(self):
         tx = self._create_transaction(flow='redirect')
 
@@ -26,7 +25,7 @@ class MollieTest(MollieCommon, PaymentHttpCommon):
         'odoo.addons.payment_mollie.models.payment_transaction',
     )
     def test_webhook_notification_confirms_transaction(self):
-        """ Test the processing of a webhook notification. """
+        """Test the processing of a webhook notification."""
         tx = self._create_transaction('redirect')
         url = self._build_url(MollieController._webhook_url)
         with patch(
