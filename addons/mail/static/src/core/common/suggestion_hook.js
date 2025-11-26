@@ -6,7 +6,7 @@ import {
     generateSpecialMentionElement,
     generateThreadMentionElement,
 } from "@mail/utils/common/format";
-import { status, useComponent, useEffect, useState } from "@odoo/owl";
+import { status, useComponent, useEffect, useState, markup } from "@odoo/owl";
 import { ConnectionAbortedError } from "@web/core/network/rpc";
 import { useService } from "@web/core/utils/hooks";
 import { useDebounced } from "@web/core/utils/timing";
@@ -47,6 +47,26 @@ export class UseSuggestion {
                 this.composer.composerText,
                 this.composer.composerHtml,
             ]
+        );
+        useEffect(
+            () => {
+                const handleRemoveExternalMentions = () => {
+                    this.removeExternalMentions();
+                };
+
+                this.comp.env.bus.addEventListener(
+                    "remove-external-mentions",
+                    handleRemoveExternalMentions
+                );
+
+                return () => {
+                    this.comp.env.bus.removeEventListener(
+                        "remove-external-mentions",
+                        handleRemoveExternalMentions
+                    );
+                };
+            },
+            () => []
         );
     }
     /** @type {import("@mail/core/common/composer").Composer} */
@@ -235,12 +255,33 @@ export class UseSuggestion {
             this.composer.insertText(`${option.label} `, position);
         }
     }
+    removeExternalMentions() {
+        if (this.composer.mentionedPartners && this.composer.mentionedPartners.length > 0) {
+            const externalPartners = this.composer.mentionedPartners.filter(
+                (partner) => partner.partner_share
+            );
+            this.composer.mentionedPartners = this.composer.mentionedPartners.filter(
+                (partner) => !partner.partner_share
+            );
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(this.composer.composerHtml, "text/html");
+
+            for (const partner of externalPartners) {
+                doc.querySelectorAll(`a.o_mail_redirect[data-oe-id="${partner.id}"]`).forEach(
+                    (link) => link.replaceWith(link.textContent)
+                );
+            }
+            this.composer.composerHtml = markup(doc.body.innerHTML);
+        }
+        this.clearSearch();
+    }
     update() {
         if (!this.search.delimiter) {
             return;
         }
         const { type, suggestions } = this.suggestionService.searchSuggestions(this.search, {
             thread: this.thread,
+            composerType: this.comp.props.type,
         });
         if (!suggestions.length) {
             this.state.items = undefined;
@@ -265,6 +306,7 @@ export class UseSuggestion {
             await this.suggestionService.fetchSuggestions(this.search, {
                 thread: this.thread,
                 abortSignal: this.abortController.signal,
+                composerType: this.comp.props.type,
             });
         } catch (e) {
             this.lastFetchedSearch = null;

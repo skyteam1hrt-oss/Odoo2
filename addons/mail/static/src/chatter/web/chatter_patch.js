@@ -438,6 +438,7 @@ patch(Chatter.prototype, {
     toggleComposer(mode = false, { force = false } = {}) {
         this.closeSearch();
         const toggle = async () => {
+            const prevMode = this.state.composerType;
             if (!force && this.state.composerType === mode) {
                 this.state.composerType = false;
             } else {
@@ -445,6 +446,9 @@ patch(Chatter.prototype, {
                     await this.updateRecipients(this.props.record, mode);
                 }
                 this.state.composerType = mode;
+                if (prevMode === "message" && mode === "note") {
+                    this.env.bus.trigger("remove-external-mentions");
+                }
             }
         };
         if (this.state.thread.id) {
