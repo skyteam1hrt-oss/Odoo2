@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import base64
 import binascii
+import collections
 import concurrent.futures
 import contextlib
 import difflib
+import hashlib
 import importlib
 import inspect
 import itertools
@@ -20,6 +22,8 @@ import os
 import pathlib
 import platform
 import pprint
+from abc import ABC, abstractmethod
+
 import psutil
 import re
 import shutil
@@ -1279,10 +1283,11 @@ class ChromeBrowser:
             raise unittest.SkipTest("websocket-client module is not installed")
         self.user_data_dir = tempfile.mkdtemp(suffix='_chrome_odoo')
 
+        self.processors: list[Processor] = []
+        if 'css-usage' in odoo.tools.config['dev_mode']:
+            self.processors.append(StyleTracker(self, ""))
         if scs := odoo.tools.config['screencasts']:
-            self.screencaster = Screencaster(self, scs)
-        else:
-            self.screencaster = NoScreencast()
+            self.processors.append(Screencaster(self, scs))
 
         if os.name == 'posix':
             self.sigxcpu_handler = signal.getsignal(signal.SIGXCPU)
@@ -1312,7 +1317,6 @@ class ChromeBrowser:
             'Runtime.consoleAPICalled': self._handle_console,
             'Runtime.exceptionThrown': self._handle_exception,
             'Page.frameStoppedLoading': self._handle_frame_stopped_loading,
-            'Page.screencastFrame': self.screencaster,
         }
         self._receiver = threading.Thread(
             target=self._receive,
@@ -1349,7 +1353,8 @@ class ChromeBrowser:
         # method may be called during `_open_websocket`
         if hasattr(self, 'ws'):
             try:
-                self.screencaster.stop()
+                for processor in reversed(self.processors):
+                    processor.stop()
 
                 self._websocket_request('Page.stopLoading')
                 self._websocket_request('Runtime.evaluate', params={'expression': """
@@ -1858,18 +1863,22 @@ which leads to stray network requests and inconsistencies."""
             # if the runcode was a promise which took some time to execute,
             # discount that from the timeout
             if self._result.result(time.time() - start + timeout) and not self.had_failure:
+                for processor in self.processors:
+                    processor.on_success()
                 return
         except CancelledError:
             # regular-ish shutdown
             return
         except ChromeBrowserException:
-            self.screencaster.save()
+            for processor in self.processors:
+                processor.on_error()
             raise
         except Exception as e:
             err = e
 
         self.take_screenshot()
-        self.screencaster.save()
+        for processor in self.processors:
+            processor.on_error()
 
         if isinstance(err, concurrent.futures.TimeoutError):
             raise ChromeBrowserException('Script timeout exceeded') from err
@@ -1961,21 +1970,27 @@ which leads to stray network requests and inconsistencies."""
             return m[0]
         return replacer
 
-class NoScreencast:
+
+class Processor(ABC):
+    @abstractmethod
+    def __init__(self, browser: ChromeBrowser, directory: str):
+        pass
+
+    @abstractmethod
     def start(self):
         pass
 
+    @abstractmethod
     def stop(self):
         pass
 
-    def save(self):
+    def on_success(self):
         pass
 
-    def __call__(self, sessionId, data, metadata):
+    def on_error(self):
         pass
 
-
-class Screencaster:
+class Screencaster(Processor):
     def __init__(self, browser: ChromeBrowser, directory: str):
         self.stopped = False
         self.browser: ChromeBrowser = browser
@@ -1988,6 +2003,7 @@ class Screencaster:
 
     def start(self):
         self._logger.info('Starting screencast')
+        self.browser._handlers['Page.screencastFrame'] = self
         self.browser._websocket_send('Page.startScreencast')
 
     def __call__(self, sessionId, data, metadata):
@@ -2011,7 +2027,7 @@ class Screencaster:
         if self.frames_dir.is_dir():
             shutil.rmtree(self.frames_dir, ignore_errors=True)
 
-    def save(self):
+    def on_error(self):
         if self.stopped:
             return
         self.browser._websocket_send('Page.stopScreencast')
@@ -2059,6 +2075,47 @@ class Screencaster:
             concat_script_path.unlink()
             shutil.rmtree(self.frames_dir, ignore_errors=True)
             self._logger.runbot('Screencast in: %s', outfile)
+
+
+class StyleTracker(Processor):
+    def __init__(self, browser: ChromeBrowser, directory: str):
+        self.browser = browser
+
+    def start(self):
+        @run
+        def _enable_tracker():
+            yield self.browser._websocket_send("DOM.enable", with_future=True)
+            yield self.browser._websocket_send("CSS.enable", with_future=True)
+            self.browser._websocket_send("CSS.startRuleUsageTracking")
+
+    def stop(self):
+        spans = collections.defaultdict(list)
+        for rule in self.browser._websocket_request("CSS.stopRuleUsageTracking")['ruleUsage']:
+            assert rule['used']
+            id = rule.get('styleSheetId')
+            if not id:
+                # browser or user stylesheet
+                continue
+            spans[id].append((rule['startOffset'], rule['endOffset']))
+        logger = _logger.getChild('css-tracker')
+        for stylesheet, offsets in spans.items():
+            stylesheet_text = self.browser._websocket_request(
+                'CSS.getStyleSheetText',
+                params={'styleSheetId': stylesheet},
+            )['text']
+            h = hashlib.sha1(stylesheet_text.encode()).hexdigest()
+            a = self.browser.test_case.env['ir.attachment'].search([('checksum', '=', h)])
+            offsets.sort()
+            spans = [(0, 0)]
+            for start, end in offsets:
+                inter = stylesheet_text[spans[-1][1]:start]
+                if not inter or inter.isspace():
+                    spans.append((spans.pop()[0], end))
+                else:
+                    spans.append((start, end))
+            if spans[:1] == [(0, 0)]:
+                spans.pop(0)
+            logger.runbot("%s %s", a.url, json.dumps(spans))
 
 
 @lru_cache(1)
@@ -2444,7 +2501,8 @@ class HttpCase(TransactionCase):
                 url = urlunsplit(parsed._replace(query=urlencode(qs)))
             self._logger.info('Open "%s" in browser', url)
 
-            browser.screencaster.start()
+            for processor in browser.processors:
+                processor.start()
             if cookies:
                 for name, value in cookies.items():
                     browser.set_cookie(name, value, '/', HOST)
