@@ -72,7 +72,7 @@
             <we-button title="Remove Cover" data-remove-cover-image="" data-no-preview="true" class="fa fa-trash-o fa-fw o_we_bg_danger" data-name="remove_cover_image_opt"/>
         </we-row>
 
-        <we-select string="Ratio" data-apply-to=".o_card_img_wrapper" class="o_we_sublevel_1">
+        <we-select string="Ratio" data-apply-to=">.o_card_img_wrapper" class="o_we_sublevel_1">
             <we-button data-select-class="">Image default</we-button>
             <we-button data-select-class="ratio ratio-1x1">Square</we-button>
             <we-button data-select-class="ratio ratio-4x3" data-dependencies="card_img_top_opt">Landscape - 4/3</we-button>
