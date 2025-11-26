@@ -31,9 +31,7 @@ class TestReplenishWizard(PurchaseTestCommon):
         })
 
         # Additional Values required by the replenish wizard
-        cls.uom_unit = cls.env.ref('uom.product_uom_unit')
         cls.uom_pack_6 = cls.env.ref('uom.product_uom_pack_6')
-        cls.wh = cls.env['stock.warehouse'].search([('company_id', '=', cls.env.user.id)], limit=1)
 
     def test_replenish_buy_1(self):
         """ Set a quantity to replenish via the "Buy" route and check if
@@ -41,7 +39,7 @@ class TestReplenishWizard(PurchaseTestCommon):
         """
         self.product_uom_qty = 42
         # Even though product1 doesn't have the 'Buy' route enabled, as it is enable through the wh it should pick it up regardless.
-        self.wh.buy_to_resupply = True
+        self.warehouse_1.buy_to_resupply = True
         self.product1.route_ids = [Command.clear()]
 
         replenish_wizard = self.env['product.replenish'].with_context(default_product_tmpl_id=self.product1.product_tmpl_id.id).create({
@@ -49,10 +47,10 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': self.product1.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': self.product_uom_qty,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -101,10 +99,10 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': product_to_buy.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': 10,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -159,10 +157,10 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': product_to_buy.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': 10,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -207,10 +205,10 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': product_to_buy.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': 10,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -259,10 +257,10 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': product_to_buy.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': 10,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -297,7 +295,7 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': self.product1.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': 1,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
         })
         generated_picking = replenish_wizard.launch_replenishment()
         links = generated_picking.get("params", {}).get("links")
@@ -338,7 +336,7 @@ class TestReplenishWizard(PurchaseTestCommon):
                 'product_tmpl_id': product_to_buy.product_tmpl_id.id,
                 'product_uom_id': self.uom_unit.id,
                 'quantity': 1,
-                'warehouse_id': self.wh.id,
+                'warehouse_id': self.warehouse_1.id,
                 'route_id': self.route_buy.id,
             })
             wizard.supplier_id = supplier_no_delay
@@ -375,7 +373,7 @@ class TestReplenishWizard(PurchaseTestCommon):
                 'product_tmpl_id': product_to_buy.product_tmpl_id.id,
                 'product_uom_id': self.uom_unit.id,
                 'quantity': 1,
-                'warehouse_id': self.wh.id,
+                'warehouse_id': self.warehouse_1.id,
                 'route_id': self.route_buy.id,
             })
             wizard.supplier_id = supplier1
@@ -407,7 +405,7 @@ class TestReplenishWizard(PurchaseTestCommon):
                 'product_tmpl_id': product_to_buy.product_tmpl_id.id,
                 'product_uom_id': self.uom_unit.id,
                 'quantity': 1,
-                'warehouse_id': self.wh.id,
+                'warehouse_id': self.warehouse_1.id,
                 'route_id': self.route_buy.id,
             })
             wizard.supplier_id = supplier
@@ -434,7 +432,7 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': product.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': 1,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
             'route_id': self.route_buy.id,
         })
         replenish_wizard.launch_replenishment()
@@ -446,7 +444,7 @@ class TestReplenishWizard(PurchaseTestCommon):
         self.assertEqual(last_po_id.order_line.price_unit, 0)
 
     def test_correct_supplier(self):
-        self.env['stock.warehouse'].search([], limit=1).reception_steps = 'two_steps'
+        self.warehouse_1.reception_steps = 'two_steps'
         product = self.env['product.product'].create({
             'name': 'Product',
             'route_ids': [Command.set([self.route_buy.id])],
@@ -474,7 +472,7 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': product.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': 1,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
             'route_id': self.route_buy.id,
             'supplier_id': product.seller_ids[2].id  # partner_b price 100$
         })
@@ -499,7 +497,7 @@ class TestReplenishWizard(PurchaseTestCommon):
         """ Test that the replenish order has the correct supplier in a replenish between
         warehouses of the same company.
         """
-        main_warehouse = self.wh
+        main_warehouse = self.warehouse_1
         second_warehouse = self.env['stock.warehouse'].create({
             'name': 'Second Warehouse',
             'code': 'WH02',
@@ -529,7 +527,7 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': self.fuzzy_drink.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': 10,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
             'route_id': self.env.ref('purchase_stock.route_warehouse0_buy').id,
             'supplier_id': self.fuzzy_drink.seller_ids[1].id,  # pricelist with uom "Pack of 6"
         })
@@ -547,7 +545,7 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': self.fuzzy_drink.product_tmpl_id.id,
             'product_uom_id': self.uom_unit.id,
             'quantity': 15,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
             'route_id': self.env.ref('purchase_stock.route_warehouse0_buy').id,
             'supplier_id': self.fuzzy_drink.seller_ids[1].id,  # pricelist with uom "Pack of 6"
         })
@@ -565,7 +563,7 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': self.fuzzy_drink.product_tmpl_id.id,
             'product_uom_id': self.uom_pack_6.id,
             'quantity': 1,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
             'route_id': self.env.ref('purchase_stock.route_warehouse0_buy').id,
             'supplier_id': self.fuzzy_drink.seller_ids[1].id,  # pricelist with uom "Pack of 6"
         })
@@ -583,7 +581,7 @@ class TestReplenishWizard(PurchaseTestCommon):
             'product_tmpl_id': self.fuzzy_drink.product_tmpl_id.id,
             'product_uom_id': self.uom_pack_6.id,
             'quantity': 2,
-            'warehouse_id': self.wh.id,
+            'warehouse_id': self.warehouse_1.id,
             'route_id': self.env.ref('purchase_stock.route_warehouse0_buy').id,
             'supplier_id': self.fuzzy_drink.seller_ids[0].id,  # pricelist with uom "Unit"
         })
