@@ -542,6 +542,8 @@ class HrExpense(models.Model):
 
     def _prepare_base_line_for_taxes_computation(self, **kwargs):
         self.ensure_one()
+        if 'price_unit' in kwargs:
+            kwargs['price_unit'] = kwargs.get('price_unit') or self.total_amount
         return self.env['account.tax']._prepare_base_line_for_taxes_computation(
             self,
             **{
