@@ -1,6 +1,9 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from functools import partial
+
 from odoo import models, fields
+from odoo.tools import OrderedSet
 from odoo.addons.mail.tools.discuss import Store
 
 
@@ -8,6 +11,43 @@ class IrAttachment(models.Model):
     _inherit = "ir.attachment"
 
     voice_ids = fields.One2many("discuss.voice.metadata", "attachment_id")
+
+    def _check_access(self, operation):
+        res = super()._check_access(operation)
+
+        if operation not in ("write", "unlink"):
+            return res
+        if self.env.is_system():
+            return res
+
+        remaining = self
+        error_func = None
+        forbidden_ids = OrderedSet()
+        if res:
+            forbidden, error_func = res
+            remaining -= forbidden
+            forbidden_ids.update(forbidden._ids)
+
+        channel_attachments_sudo = remaining.sudo().filtered(lambda a: a.res_model == "discuss.channel")
+        if not channel_attachments_sudo:
+            return res
+
+        channels = self.env["discuss.channel"].browse(channel_attachments_sudo.mapped("res_id"))
+        channel_by_id = {c.id: c for c in channels}
+        for attachment in channel_attachments_sudo:
+            if any(message.author_id == self.env.user.partner_id for message in attachment.message_ids):
+                continue
+            if channel_by_id[attachment.res_id].self_member_id.sudo().channel_role in ("admin", "owner"):
+                continue
+            forbidden_ids.add(attachment.id)
+
+        if forbidden_ids:
+            forbidden = self.browse(forbidden_ids)
+            if error_func is None:
+                error_func = partial(forbidden._make_access_error, operation)
+            return forbidden, error_func
+
+        return res
 
     def _bus_channel(self):
         self.ensure_one()
