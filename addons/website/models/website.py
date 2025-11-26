@@ -249,8 +249,13 @@ class Website(models.Model):
     def _compute_menu(self):
         # prefetch all accessible menus at once
         all_menus = self.env['website.menu'].search_fetch(Domain('website_id', 'in', self.ids))
-
+        main = self.env.ref('website.main_menu', raise_if_not_found=False)
         for website in self:
+            if main:
+                if w_main := main.replica_ids.filtered(lambda r: r.website_id == website)[:1]:
+                    website.menu_id = w_main
+                    continue
+
             menus = all_menus.filtered(lambda m: m.website_id == website)
 
             # use field parent_id (1 query) to determine field child_id (2 queries by level)"
@@ -266,7 +271,7 @@ class Website(models.Model):
             menus.mapped('is_visible')
 
             top_menus = menus.filtered(lambda m: not m.parent_id)
-            website.menu_id = top_menus[:1].id
+            website.menu_id = top_menus[:1]
 
     @api.depends('custom_blocked_third_party_domains')
     def _compute_blocked_third_party_domains(self):
@@ -1171,6 +1176,7 @@ class Website(models.Model):
             new_menu = menu.copy({
                 'parent_id': t_menu.id,
                 'website_id': self.id,
+                'original_id': menu.id,
             })
             for submenu in menu.child_id:
                 copy_menu(submenu, new_menu)
@@ -1178,6 +1184,7 @@ class Website(models.Model):
             new_top_menu = top_menu.copy({
                 'name': _('Top Menu for Website %s', website.id),
                 'website_id': website.id,
+                'original_id': top_menu.id,
             })
             for submenu in top_menu.child_id:
                 copy_menu(submenu, new_top_menu)
