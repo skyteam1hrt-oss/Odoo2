@@ -14,13 +14,6 @@
                     </td>
                     <td width="100%">
                         <BuilderTextInput
-                            t-if="item.media"
-                            action="'editRecordedSocialMediaLink'"
-                            actionParam="item.media"
-                            placeholder="`https://${item.media}.com/your-page`"
-                        />
-                        <BuilderTextInput
-                            t-else=""
                             action="'editSocialMediaLink'"
                             attributeAction="'href'"
                             applyTo="`a:nth-of-type(${item.domPosition})`"
