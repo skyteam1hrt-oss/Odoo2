@@ -29,6 +29,32 @@ class StockPicking(models.Model):
         for picking in self:
             picking.delay_pass = picking.purchase_id.date_order if picking.purchase_id else fields.Datetime.now()
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        pickings = super().create(vals_list)
+        for idx, picking in enumerate(pickings):
+            po = self.env['purchase.order']
+            vals = vals_list[idx] if idx < len(vals_list) else {}
+            if vals.get('reference_ids'):
+                ref_ids = vals['reference_ids']
+                # Case 1: Command format - [(<Command.SET: 6>, 0, [176])]
+                if isinstance(ref_ids, list) and ref_ids:
+                    for command in ref_ids:
+                        if command[0] == 6 and len(command) >= 3:
+                            references = self.env['stock.reference'].browse(command[2])
+                            po = references.purchase_ids[:1]
+                            break
+                # Case 2: Recordset format - stock.reference(176,)
+                elif hasattr(ref_ids, 'purchase_ids'):
+                    po = ref_ids.purchase_ids[:1]
+            # Case 3: reference_ids not in vals for return pickings
+            if not po and self.reference_ids:
+                po = self.reference_ids.purchase_ids[:1]
+            # Propagate priority from PO to picking
+            if po and po.priority:
+                picking.priority = po.priority
+        return pickings
+
     @api.model
     def _search_days_to_arrive(self, operator, value):
         return [('date_done', operator, value)]
