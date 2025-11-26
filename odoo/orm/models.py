@@ -3571,6 +3571,187 @@ class BaseModel(metaclass=MetaModel):
 
         return None
 
+    @typing.final
+    def _delete_cascade_ondelete(self):
+        cascade_deleted = []
+        cascade_nulls = defaultdict(OrderedSet)
+
+        fields_to_check = self.env.transaction.registry.targeting_fields.get(self._name, ())
+        for (model_name, ondelete), fields in groupby(fields_to_check, lambda f: (f.model_name, f.ondelete)):
+            model = self.env[model_name]
+            domain = Domain.OR(
+                Domain(field.name, 'in', self.ids)
+                for field in fields
+            )
+            records_impacted = model.sudo().search(domain, order='id')
+            if not records_impacted:
+                continue
+
+            if ondelete == 'cascade':
+                cascade_deleted.append(records_impacted)
+            elif ondelete == 'set null':
+                for field in fields:
+                    cascade_nulls[field].update(records_impacted._ids)
+
+        return cascade_deleted, cascade_nulls
+
+    def _delete_cascade_extra(self) -> list[BaseModel]:
+        to_delete = []
+        ids = self.ids
+
+        # Removing the ir_model_data reference if the record being deleted
+        # is a record created by xml/csv file, as these are not connected
+        # with real database foreign keys, and would be dangling references.
+        Data = self.env['ir.model.data'].sudo().with_context({})
+        to_delete.append(
+            Data.search([('model', '=', self._name), ('res_id', 'in', ids)])
+        )
+
+        # Simulate discard_records
+        Defaults = self.env['ir.default'].sudo()
+        json_ids = tuple(json.dumps(id) for id in ids)
+        to_delete.append(
+            Defaults.search([
+                ('field_id.ttype', '=', 'many2one'),
+                ('field_id.relation', '=', self._name),
+                ('json_value', 'in', json_ids),
+            ], order='id'),
+        )
+        # don't allow fallback value in ir.default for many2one company dependent fields to be deleted
+        # Exception: when MODULE_UNINSTALL_FLAG, these fallbacks can be deleted by Defaults.discard_records(records)
+        from odoo.addons.base.models.ir_model import MODULE_UNINSTALL_FLAG
+        if (many2one_fields := self.env.registry.many2one_company_dependents[self._name]) and not self.env.context.get(MODULE_UNINSTALL_FLAG):
+            IrModelFields = self.env["ir.model.fields"]
+            field_ids = tuple(IrModelFields._get_ids(field.model_name).get(field.name) for field in many2one_fields)
+            if default := Defaults.search([('field_id', 'in', field_ids), ('json_value', 'in', json_ids)], limit=1, order='id'):
+                ir_field = default.field_id.sudo()
+                field = self.env[ir_field.model]._fields[ir_field.name]
+                record = self.browse(json.loads(default.json_value))
+                raise UserError(_('Unable to delete %(record)s because it is used as the default value of %(field)s', record=record, field=field))
+        for field in many2one_fields:
+            model = self.env[field.model_name]
+            if field.ondelete == 'restrict' and not self.env.context.get(MODULE_UNINSTALL_FLAG):
+                if res := self.env.execute_query(SQL(
+                    """
+                    SELECT id, %(field)s
+                    FROM %(table)s
+                    WHERE %(field)s IS NOT NULL
+                    AND %(field)s @? %(jsonpath)s
+                    ORDER BY id
+                    LIMIT 1
+                    """,
+                    table=SQL.identifier(model._table),
+                    field=SQL.identifier(field.name),
+                    jsonpath=f"$.* ? ({' || '.join(f'@ == {id_}' for id_ in ids)})",
+                )):
+                    on_restrict_id, field_json = res[0]
+                    to_delete_id = next(iter(id_ for id_ in field_json.values()))
+                    on_restrict_record = model.browse(on_restrict_id)
+                    to_delete_record = self.browse(to_delete_id)
+                    raise UserError(_('You cannot delete %(to_delete_record)s, as it is used by %(on_restrict_record)s',
+                                        to_delete_record=to_delete_record, on_restrict_record=on_restrict_record))
+
+        Attachment = self.env['ir.attachment'].sudo().with_context(skip_res_field_check=True)
+        to_delete.append(Attachment.search([('res_model', '=', self._name), ('res_id', 'in', ids)]))
+
+        return to_delete
+
+    @typing.final
+    def _delete_collect_records(self):
+        explicitly_delete_res = defaultdict(OrderedSet)
+        implicited_delete_res = defaultdict(OrderedSet)  # Delete by PostgreSQL because of self + explicitly_delete
+        to_nullify_res = defaultdict(OrderedSet)
+
+        # Stack with dict to batch recursion as much as possible
+        stack_todo = defaultdict(OrderedSet, {self._name: OrderedSet(self.ids)})
+        done = defaultdict(set)
+
+        while stack_todo:
+            model_name = next(iter(stack_todo))  # TODO reversed maybe ?
+            ids_todo = stack_todo.pop(model_name)
+
+            done_set = done[model_name]
+            ids_todo = tuple(id_ for id_ in ids_todo if id_ not in done_set)
+            if not ids_todo:
+                continue
+
+            done_set.update(ids_todo)
+            records = self.env[model_name].browse(ids_todo)
+
+            implicited_delete, to_nullify = records._delete_cascade_ondelete()
+            for records in implicited_delete:
+                if not records:
+                    continue
+                model_name = records._name
+                ids = records._ids
+
+                implicited_delete_res[model_name].update(ids)
+                stack_todo[model_name].update(ids)
+
+            for rec_model_name, ids in to_nullify.items():
+                to_nullify_res[rec_model_name].update(ids)
+
+            explicitly_delete = records._delete_cascade_extra()
+            for records in explicitly_delete:
+                if not records:
+                    continue
+                model_name = records._name
+                ids = records._ids
+
+                explicitly_delete_res[model_name].update(ids)
+                stack_todo[model_name].update(ids)
+
+        return explicitly_delete_res, implicited_delete_res, to_nullify_res
+
+    def _delete_pre_hook(self) -> dict:
+        return {}
+
+    def _delete_post_hook(self, kwargs: dict):
+        """ Really delete the record on database, must be respected in all case """
+        ids = self._ids
+
+        from odoo.addons.base.models.ir_model import MODULE_UNINSTALL_FLAG  # noqa: PLC0415
+        # on delete set null/restrict for jsonb company dependent many2one
+        many2one_fields = self.env.registry.many2one_company_dependents[self._name]
+        for field in many2one_fields:
+            model = self.env[field.model_name]
+            if field.ondelete == 'restrict' and not self.env.context.get(MODULE_UNINSTALL_FLAG):
+                continue
+            res = self.env.execute_query(SQL(
+                """
+                UPDATE %(table)s
+                SET %(field)s = (
+                    SELECT jsonb_object_agg(
+                        key,
+                        CASE
+                            WHEN value::int4 in %(ids)s THEN NULL
+                            ELSE value::int4
+                        END)
+                    FROM jsonb_each_text(%(field)s)
+                )
+                WHERE %(field)s IS NOT NULL AND %(field)s @? %(jsonpath)s
+                RETURNING %(table)s."id"
+                """,
+                table=SQL.identifier(model._table),
+                field=SQL.identifier(field.name, to_flush=field),
+                ids=ids,
+                jsonpath=f"$.* ? ({' || '.join(f'@ == {id_}' for id_ in ids)})",
+            ))
+            model.browse(id_ for id_, in res).invalidate_recordset([field.name])
+
+        # Invalidate the cache of self
+        self.invalidate_recordset(flush=False)
+        # Invalidate many2many towards my model
+        for m2m_to_invalidate in self.env.transaction.registry.many2many_targeting.get(self._name, ()):
+            self.env[m2m_to_invalidate.model_name].invalidate_model([m2m_to_invalidate.name])
+        # Also unflag dirty value of deleted records
+        for field in self._fields.values():
+            if field in self.env._field_dirty:
+                self.env._field_dirty[field].difference_update(ids)
+
+        if cache_name := self._clear_cache_name:
+            self.env.registry.clear_cache(cache_name)
+
     def unlink(self) -> typing.Literal[True]:
         """ Delete the records in ``self``.
 
@@ -3581,133 +3762,71 @@ class BaseModel(metaclass=MetaModel):
             return True
 
         self.check_access('unlink')
+        # TODO: for cascade deletion ?
+
+        from time import time_ns
+        s = time_ns()
+
+        explicitly_delete, implicited_delete, to_nullify = self._delete_collect_records()
+
+        print(f"Time to collect records: {(time_ns() - s) / 1_000_000} ms")
+
+        explicitly_delete[self._name].update(self.ids)
+
+        records_delete = defaultdict(OrderedSet, explicitly_delete)
+        for model_name, ids in implicited_delete.items():
+            records_delete[model_name].update(ids)
+        records_delete = [
+            self.env[model_name].browse(ids)
+            for model_name, ids in records_delete.items()
+        ]
 
         from odoo.addons.base.models.ir_model import MODULE_UNINSTALL_FLAG
-        for func in self._ondelete_methods:
-            # func._ondelete is True if it should be called during uninstallation
-            if func._ondelete or not self.env.context.get(MODULE_UNINSTALL_FLAG):
-                func(self)
+        for records in records_delete:
+            for func in records._ondelete_methods:
+                # func._ondelete is True if it should be called during uninstallation
+                if func._ondelete or not records.env.context.get(MODULE_UNINSTALL_FLAG):
+                    func(records)  # TODO: return callback ondelete instead of _pre_hook
 
-        # TOFIX: this avoids an infinite loop when trying to recompute a
-        # field, which triggers the recomputation of another field using the
-        # same compute function, which then triggers again the computation
-        # of those two fields
-        for field in self._fields.values():
-            self.env.remove_to_compute(field, self)
+        kwargs = []
+        for records in records_delete:
+            kwargs.append(records._delete_pre_hook())
 
-        self.env.flush_all()
+        # self.env.flush_all()
 
-        cr = self.env.cr
-        Data = self.env['ir.model.data'].sudo().with_context({})
-        Defaults = self.env['ir.default'].sudo()
-        Attachment = self.env['ir.attachment'].sudo()
-        ir_model_data_unlink = Data
-        ir_attachment_unlink = Attachment
+        protecting_info = [
+            (records._fields.values(), records) for records in records_delete
+        ]
+        with self.env.protecting(protecting_info):
+            # mark fields that depend on 'self' to recompute them after 'self' has
+            # been deleted (like updating a sum of lines after deleting one line)
+            for records in records_delete:
+                records.modified(records._fields, before=True)
+            for field, record_ids in to_nullify.items():
+                records = self.env[field.model_name].browse(record_ids)
+                records.modified([field.name], before=True)
 
-        # mark fields that depend on 'self' to recompute them after 'self' has
-        # been deleted (like updating a sum of lines after deleting one line)
-        with self.env.protecting(self._fields.values(), self):
-            self.modified(self._fields, before=True)
+            # After the modified since modified might use computed field
+            for records in records_delete:
+                for field in records._fields.values():
+                    self.env.remove_to_compute(field, records)
 
-        for sub_ids in split_every(cr.IN_MAX, self.ids):
-            records = self.browse(sub_ids)
+            # Real delete in DB
+            for model_name, ids in explicitly_delete.items():
+                model = self.env[model_name]
+                self.env.execute_query(SQL(
+                    'DELETE FROM %s WHERE "id" IN %s', SQL.identifier(model._table), tuple(ids),
+                ))
 
-            cr.execute(SQL(
-                "DELETE FROM %s WHERE id IN %s",
-                SQL.identifier(self._table), sub_ids,
-            ))
+            # Update the cache of many2one, becoming NULL
+            for field, record_ids in to_nullify.items():
+                records = self.env[field.model_name].browse(record_ids)
+                field._update_cache(records, None, dirty=False)
 
-            # Removing the ir_model_data reference if the record being deleted
-            # is a record created by xml/csv file, as these are not connected
-            # with real database foreign keys, and would be dangling references.
-            #
-            # Note: the following steps are performed as superuser to avoid
-            # access rights restrictions, and with no context to avoid possible
-            # side-effects during admin calls.
-            data = Data.search([('model', '=', self._name), ('res_id', 'in', sub_ids)])
-            ir_model_data_unlink |= data
+            for records, arg in zip(records_delete, kwargs):
+                records._delete_post_hook(arg)
 
-            # For the same reason, remove the relevant records in ir_attachment
-            # (the search is performed with sql as the search method of
-            # ir_attachment is overridden to hide attachments of deleted
-            # records)
-            cr.execute(SQL(
-                "SELECT id FROM ir_attachment WHERE res_model=%s AND res_id IN %s",
-                self._name, sub_ids,
-            ))
-            ir_attachment_unlink |= Attachment.browse(row[0] for row in cr.fetchall())
-
-            # don't allow fallback value in ir.default for many2one company dependent fields to be deleted
-            # Exception: when MODULE_UNINSTALL_FLAG, these fallbacks can be deleted by Defaults.discard_records(records)
-            if (many2one_fields := self.env.registry.many2one_company_dependents[self._name]) and not self.env.context.get(MODULE_UNINSTALL_FLAG):
-                IrModelFields = self.env["ir.model.fields"]
-                field_ids = tuple(IrModelFields._get_ids(field.model_name).get(field.name) for field in many2one_fields)
-                sub_ids_json_text = tuple(json.dumps(id_) for id_ in sub_ids)
-                if default := Defaults.search([('field_id', 'in', field_ids), ('json_value', 'in', sub_ids_json_text)], limit=1, order='id desc'):
-                    ir_field = default.field_id.sudo()
-                    field = self.env[ir_field.model]._fields[ir_field.name]
-                    record = self.browse(json.loads(default.json_value))
-                    raise UserError(_('Unable to delete %(record)s because it is used as the default value of %(field)s', record=record, field=field))
-
-            # on delete set null/restrict for jsonb company dependent many2one
-            for field in many2one_fields:
-                model = self.env[field.model_name]
-                if field.ondelete == 'restrict' and not self.env.context.get(MODULE_UNINSTALL_FLAG):
-                    if res := self.env.execute_query(SQL(
-                        """
-                        SELECT id, %(field)s
-                        FROM %(table)s
-                        WHERE %(field)s IS NOT NULL
-                        AND %(field)s @? %(jsonpath)s
-                        ORDER BY id
-                        LIMIT 1
-                        """,
-                        table=SQL.identifier(model._table),
-                        field=SQL.identifier(field.name),
-                        jsonpath=f"$.* ? ({' || '.join(f'@ == {id_}' for id_ in sub_ids)})",
-                    )):
-                        on_restrict_id, field_json = res[0]
-                        to_delete_id = next(iter(id_ for id_ in field_json.values()))
-                        on_restrict_record = model.browse(on_restrict_id)
-                        to_delete_record = self.browse(to_delete_id)
-                        raise UserError(_('You cannot delete %(to_delete_record)s, as it is used by %(on_restrict_record)s',
-                                          to_delete_record=to_delete_record, on_restrict_record=on_restrict_record))
-                else:
-                    self.env.execute_query(SQL(
-                        """
-                        UPDATE %(table)s
-                        SET %(field)s = (
-                            SELECT jsonb_object_agg(
-                                key,
-                                CASE
-                                    WHEN value::int4 in %(ids)s THEN NULL
-                                    ELSE value::int4
-                                END)
-                            FROM jsonb_each_text(%(field)s)
-                        )
-                        WHERE %(field)s IS NOT NULL
-                        AND %(field)s @? %(jsonpath)s
-                        """,
-                        table=SQL.identifier(model._table),
-                        field=SQL.identifier(field.name),
-                        ids=sub_ids,
-                        jsonpath=f"$.* ? ({' || '.join(f'@ == {id_}' for id_ in sub_ids)})",
-                    ))
-
-            # For the same reason, remove the defaults having some of the
-            # records as value
-            Defaults.discard_records(records)
-
-        # invalidate the *whole* cache, since the orm does not handle all
-        # changes made in the database, like cascading delete!
-        self.env.invalidate_all(flush=False)
-        if ir_model_data_unlink:
-            ir_model_data_unlink.unlink()
-        if ir_attachment_unlink:
-            ir_attachment_unlink.unlink()
-        if cache_name := self._clear_cache_name:
-            self.env.registry.clear_cache(cache_name)
-
+        # TODO: log cascade deletion ?
         # auditing: deletions are infrequent and leave no trace in the database
         _unlink.info('User #%s deleted %s records with IDs: %r', self.env.uid, self._name, self.ids)
 
