@@ -154,15 +154,16 @@ class AccountMove(models.Model):
             withholding_type = tipo_ritenuta.text if tipo_ritenuta is not None else "RT02"
             withholding_reason = reason.text if reason is not None else "A"
             withholding_percentage = -float(percentage.text if percentage is not None else "0.0")
-            withholding_tax = self._l10n_it_edi_search_tax_for_import(
-                company,
-                withholding_percentage,
-                ([('l10n_it_withholding_type', '=', withholding_type),
-                  ('l10n_it_withholding_reason', '=', withholding_reason)]
-                 + type_tax_use_domain),
-                vat_only=False)
-            if withholding_tax:
-                withholding_taxes.append(withholding_tax)
+            for extra_domain in [
+                [('l10n_it_withholding_type', '=', withholding_type),
+                 ('l10n_it_withholding_reason', '=', withholding_reason)] + type_tax_use_domain,
+                [('l10n_it_withholding_type', '=', withholding_type)] + type_tax_use_domain,
+            ]:
+                if withholding_tax := self._l10n_it_edi_search_tax_for_import(
+                    company, withholding_percentage, extra_domain, vat_only=False
+                ):
+                    withholding_taxes.append(withholding_tax)
+                    break
             else:
                 message_to_log.append(Markup("%s<br/>%s") % (
                     _("Withholding tax not found"),
