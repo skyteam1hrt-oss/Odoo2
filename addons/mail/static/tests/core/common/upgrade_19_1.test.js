@@ -11,7 +11,7 @@ import {
     startServer,
 } from "@mail/../tests/mail_test_helpers";
 import { makeRecordFieldLocalId } from "@mail/model/misc";
-import { toRawValue } from "@mail/utils/common/local_storage";
+import { LocalStorageEntry } from "@mail/utils/common/local_storage";
 import { Settings } from "@mail/core/common/settings_model";
 import { DiscussApp } from "@mail/core/public_web/discuss_app/discuss_app_model";
 import { DiscussAppCategory } from "@mail/discuss/core/public_web/discuss_app/discuss_app_category_model";
@@ -33,7 +33,7 @@ test("message sound is 'off'", async () => {
     });
     await contains("label:has(h5:contains('Message sound')) input:not(:checked)");
     const messageSoundKey = makeRecordFieldLocalId(Settings.localId(), "messageSound");
-    expect(localStorage.getItem(messageSoundKey)).toBe(toRawValue(false));
+    expect(new LocalStorageEntry(messageSoundKey).get()).toBe(false);
     expect(localStorage.getItem("mail.user_setting.message_sound")).toBe(null);
 });
 
@@ -53,7 +53,7 @@ test("use blur is 'on'", async () => {
         ".o-discuss-CallSettings-item:has(label:contains('Blur video background')) input:checked"
     );
     const useBlurKey = makeRecordFieldLocalId(Settings.localId(), "useBlur");
-    expect(localStorage.getItem(useBlurKey)).toBe(toRawValue(true));
+    expect(new LocalStorageEntry(useBlurKey).get()).toBe(true);
     expect(localStorage.getItem("mail_user_setting_use_blur")).toBe(null);
 });
 
@@ -70,11 +70,12 @@ test("member default open is 'off'", async () => {
         DiscussApp.localId(),
         "isMemberPanelOpenByDefault"
     );
-    expect(localStorage.getItem(isMemberPanelOpenByDefaultKey)).toBe(toRawValue(false));
+    const isMemberPanelOpenByDefaultEntry = new LocalStorageEntry(isMemberPanelOpenByDefaultKey);
+    expect(isMemberPanelOpenByDefaultEntry.get()).toBe(false);
     expect(localStorage.getItem("mail.user_setting.no_members_default_open")).toBe(null);
     await click(".o-mail-ActionList-button[title='Members']");
     await contains(".o-mail-ActionList-button[title='Members'].active"); // just to validate .active is correct selector
-    expect(localStorage.getItem(isMemberPanelOpenByDefaultKey)).toBe(null);
+    expect(isMemberPanelOpenByDefaultEntry.get()).toBe(undefined);
 });
 
 test("sidebar compact is 'on'", async () => {
@@ -83,7 +84,7 @@ test("sidebar compact is 'on'", async () => {
     await openDiscuss();
     await contains(".o-mail-DiscussSidebar.o-compact");
     const isSidebarCompact = makeRecordFieldLocalId(DiscussApp.localId(), "isSidebarCompact");
-    expect(localStorage.getItem(isSidebarCompact)).toBe(toRawValue(true));
+    expect(new LocalStorageEntry(isSidebarCompact).get()).toBe(true);
     expect(localStorage.getItem("mail.user_setting.discuss_sidebar_compact")).toBe(null);
 });
 
@@ -96,7 +97,7 @@ test("category 'Channels' is folded", async () => {
         DiscussAppCategory.localId("channels"),
         "is_open"
     );
-    expect(localStorage.getItem(channels_is_open)).toBe(toRawValue(false));
+    expect(new LocalStorageEntry(channels_is_open).get()).toBe(false);
     expect(localStorage.getItem("discuss_sidebar_category_folded_channels")).toBe(null);
 });
 
@@ -108,7 +109,7 @@ test("category 'Direct messages' is folded", async () => {
         ".o-mail-DiscussSidebarCategory:contains('Direct messages') .oi.oi-chevron-right"
     );
     const chats_is_open = makeRecordFieldLocalId(DiscussAppCategory.localId("chats"), "is_open");
-    expect(localStorage.getItem(chats_is_open)).toBe(toRawValue(false));
+    expect(new LocalStorageEntry(chats_is_open).get()).toBe(false);
     expect(localStorage.getItem("discuss_sidebar_category_folded_chats")).toBe(null);
 });
 
@@ -123,7 +124,7 @@ test("last active id of discuss app", async () => {
     await openDiscuss();
     await contains(".o-mail-Thread:contains('Welcome to #test')");
     const lastActiveId = makeRecordFieldLocalId(DiscussApp.localId(), "lastActiveId");
-    expect(localStorage.getItem(lastActiveId)).toBe(toRawValue(`discuss.channel_${channelId}`));
+    expect(new LocalStorageEntry(lastActiveId).get()).toBe(`discuss.channel_${channelId}`);
     expect(localStorage.getItem("mail.user_setting.discuss_last_active_id")).toBe(null);
 });
 
@@ -139,6 +140,6 @@ test("call auto focus is 'off", async () => {
     await contains(".o-dropdown-item:contains('Autofocus speaker')");
     // correct local storage values
     const useCallAutoFocusKey = makeRecordFieldLocalId(Settings.localId(), "useCallAutoFocus");
-    expect(localStorage.getItem(useCallAutoFocusKey)).toBe(toRawValue(false));
+    expect(new LocalStorageEntry(useCallAutoFocusKey).get()).toBe(false);
     expect(localStorage.getItem("mail_user_setting_disable_call_auto_focus")).toBe(null);
 });
