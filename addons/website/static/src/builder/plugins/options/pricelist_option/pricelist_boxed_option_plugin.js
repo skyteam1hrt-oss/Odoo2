@@ -2,14 +2,6 @@ import { Plugin } from "@html_editor/plugin";
 import { isElement } from "@html_editor/utils/dom_info";
 import { registry } from "@web/core/registry";
 import { BaseAddProductOption } from "@html_builder/plugins/add_product_option";
-import { BaseOptionComponent } from "@html_builder/core/utils";
-import { BorderConfigurator } from "@html_builder/plugins/border_configurator_option";
-
-export class PriceListBoxedDescriptionOption extends BaseOptionComponent {
-    static id = "price_list_boxed_description_option";
-    static template = "website.PriceListBoxedDescriptionOption";
-    static components = { BorderConfigurator };
-}
 
 export class AddProductPricelistBoxedOption extends BaseAddProductOption {
     static id = "add_product_pricelist_boxed_option";
@@ -44,9 +36,6 @@ export class PriceListBoxedOptionPlugin extends Plugin {
 }
 
 registry.category("website-plugins").add(PriceListBoxedOptionPlugin.id, PriceListBoxedOptionPlugin);
-registry
-    .category("builder-options")
-    .add(PriceListBoxedDescriptionOption.id, PriceListBoxedDescriptionOption);
 registry
     .category("builder-options")
     .add(AddProductPricelistBoxedOption.id, AddProductPricelistBoxedOption);

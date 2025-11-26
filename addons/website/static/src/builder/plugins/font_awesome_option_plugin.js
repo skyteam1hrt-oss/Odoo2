@@ -2,7 +2,6 @@ import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import { ClassAction } from "@html_builder/core/core_builder_action_plugin";
 import { BaseOptionComponent, useDomState } from "@html_builder/core/utils";
-import { BorderConfigurator } from "@html_builder/plugins/border_configurator_option";
 
 export class FontAwesomeOptionPlugin extends Plugin {
     static id = "fontAwesomeOptionPlugin";
@@ -26,7 +25,6 @@ export class FaResizeAction extends ClassAction {
 export class FontAwesomeOption extends BaseOptionComponent {
     static id = "font_awesome_option";
     static template = "website.FontAwesomeOption";
-    static components = { BorderConfigurator };
     setup() {
         super.setup();
         this.state = useDomState((editingElement) => {

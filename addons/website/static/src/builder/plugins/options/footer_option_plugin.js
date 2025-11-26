@@ -5,9 +5,6 @@ import { BuilderAction } from "@html_builder/core/builder_action";
 import { FooterTemplateChoice } from "./footer_template_option";
 import { reactive } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
-import { BaseOptionComponent } from "@html_builder/core/utils";
-import { BorderConfigurator } from "@html_builder/plugins/border_configurator_option";
-import { ShadowOption } from "@html_builder/plugins/shadow_option";
 
 /** @typedef {import("@odoo/owl").Component} Component */
 
@@ -22,13 +19,6 @@ import { ShadowOption } from "@html_builder/plugins/shadow_option";
  *     props: any,
  * }[]>)[]} footer_templates_providers
  */
-
-export class FooterBorderOption extends BaseOptionComponent {
-    static id = "footer_border_option";
-    static template = "website.FooterBorder";
-    static components = { BorderConfigurator, ShadowOption };
-}
-registry.category("builder-options").add(FooterBorderOption.id, FooterBorderOption);
 
 export class FooterOptionPlugin extends Plugin {
     static id = "footerOption";

@@ -2,14 +2,6 @@ import { Plugin } from "@html_editor/plugin";
 import { isElement } from "@html_editor/utils/dom_info";
 import { registry } from "@web/core/registry";
 import { BaseAddProductOption } from "@html_builder/plugins/add_product_option";
-import { BaseOptionComponent } from "@html_builder/core/utils";
-import { BorderConfigurator } from "@html_builder/plugins/border_configurator_option";
-
-export class PriceListCafeDescriptionOption extends BaseOptionComponent {
-    static id = "price_list_cafe_description_option";
-    static template = "website.PriceListCafeDescriptionOption";
-    static components = { BorderConfigurator };
-}
 
 export class AddProductPricelistCafeOption extends BaseAddProductOption {
     static id = "add_product_pricelist_cafe_option";
@@ -44,9 +36,6 @@ export class PriceListCafePlugin extends Plugin {
 }
 
 registry.category("website-plugins").add(PriceListCafePlugin.id, PriceListCafePlugin);
-registry
-    .category("builder-options")
-    .add(PriceListCafeDescriptionOption.id, PriceListCafeDescriptionOption);
 registry
     .category("builder-options")
     .add(AddProductPricelistCafeOption.id, AddProductPricelistCafeOption);

@@ -1,12 +1,9 @@
 import { BaseOptionComponent, useDomState } from "@html_builder/core/utils";
 import { registry } from "@web/core/registry";
-import { BorderConfigurator } from "@html_builder/plugins/border_configurator_option";
 
 export class ImageGalleryOption extends BaseOptionComponent {
     static id = "image_gallery_option";
     static template = "website.ImageGalleryOption";
-
-    static components = { BorderConfigurator };
 
     setup() {
         super.setup();

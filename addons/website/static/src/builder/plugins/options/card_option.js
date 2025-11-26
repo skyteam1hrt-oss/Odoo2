@@ -5,8 +5,6 @@ import {
 } from "@html_builder/core/utils";
 import { BaseWebsiteBackgroundOption } from "@website/builder/plugins/options/background_option";
 import { CardImageOption } from "./card_image_option";
-import { BorderConfigurator } from "@html_builder/plugins/border_configurator_option";
-import { ShadowOption } from "@html_builder/plugins/shadow_option";
 import { CARD_DISABLE_WIDTH_APPLY_TO } from "./utils";
 
 export class BaseCardOption extends BaseOptionComponent {
@@ -14,8 +12,6 @@ export class BaseCardOption extends BaseOptionComponent {
     static components = {
         CardImageOption,
         WebsiteBackgroundOption: BaseWebsiteBackgroundOption,
-        BorderConfigurator,
-        ShadowOption,
     };
     static props = {
         disableWidth: { type: Boolean, optional: true },

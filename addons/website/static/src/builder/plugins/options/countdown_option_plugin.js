@@ -4,12 +4,10 @@ import { getElementsWithOption } from "@html_builder/utils/utils";
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import { renderToElement } from "@web/core/utils/render";
-import { BorderConfigurator } from "@html_builder/plugins/border_configurator_option";
 
 export class CountdownOption extends BaseOptionComponent {
     static id = "countdown_option";
     static template = "website.CountdownOption";
-    static components = { BorderConfigurator };
     static cleanForSave = (editingEl) => {
         editingEl.classList.remove("s_countdown_enable_preview");
     };

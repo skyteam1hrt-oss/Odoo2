@@ -41,9 +41,9 @@
             <!-- 37  -->
             <rating_option template="html_builder.RatingOption" selector=".s_rating"/>
             <!-- 38 -->
-            <separator_option selector=".s_hr" applyTo="hr"/>
+            <separator_option template="html_builder.SeparatorOption" selector=".s_hr" applyTo="hr"/>
             <!-- 39 -->
-            <cta_badge_option selector=".s_cta_badge"/>
+            <cta_badge_option template="html_builder.CTABadgeOption" selector=".s_cta_badge"/>
             <!-- 106 -->
             <layout_column_option
                 selector="section.s_features_grid, section.s_process_steps"

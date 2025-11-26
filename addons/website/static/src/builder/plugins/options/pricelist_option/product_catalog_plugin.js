@@ -2,14 +2,6 @@ import { Plugin } from "@html_editor/plugin";
 import { isElement } from "@html_editor/utils/dom_info";
 import { registry } from "@web/core/registry";
 import { BaseAddProductOption } from "@html_builder/plugins/add_product_option";
-import { BaseOptionComponent } from "@html_builder/core/utils";
-import { BorderConfigurator } from "@html_builder/plugins/border_configurator_option";
-
-export class ProductCatalogDescriptionOption extends BaseOptionComponent {
-    static id = "product_catalog_description_option";
-    static template = "website.ProductCatalogDescriptionOption";
-    static components = { BorderConfigurator };
-}
 
 export class AddProductCatalogOption extends BaseAddProductOption {
     static id = "add_product_catalog_option";
@@ -45,9 +37,6 @@ export class ProductCatalogOptionPlugin extends Plugin {
 }
 
 registry.category("website-plugins").add(ProductCatalogOptionPlugin.id, ProductCatalogOptionPlugin);
-registry
-    .category("builder-options")
-    .add(ProductCatalogDescriptionOption.id, ProductCatalogDescriptionOption);
 registry.category("builder-options").add(AddProductCatalogOption.id, AddProductCatalogOption);
 registry
     .category("builder-options")

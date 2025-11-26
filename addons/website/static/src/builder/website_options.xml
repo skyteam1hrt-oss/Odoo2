@@ -186,7 +186,7 @@
             <!-- 115 -->
             <website_background_only_bg_image_option t-att-selector="'baseOnlyBgImageSelector'"/>
             <!-- 116 -->
-            <bento_border_option selector=".s_bento_banner section[data-name='Card'], .s_bento_block_card"/>
+            <bento_border_option template="html_builder.BentoBorderOption" selector=".s_bento_banner section[data-name='Card'], .s_bento_block_card"/>
             <!-- 117 -->
             <announcement_scroll_option
                 template="website.AnnouncementScrollOption"
@@ -200,6 +200,7 @@
             <grid_columns_option selector=".row:not(.s_col_no_resize) > div"/>
             <!-- 120 -->
             <border_option
+                template="website.BorderOption"
                 selector="section .row > div, section:has(.s_carousel_cards)"
                 t-att-exclude="'.s_col_no_bgcolor, .s_col_no_bgcolor.row > div, .s_image_gallery .row > div, .s_masonry_block .s_col_no_resize, .s_text_cover .row > .o_not_editable, ' + cardParentHandlers + ', ' + blockquotesParentHandlers"/>
             <!-- 121 -->
@@ -279,6 +280,7 @@
                 groups='["website.group_website_designer"]'/>
             <!-- 146 -->
             <footer_border_option
+                template="website.FooterBorder"
                 selector="#wrapwrap > footer"
                 applyTo="#footer"
                 editableOnly="false"
@@ -295,11 +297,11 @@
             <!-- 152 -->
             <instagram_option template="website.InstagramOption" selector = ".s_instagram_page"/>
             <!-- 155 -->
-            <price_list_boxed_description_option selector=".s_pricelist_boxed"/>
+            <price_list_boxed_description_option template="website.PriceListBoxedDescriptionOption" selector=".s_pricelist_boxed"/>
             <!-- 156 -->
-            <price_list_cafe_description_option selector=".s_pricelist_cafe"/>
+            <price_list_cafe_description_option template="website.PriceListCafeDescriptionOption" selector=".s_pricelist_cafe"/>
             <!-- 157 -->
-            <product_catalog_description_option selector=".s_product_catalog"/>
+            <product_catalog_description_option template="website.ProductCatalogDescriptionOption" selector=".s_product_catalog"/>
             <!-- 158 -->
             <dot_lines_color_option
                 template="website.DotLinesColorOption"
