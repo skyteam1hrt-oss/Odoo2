@@ -559,7 +559,7 @@ class AccountMove(models.Model):
             return None
         tax = tax_data['tax']
         return {
-            'tax_amount_field': -23.0 if tax.amount == -11.5 else tax.amount,
+            'tax_amount_field': -23.0 if tax.amount in (-11.5, -4.6) else tax.amount,
             'tax_amount_type_field': tax.amount_type,
             'skip': (
                 tax_data['is_reverse_charge']
@@ -585,7 +585,7 @@ class AccountMove(models.Model):
             tax_exigibility_code = None
 
         return {
-            'tax_amount_field': -23.0 if tax.amount == -11.5 else tax.amount,
+            'tax_amount_field': -23.0 if tax.amount in (-11.5, -4.6) else tax.amount,
             'l10n_it_exempt_reason': tax.l10n_it_exempt_reason,
             'invoice_legal_notes': html2plaintext(tax.invoice_legal_notes),
             'tax_exigibility_code': tax_exigibility_code,
@@ -632,7 +632,7 @@ class AccountMove(models.Model):
                 return None
             tax = tax_data['tax']
             return {
-                'tax_amount_field': -23.0 if tax.amount == -11.5 else tax.amount,
+                'tax_amount_field': -23.0 if tax.amount in (-11.5, -4.6) else tax.amount,
                 'l10n_it_withholding_type': tax.l10n_it_withholding_type,
                 'l10n_it_withholding_reason': tax.l10n_it_withholding_reason,
                 'skip': not tax._l10n_it_filter_kind('withholding'),
@@ -646,8 +646,8 @@ class AccountMove(models.Model):
             vat_tax = flatten_taxes.filtered(lambda t: t._l10n_it_filter_kind('vat') and t.amount >= 0)[:1]
             withholding_tax = flatten_taxes.filtered(lambda t: t._l10n_it_filter_kind('withholding') and t.sequence > tax.sequence)[:1]
             return {
-                'tax_amount_field': -23.0 if tax.amount == -11.5 else tax.amount,
-                'vat_tax_amount_field': -23.0 if vat_tax.amount == -11.5 else vat_tax.amount,
+                'tax_amount_field': -23.0 if tax.amount in (-11.5, -4.6) else tax.amount,
+                'vat_tax_amount_field': -23.0 if vat_tax.amount in (-11.5, -4.6) else vat_tax.amount,
                 'has_withholding': bool(withholding_tax),
                 'l10n_it_pension_fund_type': tax.l10n_it_pension_fund_type,
                 'l10n_it_exempt_reason': vat_tax.l10n_it_exempt_reason,
@@ -697,8 +697,9 @@ class AccountMove(models.Model):
             base_line['discount_amount_before_dispatching'] = gross_price_subtotal_before_discount - price_subtotal
 
             # The tax "23% Ritenuta Agenti e Rappresentanti" is not supported because it's supposed to be a tax of 23% based on
-            # 50% of the base amount. It's currently implemented as a -11.5% tax. So on 1000, it gives an amount of -115.
-            # We need to fix the base amount from 1000 to 500.0.
+            # 50% or 20% of the base amount. It's currently implemented as a -11.5% or -4.6% tax respectively. So on 1000, it
+            # gives an amount of -115(for 50%) or -46(for 20%).
+            # We need to fix the base amount from 1000 to 500.0 or 200.0.
             for tax_data in tax_details['taxes_data']:
                 tax = tax_data['tax']
                 tax_data['_tax_amount'] = tax.amount
@@ -706,6 +707,10 @@ class AccountMove(models.Model):
                     tax_data['_tax_amount'] = -23.0
                     tax_data['raw_base_amount'] *= 0.5
                     tax_data['raw_base_amount_currency'] *= 0.5
+                elif tax.amount == -4.6:
+                    tax_data['_tax_amount'] = -23.0
+                    tax_data['raw_base_amount'] *= 0.2
+                    tax_data['raw_base_amount_currency'] *= 0.2
 
             if not is_downpayment:
                 # Negative lines linked to down payment should stay negative
@@ -1258,12 +1263,6 @@ class AccountMove(models.Model):
         """ Returns the VAT, Withholding or Pension Fund tax that suits the conditions given
             and matches the percentage found in the XML for the company. """
 
-        # The tax "23% Ritenuta Agenti e Rappresentanti" is not supported because it's supposed to be a tax of 23% based on
-        # 50% of the base amount. It's currently implemented as a -11.5% tax. So on 1000, it gives an amount of -115.
-        # We need to fix the base amount from 1000 to 500.0.
-        if percentage == -23.0:
-            percentage = -11.5
-
         domain = [
             *self.env['account.tax']._check_company_domain(company),
             ('amount_type', '=', 'percent'),
@@ -1305,6 +1304,14 @@ class AccountMove(models.Model):
             withholding_type = tipo_ritenuta.text if tipo_ritenuta is not None else "RT02"
             withholding_reason = reason.text if reason is not None else "A"
             withholding_percentage = -float(percentage.text if percentage is not None else "0.0")
+
+            if withholding_percentage == -23.0:
+                prezzo_totale = 0
+                for line in body_tree.xpath('.//DettaglioLinee'):
+                    prezzo_totale = prezzo_totale + get_float(line, './/PrezzoTotale')
+                importo_ritenuta = get_float(withholding, './/ImportoRitenuta')
+                withholding_percentage = - (importo_ritenuta / prezzo_totale) * 100
+
             withholding_tax = self._l10n_it_edi_search_tax_for_import(
                 company,
                 withholding_percentage,
@@ -1642,28 +1649,57 @@ class AccountMove(models.Model):
         move_line.quantity = float(get_text(element, './/Quantita') or '1')
 
         # Taxes
-        percentage = None
+        percentages = []
         if not extra_info['simplified']:
-            percentage = get_float(element, './/AliquotaIVA')
+            percentages = [
+                float(node.text)
+                for node in element.xpath('.//AliquotaIVA')
+                if node.text not in (None, '')
+            ]
             if price_unit := get_float(element, './/PrezzoUnitario'):
                 move_line.price_unit = price_unit
         elif amount := get_float(element, './/Importo'):
-            percentage = get_float(element, './/Aliquota')
-            if not percentage and (tax_amount := get_float(element, './/Imposta')):
-                percentage = round(tax_amount / (amount - tax_amount) * 100)
-            move_line.price_unit = amount / (1 + percentage / 100)
+            percentages = [
+                float(node.text)
+                for node in element.xpath('.//Aliquota')
+                if node.text not in (None, '')
+            ]
+            if not percentages and (tax_amount := get_float(element, './/Imposta')):
+                percentages.append(round(tax_amount / (amount - tax_amount) * 100))
+            move_line.price_unit = amount / (1 + sum(p / 100 for p in percentages))
+
+        # This tax is supposed to be 23% but applied to only a portion (50% or 20%) of the base amount
+        # It's implemented as -11.5% (for 50% base) or -4.6% (for 20% base) instead of -23%
+        # We need to calculate the actual effective percentage based on the ImponibileImporto/PrezzoTotale ratio
+        if prezzo_totale := get_float(element, './/PrezzoTotale'):
+            body_tree = element.xpath('//FatturaElettronicaBody')[0]
+            riepiloghi = body_tree.xpath('.//DatiRiepilogo')
+            riepilogo_map = {
+                get_float(r, './/AliquotaIVA'): get_float(r, './/ImponibileImporto')
+                for r in riepiloghi
+            }
+            for i, percentage in enumerate(percentages):
+                if percentage == -23.0 and (imponibile := riepilogo_map.get(-23.0)):
+                    percentages[i] = -23.0 * (imponibile / prezzo_totale)
 
         move_line.tax_ids = [Command.clear()]
-        if percentage is not None:
-            l10n_it_exempt_reason = get_text(element, './/Natura').upper() or False
+        if percentages:
+            tax_not_found = False
+            l10n_it_exempt_reason = (get_text(element, './/Natura') or '').upper() or False
             extra_domain = extra_info.get('type_tax_use_domain', [('type_tax_use', '=', 'purchase')])
             if move_line.product_id:
                 extra_domain = list(extra_domain)
                 tax_scope = 'service' if move_line.product_id.type == 'service' else 'consu'
                 extra_domain += [('tax_scope', 'in', [tax_scope, False])]
-            if tax := self._l10n_it_edi_search_tax_for_import(company, percentage, extra_domain, l10n_it_exempt_reason=l10n_it_exempt_reason):
-                move_line.tax_ids |= tax
-            else:
+
+            for percentage in percentages:
+                if percentage is not None:
+                    if (tax := self._l10n_it_edi_search_tax_for_import(company, percentage, extra_domain, l10n_it_exempt_reason=l10n_it_exempt_reason)):
+                        move_line.tax_ids |= tax
+                    else:
+                        tax_not_found = True
+
+            if tax_not_found:
                 message = Markup("<br/>").join((
                     _("Tax not found for line with description '%s'", move_line.name),
                     self._compose_info_message(element, '.')
