@@ -3,6 +3,7 @@
 
 import base64
 import datetime
+from itertools import product
 
 from freezegun import freeze_time
 from unittest.mock import patch
@@ -414,3 +415,64 @@ class TestMailTemplateLanguages(TestMailTemplateCommon):
         self.assertEqual(mails_sudo[1].body_html,
                          f'<body><p>EnglishBody for {test_records[1].name}</p> English Layout for Lang Chatter Model</body>')
         self.assertEqual(mails_sudo[1].subject, f'EnglishSubject for {test_records[1].name}')
+
+
+class TestMailRenderLayoutTemplateLang(MailCommon):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.test_records = cls.env['mail.test.lang'].with_context(cls._test_context).create([{
+            'email_from': f'ignasse{idx}@example.com',
+            'name': f'Test{idx}',
+            'lang': '{{ object.customer_id.lang or object.lang }}',
+        } for idx in range(2)])
+        cls.test_template = cls._create_template('mail.test.lang', {
+            'body_html': '<p>EnglishBody for <t t-out="object.name"/></p>',
+            'lang': '{{ object.customer_id.lang or object.lang }}',
+            'subject': 'EnglishSubject for {{ object.name }}',
+            'use_default_to': False,
+        })
+        cls.partner_es, cls.partner_en = cls.env['res.partner'].create([
+            {'email': 'roberto.carlos@test.example.com', 'lang': 'es_ES', 'name': 'Roberto Carlos'},
+            {'email': 'rob.charly@test.example.com', 'lang': 'en_US', 'name': 'Rob Charly'}])
+        cls.test_context_subtitles = {
+            'email_notification_force_header': True,
+            'email_notification_subtitles': cls.subtitles,
+            'email_notification_subtitles_highlight_index': 1,
+        }
+        cls._activate_multi_lang()
+
+    def test_render_encapsulate_subtitles(self):
+        """Test that subtitles are rendered in the correct language using mail.render.mixin _render_encapsulate."""
+        test_record = self.test_records[0].with_user(self.env.user)
+        test_add_context = {
+            'email_notification_force_header': True,
+            'subtitles': self.subtitles,
+            'subtitles_highlight_index': 1,
+        }
+        for lang, (context, add_context) in product(
+                ('en_US', 'es_ES'), ((self.test_context_subtitles, {}), ({}, test_add_context))):
+            with (self.subTest(lang=lang, context=bool(context), add_context=bool(add_context)),
+                  self._mock_subtitles_translation()):
+                body = self.env['mail.render.mixin'].with_context({"lang": lang, **context})._render_encapsulate(
+                    layout_xmlid='mail.test_layout',
+                    html='<p>BODY</p>',
+                    context_record=test_record,
+                    add_context=add_context,
+                )
+                self._assert_subtitles_translated(lang, body)
+
+    @mute_logger('odoo.addons.mail.models.mail_mail')
+    def test_template_translation_partner_lang_subtitles(self):
+        """Test that subtitles are rendered in the correct language using template.send_mail_batch."""
+        test_records = self.test_records.with_env(self.env)
+        test_template = self.test_template.with_env(self.env)
+        test_records[0].customer_id = self.partner_en
+        test_records[1].customer_id = self.partner_es
+
+        with self._mock_subtitles_translation():
+            mail_ids = test_template.with_context(self.test_context_subtitles).send_mail_batch(
+                test_records.ids, email_layout_xmlid='mail.test_layout')
+        self._assert_subtitles_translated('en_US', mail_ids[0].body_html)
+        self._assert_subtitles_translated('es_ES', mail_ids[1].body_html)

@@ -28,6 +28,7 @@ from werkzeug import urls
 
 from odoo import _, api, exceptions, fields, models, tools
 from odoo.addons.mail.tools.discuss import Store
+from odoo.addons.mail.tools.translate import check_lazy_translate
 from odoo.addons.mail.tools.web_push import (
     push_to_end_point, DeviceUnreachableError,
     ENCRYPTION_BLOCK_OVERHEAD, ENCRYPTION_HEADER_SIZE, MAX_PAYLOAD_SIZE
@@ -3575,6 +3576,8 @@ class MailThread(models.AbstractModel):
                 [],
             ).append(data)
 
+        if not check_lazy_translate(subtitles):
+            _logger.warning("LazyTranslate or NoTranslation must be used for subtitles.")
         for lang, lang_recipients_data in lang_to_recipients.items():
             record_wlang = self.with_context(lang=lang)
             lang_model_description = model_description
@@ -3593,7 +3596,7 @@ class MailThread(models.AbstractModel):
                 force_email_company=force_email_company,
                 force_email_lang=lang,
                 force_record_name=force_record_name,
-            ) # 10 queries
+            )
             if subtitles:
                 render_values['subtitles'] = subtitles
 
@@ -3693,6 +3696,9 @@ class MailThread(models.AbstractModel):
         subtype_id = msg_vals['subtype_id'] if 'subtype_id' in msg_vals else message.subtype_id.id
         is_discussion = subtype_id == self.env['ir.model.data']._xmlid_to_res_id('mail.mt_comment')
 
+        if not check_lazy_translate(self.env.context.get('email_notification_subtitles')):
+            _logger.warning("LazyTranslate or NoTranslation must be used for subtitles.")
+
         return {
             # message
             'is_discussion': is_discussion,
@@ -3703,7 +3709,7 @@ class MailThread(models.AbstractModel):
             'model_description': model_description,
             'record': record_wlang,
             'record_name': record_name,
-            'subtitles': [record_name],
+            'subtitles': self.env.context.get('email_notification_subtitles', [record_name]),
             # user / environment
             'author_user': author_user,  # User who sends the message
             'company': company,
@@ -3719,6 +3725,7 @@ class MailThread(models.AbstractModel):
             'email_notification_force_footer': self.env.context.get('email_notification_force_footer', False),  # force displaying the email footer
             'email_notification_allow_header': self.env.context.get('email_notification_allow_header', True),
             'email_notification_allow_footer': self.env.context.get('email_notification_allow_footer', False),
+            'subtitles_highlight_index': self.env.context.get('email_notification_subtitles_highlight_index', 0),
         }
 
     def _notify_by_email_render_layout(self, message, recipients_group,

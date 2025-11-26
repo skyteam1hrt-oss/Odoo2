@@ -13,6 +13,7 @@ from markupsafe import Markup, escape
 
 from odoo import _, api, fields, models, tools
 from odoo.addons.base.models.ir_qweb import QWebError
+from odoo.addons.mail.tools.translate import check_lazy_translate
 from odoo.exceptions import UserError, AccessError
 from odoo.tools import urls
 from odoo.tools.mail import is_html_empty, prepend_html_content, html_normalize
@@ -212,7 +213,9 @@ class MailRenderMixin(models.AbstractModel):
         # record info
         if 'model_description' not in template_ctx:
             template_ctx['model_description'] = self.env['ir.model']._get(context_record._name).display_name if context_record else False
-        template_ctx.setdefault('subtitles', [record_name])
+        if not check_lazy_translate(self.env.context.get('email_notification_subtitles')):
+            _logger.warning("LazyTranslate or NoTranslation must be used for subtitles.")
+        template_ctx.setdefault('subtitles', self.env.context.get('email_notification_subtitles', [record_name]))
         # user / environment
         template_ctx.setdefault('author_user', False)
         if 'company' not in template_ctx:
@@ -230,6 +233,7 @@ class MailRenderMixin(models.AbstractModel):
         template_ctx.setdefault('email_notification_force_footer', self.env.context.get('email_notification_force_footer', False))
         template_ctx.setdefault('email_notification_allow_header', self.env.context.get('email_notification_allow_header', True))
         template_ctx.setdefault('email_notification_allow_footer', self.env.context.get('email_notification_allow_footer', False))
+        template_ctx.setdefault('subtitles_highlight_index', self.env.context.get('email_notification_subtitles_highlight_index', 0))
         # tools
         template_ctx.setdefault('is_html_empty', is_html_empty)
 

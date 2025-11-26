@@ -33,13 +33,14 @@ from odoo.addons.mail.models.mail_notification import MailNotification
 from odoo.addons.mail.models.res_users import ResUsers
 from odoo.addons.mail.tools.discuss import Store
 from odoo.tests import common, RecordCapturer, new_test_user
-from odoo.tools import mute_logger
+from odoo.tools import LazyTranslate, mute_logger
 from odoo.tools.mail import (
     email_normalize, email_normalize_all, email_split, email_split_and_format_normalize, formataddr
 )
-from odoo.tools.translate import code_translations
+from odoo.tools.translate import code_translations, get_translation
 
 _logger = logging.getLogger(__name__)
+_test_lt = LazyTranslate(__name__)
 
 mail_new_test_user = partial(new_test_user, context={'mail_create_nolog': True,
                                                      'mail_create_nosubscribe': True,
@@ -1827,6 +1828,13 @@ class MailCommon(MailCase):
         )
         cls.partner_employee = cls.user_employee.partner_id
         cls.guest = cls.env['mail.guest'].create({'name': 'Guest Mario'})
+        cls.subtitles = [
+            _test_lt("Subtitle %(model)s", model="test_model"),
+            _test_lt("Subtitle2 %(model)s", model="test_model2")]
+        cls.subtitle_en_expected = '<span>en_US:Subtitle test_model</span>'
+        cls.subtitle2_en_expected = '<b>en_US:Subtitle2 test_model2</b>'
+        cls.subtitle_es_expected = '<span>es_ES:Subtitle test_model</span>'
+        cls.subtitle2_es_expected = '<b>es_ES:Subtitle2 test_model2</b>'
 
     @classmethod
     def _activate_multi_company(cls):
@@ -1952,6 +1960,12 @@ class MailCommon(MailCase):
                 <t t-out="action['title']"/>
             </a>
         </t>
+        <t t-if="subtitles">
+            <t t-foreach="subtitles" t-as="subtitle">
+                <b t-if="subtitles_highlight_index == subtitle_index" t-out="subtitle"/>
+                <span t-else="" t-out="subtitle"/>
+            </t>
+        </t>
     </div>
     <t t-out="message.body"/>
     <ul t-if="tracking_values">
@@ -2052,6 +2066,41 @@ class MailCommon(MailCase):
                 'partner_id': partner.id,
             } for partner in partners
         ])
+
+    @contextmanager
+    def _mock_subtitles_translation(self):
+        """Mock translation for subtitles.
+
+        It's meant to be used in conjunction with self.subtitles and self._assert_subtitles_translated.
+        It ensures that subtitles are "translated" in a format that can be verified by _assert_subtitles_translated.
+        """
+        original_get_translation = get_translation
+
+        def mock_get_translation(*args, **kwargs):
+            __, lang, source, params = args
+            # Simulate a translation for the subtitles
+            if source in ["Subtitle %(model)s", "Subtitle2 %(model)s"]:
+                return f"{lang}:{source.replace('%(model)s', params['model'])}"
+            return original_get_translation(*args, **kwargs)
+
+        with patch('odoo.tools.translate.get_translation', autospec=True,
+                   side_effect=mock_get_translation, wraps=get_translation):
+            yield
+
+    def _assert_subtitles_translated(self, lang, body):
+        """Assert that subtitles are translated in the right language (see _mock_subtitles_translation)."""
+        if lang == 'en_US':
+            self.assertIn(self.subtitle_en_expected, body, 'Subtitles translation failed')
+            self.assertIn(self.subtitle2_en_expected, body, 'Subtitles translation failed')
+            self.assertNotIn(self.subtitle_es_expected, body, 'Subtitles translation failed')
+            self.assertNotIn(self.subtitle2_es_expected, body, 'Subtitles translation failed')
+        elif lang == 'es_ES':
+            self.assertIn(self.subtitle_es_expected, body, 'Subtitles translation failed')
+            self.assertIn(self.subtitle2_es_expected, body, 'Subtitles translation failed')
+            self.assertNotIn(self.subtitle_en_expected, body, 'Subtitles translation failed')
+            self.assertNotIn(self.subtitle2_en_expected, body, 'Subtitles translation failed')
+        else:
+            raise NotImplementedError(f"Assert only support en_US and es_ES (lang given {lang}).")
 
 
 @contextlib.contextmanager

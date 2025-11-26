@@ -141,6 +141,45 @@ class TestMailNotifyAPI(TestMessagePostCommon):
 
     @mute_logger('odoo.models.unlink')
     @users('employee')
+    def test_email_notification_layouts_subtitles_translation(self):
+        self.user_employee.write({'notification_type': 'email'})
+        test_record = self.env['mail.test.simple'].browse(self.test_record.ids)
+        test_message = self.env['mail.message'].browse(self.test_message.ids)
+        test_message.write({'email_layout_xmlid': 'mail.test_layout'})
+        self.partner_2.write({'lang': 'es_ES'})
+        partners_1 = self.partner_1 + self.partner_2 + self.partner_employee
+        partners_2 = self.partner_1.copy() + self.partner_2.copy() + self.user_admin.partner_id
+
+        for context, params, partners in (
+                # Test the 2 ways to transmit subtitles to _notify_thread_by_email (context or parameters).
+                ({'email_notification_subtitles': self.subtitles}, {}, partners_1),
+                ({}, {'subtitles': self.subtitles}, partners_2),
+        ):
+            recipients_data = self._generate_notify_recipients(partners)
+            with self.subTest(with_param=bool(params)):
+                with self.mock_mail_gateway(), self._mock_subtitles_translation():
+                    test_record.with_context({
+                        'email_notification_force_header': True,
+                        'email_notification_subtitles_highlight_index': 1,
+                        **context,
+                    })._notify_thread_by_email(
+                        test_message,
+                        recipients_data,
+                        force_send=False,
+                        **params,
+                    )
+                self.assertEqual(
+                    len(self._new_mails), 3,
+                    'Should have 3 emails: 1 for internal users and 1 for English customer and 1 for Spanish customer')
+                tested_lang = set()
+                for mail in self._new_mails:
+                    exp_notif_lang = 'es_ES' if mail.recipient_ids.email == self.partner_2.email else 'en_US'
+                    tested_lang.add(exp_notif_lang)
+                    self._assert_subtitles_translated(exp_notif_lang, mail.body_html)
+                self.assertEqual(tested_lang, {'en_US', 'es_ES'})
+
+    @mute_logger('odoo.models.unlink')
+    @users('employee')
     def test_email_notification_layouts_header_footer(self):
         """ Test tweaks for header / footer
 
@@ -2126,8 +2165,11 @@ class TestMessagePostLang(MailCommon, TestRecipients):
                 test_record.write({
                     'customer_id': partner.id,
                 })
-                with self.mock_mail_gateway():
-                    test_record.message_post_with_source(
+                with self.mock_mail_gateway(), self._mock_subtitles_translation():
+                    test_record.with_context({
+                        'email_notification_subtitles': self.subtitles,
+                        'email_notification_subtitles_highlight_index': 1,
+                    }).message_post_with_source(
                         test_template,
                         email_layout_xmlid='mail.test_layout',
                         message_type='comment',
@@ -2165,6 +2207,7 @@ class TestMessagePostLang(MailCommon, TestRecipients):
                     self.assertEqual(f'SpanishSubject for {test_record.name}', customer_email['subject'],
                                      'Subject based on template should be translated')
                 # check notification layout content: depends on customer lang
+                self._assert_subtitles_translated(exp_notif_lang, body)
                 if exp_notif_lang == 'en_US':
                     self.assertNotIn('Spanish Layout para', body, 'Layout translation failed')
                     self.assertIn('English Layout for Lang Chatter Model', body,
