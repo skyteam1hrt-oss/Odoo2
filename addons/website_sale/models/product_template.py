@@ -500,7 +500,7 @@ class ProductTemplate(models.Model):
 
         combination = combination or self.env['product.template.attribute.value']
         website = request.website.with_context(self.env.context)
-        uom = self.env['uom.uom'].browse(uom_id) or self.uom_id
+        uom = self.env['uom.uom'].browse(uom_id) or self._get_main_uom()
 
         if not product_id and not combination and not only_template:
             combination = self._get_first_possible_combination()
@@ -533,7 +533,9 @@ class ProductTemplate(models.Model):
             'product_id': product.id,
             'product_template_id': self.id,
             'display_name': display_name,
-            'is_combination_possible': self._is_combination_possible(combination=combination),
+            'is_combination_possible':
+                self._is_combination_possible(combination=combination)
+                and len(self._get_available_uoms()) > 0,
 
             **self._get_additionnal_combination_info(
                 product_or_template=product_or_template,
@@ -1101,3 +1103,16 @@ class ProductTemplate(models.Model):
             url = f'{url}?{urls.url_encode(query_params)}'
 
         return url
+
+    def _get_available_uoms(self):
+        self.ensure_one()
+        all_uoms = super()._get_available_uoms()
+        return all_uoms.filtered(lambda uom: uom.is_available())
+
+    def _get_main_uom(self):
+        self.ensure_one()
+        available_uoms = self._get_available_uoms()
+        if not available_uoms:
+            return self.uom_id
+        else:
+            return available_uoms[0]

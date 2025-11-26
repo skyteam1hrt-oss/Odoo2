@@ -1405,11 +1405,15 @@ class ProductTemplate(models.Model):
             return False
         return self.env['res.groups']._is_feature_enabled('uom.group_uom') and len(
             self._get_available_uoms()
-        ) > 1
+        ) > 1 or self.uom_id not in self._get_available_uoms()
 
     def _get_available_uoms(self):
         self.ensure_one()
         return self.uom_id | self.uom_ids
+
+    def _get_main_uom(self):
+        self.ensure_one()
+        return self.uom_id
 
     ###################
     # DEMO DATA SETUP #
