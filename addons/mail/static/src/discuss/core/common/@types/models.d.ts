@@ -10,6 +10,7 @@ declare module "models" {
     }
     export interface Message {
         channel_id: DiscussChannel;
+        channelAsFirstUnread: DiscussChannel;
         channelMemberHaveSeen: Readonly<ChannelMember[]>;
         hasEveryoneSeen: boolean|undefined;
         hasNewMessageSeparator: boolean;
@@ -17,7 +18,6 @@ declare module "models" {
         hasSomeoneSeen: boolean|undefined;
         isMessagePreviousToLastSelfMessageSeenByEveryone: boolean;
         showSeenIndicator: (thread: Thread) => boolean;
-        threadAsFirstUnread: Thread;
     }
     export interface ResPartner {
         channelMembers: ChannelMember[];
@@ -55,7 +55,6 @@ declare module "models" {
         fetchChannelInfoDeferred: Deferred<Thread|undefined>;
         fetchChannelInfoState: "not_fetched"|"fetching"|"fetched";
         fetchMoreAttachments: (limit: number) => Promise<void>;
-        firstUnreadMessage: Message;
         group_ids: ResGroups[];
         hasSeenFeature: boolean;
         invitationLink: Readonly<unknown|string>;
