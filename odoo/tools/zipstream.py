@@ -17,6 +17,7 @@ import enum
 import io
 import struct
 from collections.abc import Generator, Iterable, Mapping
+from functools import partial
 from pathlib import Path
 
 try:
@@ -103,6 +104,15 @@ class CompressionMethod(enum.IntEnum):
     IBM_TERSE = 18
     IBM_LZ77_Z = 19
     PPMD = 98
+
+
+_compression_backends = {CompressionMethod.NO_COMPRESSION: lambda data: data}
+if zlib:
+    _compression_backends[CompressionMethod.DEFLATED] = partial(zlib.decompress, wbits=-15)
+if bz2:
+    _compression_backends[CompressionMethod.BZIP2] = bz2.decompress
+if lzma:
+    _compression_backends[CompressionMethod.LZMA] = lzma.decompress
 
 
 class Flags(enum.IntFlag, boundary=enum.FlagBoundary.KEEP):
@@ -544,9 +554,6 @@ class _Flat(Mapping):
     def __len__(self):
         raise NotImplementedError
 
-    def __repr__(self):
-        return R'_Flat({_: ""})'
-
 
 def write(filestore: str, attachments: Iterable, folders: Mapping[int, str] = _Flat()) -> Generator[bytes]:
     directory: list[_DirectoryItem] = []
@@ -699,3 +706,142 @@ def write(filestore: str, attachments: Iterable, folders: Mapping[int, str] = _F
         central_directory_offset=pos_central_directory,
         comment=b'',
     ).pack())
+
+
+def _find_data_descriptor(read_, local_file_header):
+    zip64 = ExtraFieldId.ZIP64 in local_file_header.extra_fields
+    dd_sign = DataDescriptor.signature
+    dd_struct = '<IQQ' if zip64 else '<III'
+    dd_length = struct.calcsize(dd_struct)
+
+    buffer = bytearray()
+    while True:
+        chunk = read_(1024)
+        if not chunk:
+            raise ValueError
+        buffer += chunk
+
+        for signature in (
+            LocalFileHeader.signature,
+            CentralDirectoryFileHeader.signature,
+            EndOfCentralDirectory64.signature,
+            EndOfCentralDirectory.signature,
+        ):
+            found = buffer.find(signature, -len(chunk) - len(signature))
+            if found >= dd_length:
+                break
+        else:
+            continue
+
+        crc32, csize, usize = struct.unpack(dd_struct, buffer[found - dd_length:found])
+        if csize == found - dd_length:
+            end_data_pos = found - dd_length
+        elif (
+            csize == found - dd_length - len(dd_sign)
+            and buffer[found - dd_length - len(dd_sign):found - dd_length] == dd_sign
+        ):
+            end_data_pos = found - dd_length - len(dd_sign)
+        else:
+            continue
+
+        cdata = memoryview(buffer)[:end_data_pos]  # don't copy the data
+        try:
+            decompress = _compression_backends[local_file_header.compression]
+            try:
+                udata = decompress(cdata)
+            except (zlib.error, lzma.LZMAError):
+                continue
+            except (OSError, ValueError):  # bz2 doesn't use it's own error class
+                if local_file_header.compression is CompressionMethod.BZIP2:
+                    continue
+                raise
+            if len(udata) != usize:
+                continue
+            if zlib.crc32(udata) != crc32:
+                continue
+        finally:
+            cdata.release()
+
+        return udata, buffer[found:]
+
+
+def read(zipfile: io.FileIO) -> Generator[tuple[LocalFileHeader, bytes]]:
+    #if zipfile.seekable():
+    #    e = "file is seekable, use zipfile from the standard library"
+    #    raise ValueError(e)
+
+    buffer = None
+    fileno = 0
+
+    def read_(n):
+        nonlocal buffer
+        if buffer is None:
+            return zipfile.read(n)
+        chunk = buffer.read(n)
+        if len(chunk) < n:
+            buffer = None
+            chunk += zipfile.read(n - len(chunk))
+        return chunk
+
+    def write_left(data):
+        nonlocal buffer
+        if buffer is None:
+            buffer = io.BytesIO()
+        pos = buffer.tell()
+        buffer.seek(0, 2)
+        buffer.write(leftover)
+        buffer.seek(pos)
+
+    try:
+        while True:
+            fileno += 1
+            header = b''
+
+            header = read_(LocalFileHeader._length)
+            *_, filename_len, extra_fields_len = struct.unpack(LocalFileHeader._struct, header)
+            header += read_(filename_len + extra_fields_len)
+
+            if not header.startswith(LocalFileHeader.signature):
+                break
+
+            local_file_header = LocalFileHeader.unpack(header)
+            if local_file_header.flags & Flags.DATA_DESCRIPTOR:
+                udata, leftover = _find_data_descriptor(read_, local_file_header)
+                write_left(leftover)
+            else:
+                if zip64 := local_file_header.extra_fields.get(ExtraFieldId.ZIP64):
+                    cdata = read_(zip64.compressed_size)
+                else:
+                    cdata = read_(local_file_header.compressed_size)
+                udata = _compression_backends[local_file_header.compression][cdata]
+
+                if len(udata) != local_file_header.uncompressed_size:
+                    e = f"invalid size: {len(udata)=} != {local_file_header.uncompressed_size=}"
+                    raise ValueError(e)  # noqa: TRY301
+
+                if (crc32 := zlib.crc32(udata)) != local_file_header.crc32:
+                    e = f"invalid crc32: zlib.crc32(udata)={crc32} != {local_file_header.crc32=}"
+                    raise ValueError(e)  # noqa: TRY301
+
+            yield (local_file_header, udata)
+    except Exception as exc:
+        exc.add_note(f"while reading file #{fileno} close to offset {zipfile.tell()}")
+        raise
+
+
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv) != 3 or '-h' in sys.argv or '--help' in sys.argv:
+        sys.exit(f"usage: {sys.argv[0]} <Compress|eXtract> <file>")
+
+    _, mode, filename = sys.argv
+    if mode.casefold() in ('c', 'compress'):
+        sys.exit("not supported")
+    elif mode.casefold() in ('x', 'extract'):
+        with open(filename, 'rb') as file:
+            for local_file_header, data in read(file):
+                print(local_file_header)  # noqa: T201
+                print(data)  # noqa: T201
+    else:
+        sys.exit(f"usage: {sys.argv[0]} <Compress|eXtract> <file>")
+
