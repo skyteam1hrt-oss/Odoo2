@@ -292,3 +292,29 @@ class TestUBLDE(TestUBLCommon):
         self._detach_attachment(attachment)
         created_bill.message_post(attachment_ids=[attachment.id])
         self.assertTrue(created_bill)
+
+    def test_leitweg_id(self):
+        partner = self.partner_1
+        partner.peppol_eas = '0204'
+        partner.peppol_endpoint = '123456789'
+
+        acc_bank = self.env['res.partner.bank'].create({
+            'acc_number': 'DE15001559627232',
+            'partner_id': partner.id,
+        })
+
+        invoice = self.env['account.move'].create({
+            'partner_id': partner.id,
+            'partner_bank_id': acc_bank.id,
+            'move_type': 'out_invoice',
+            'invoice_date': '2025-12-01',
+            'invoice_line_ids': [Command.create({'product_id': self.product_a.id})],
+        })
+
+        xml_attachment = self.env['ir.attachment'].create({
+            'raw': self.env['account.edi.xml.ubl_bis3']._export_invoice(invoice)[0],
+            'name': 'test_invoice.xml',
+        })
+
+        xml_etree = self.get_xml_tree_from_string(xml_attachment.raw)
+        self.assertEqual(xml_etree.find('{*}BuyerReference').text, '123456789')
