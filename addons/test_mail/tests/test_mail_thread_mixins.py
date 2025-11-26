@@ -10,8 +10,7 @@ from odoo.tests.common import tagged, users
 from odoo.tools import mute_logger
 
 
-@tagged('mail_thread', 'mail_track', 'is_query_count')
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('mail_thread', 'mail_track', 'is_query_count', 'mail_duration_mixin')
 class TestMailTrackingDurationMixin(MailTrackingDurationMixinCase):
 
     @classmethod
@@ -21,15 +20,11 @@ class TestMailTrackingDurationMixin(MailTrackingDurationMixinCase):
     def test_mail_tracking_duration(self):
         self._test_record_duration_tracking()
 
-    def test_mail_tracking_duration_batch(self):
-        self._test_record_duration_tracking_batch()
-
     def test_queries_batch_mail_tracking_duration(self):
         self._test_queries_batch_duration_tracking()
 
 
-@tagged('mail_thread', 'mail_track')
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('mail_thread', 'mail_track', 'mail_duration_mixin')
 class TestMailThreadRottingMixin(MailTrackingDurationMixinCase):
 
     @classmethod

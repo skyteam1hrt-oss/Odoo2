@@ -115,9 +115,8 @@ class MailTrackingDurationMixin(models.AbstractModel):
             'create_date': self.env.cr.now(),
             'old_value_integer': self[self._track_duration_field].id,
         })
-
         for tracking in trackings:
-            json[tracking['old_value_integer']] += int((tracking['create_date'] - previous_date).total_seconds())
+            json[tracking['old_value_integer'] or 'False'] += int((tracking['create_date'] - previous_date).total_seconds())
             previous_date = tracking['create_date']
 
         return json
