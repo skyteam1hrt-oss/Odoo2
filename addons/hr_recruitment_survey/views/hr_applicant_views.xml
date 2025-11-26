@@ -25,7 +25,7 @@
         <field name="model">hr.applicant</field>
         <field name="inherit_id" ref="hr_recruitment.hr_applicant_view_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//button[@name='archive_applicant']" position="before">
+            <xpath expr="//button[@name='create_employee_from_applicant']" position="after">
                 <button name="action_send_survey" string="Send Interview" type="object" invisible="not active or not survey_id"/>
             </xpath>
             <xpath expr="//button[@name='action_create_meeting']" position="after">
