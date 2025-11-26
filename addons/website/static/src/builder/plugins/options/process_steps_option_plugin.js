@@ -1,16 +1,13 @@
 import { BuilderAction } from "@html_builder/core/builder_action";
 import { ClassAction } from "@html_builder/core/core_builder_action_plugin";
 import { applyFunDependOnSelectorAndExclude } from "@html_builder/plugins/utils";
-import { after } from "@html_builder/utils/option_sequence";
 import { Plugin } from "@html_editor/plugin";
-import { withSequence } from "@html_editor/utils/resource";
 import { registry } from "@web/core/registry";
-import { CONTAINER_WIDTH } from "@website/builder/option_sequence";
 import { connectorOptionParams, ProcessStepsOption } from "./process_steps_option";
 import { BaseWebsiteBackgroundOption } from "./background_option";
 
 export class WebsiteBackgroundProcessStepOption extends BaseWebsiteBackgroundOption {
-    static selector = ".s_process_step .s_process_step_number";
+    static id = "website_background_process_step_option";
     static defaultProps = {
         withColors: true,
         withImages: false,
@@ -18,14 +15,10 @@ export class WebsiteBackgroundProcessStepOption extends BaseWebsiteBackgroundOpt
     };
 }
 
-class ProcessStepsOptionPlugin extends Plugin {
+export class ProcessStepsOptionPlugin extends Plugin {
     static id = "processStepsOption";
     /** @type {import("plugins").WebsiteResources} */
     resources = {
-        builder_options: [
-            withSequence(after(CONTAINER_WIDTH), ProcessStepsOption),
-            WebsiteBackgroundProcessStepOption,
-        ],
         builder_actions: {
             ChangeConnectorAction,
             ChangeArrowColorAction,
@@ -35,6 +28,7 @@ class ProcessStepsOptionPlugin extends Plugin {
         // not at the normalize as there are cases where we want to reload the
         // connectors even if there were no step added (e.g: a column of the
         // snippet is being resized).
+        // TODO DUAU: check selector here
         content_updated_handlers: (rootEl) =>
             applyFunDependOnSelectorAndExclude(reloadConnectors, rootEl, {
                 selector: ProcessStepsOption.selector,
@@ -81,6 +75,9 @@ export class ChangeArrowColorAction extends BuilderAction {
 }
 
 registry.category("website-plugins").add(ProcessStepsOptionPlugin.id, ProcessStepsOptionPlugin);
+registry
+    .category("builder-options")
+    .add(WebsiteBackgroundProcessStepOption.id, WebsiteBackgroundProcessStepOption);
 
 /**
  * Width and position of the connectors should be updated when one of the

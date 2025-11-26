@@ -50,7 +50,7 @@ import { BuilderAction } from "@html_builder/core/builder_action";
 
 export const DYNAMIC_SNIPPET = SNIPPET_SPECIFIC_END;
 
-class DynamicSnippetOptionPlugin extends Plugin {
+export class DynamicSnippetOptionPlugin extends Plugin {
     static id = "dynamicSnippetOption";
     static shared = [
         "fetchDynamicFilters",

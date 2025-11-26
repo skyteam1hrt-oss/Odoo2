@@ -14,7 +14,7 @@ import { BuilderAction } from "@html_builder/core/builder_action";
 
 export const DYNAMIC_SNIPPET_CAROUSEL = DYNAMIC_SNIPPET;
 
-class DynamicSnippetCarouselOptionPlugin extends Plugin {
+export class DynamicSnippetCarouselOptionPlugin extends Plugin {
     static id = "dynamicSnippetCarouselOption";
     static shared = [
         "setOptionsDefaultValues",

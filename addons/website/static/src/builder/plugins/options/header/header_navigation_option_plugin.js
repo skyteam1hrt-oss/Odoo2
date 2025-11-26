@@ -4,7 +4,7 @@ import { HeaderNavigationOption } from "./header_navigation_option";
 import { withSequence } from "@html_editor/utils/resource";
 import { HEADER_NAVIGATION } from "./header_option_plugin";
 
-class HeaderNavigationOptionPlugin extends Plugin {
+export class HeaderNavigationOptionPlugin extends Plugin {
     static id = "HeaderNavigationOptionPlugin";
     static dependencies = ["customizeWebsite"];
 

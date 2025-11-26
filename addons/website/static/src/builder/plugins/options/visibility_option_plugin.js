@@ -24,7 +24,7 @@ export class DeviceVisibilityOption extends BaseOptionComponent {
     static exclude = ".s_col_no_resize.row > div, .s_masonry_block .s_col_no_resize";
 }
 
-class VisibilityOptionPlugin extends Plugin {
+export class VisibilityOptionPlugin extends Plugin {
     static id = "visibilityOption";
     static dependencies = ["visibility", "websiteSession"];
     /** @type {import("plugins").WebsiteResources} */

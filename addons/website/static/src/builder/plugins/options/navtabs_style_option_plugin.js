@@ -26,7 +26,7 @@ export class NavTabsImagesStyleOption extends BaseOptionComponent {
     static applyTo = ".s_tabs_main";
 }
 
-class NavTabsStyleOptionPlugin extends Plugin {
+export class NavTabsStyleOptionPlugin extends Plugin {
     static id = "navTabsOptionStyle";
     static shared = ["isNavItem", "getActiveOverlayButtons", "moveNavItem"];
     /** @type {import("plugins").WebsiteResources} */

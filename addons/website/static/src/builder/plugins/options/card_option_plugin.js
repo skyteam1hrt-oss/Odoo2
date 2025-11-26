@@ -1,8 +1,8 @@
+import { CARD_PARENT_HANDLERS } from "@html_builder/core/utils";
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import {
     CARD_DISABLE_WIDTH_APPLY_TO,
-    CARD_PARENT_HANDLERS,
     WEBSITE_BG_APPLY_TO,
 } from "@website/builder/plugins/options/utils";
 import { BaseWebsiteBackgroundOption } from "./background_option";
@@ -20,13 +20,12 @@ export class WebsiteBackgroundCardOption extends BaseWebsiteBackgroundOption {
     };
 }
 
-class CardOptionPlugin extends Plugin {
+export class CardOptionPlugin extends Plugin {
     static id = "cardOption";
 
     /** @type {import("plugins").WebsiteResources} */
     resources = {
         builder_options: [
-            CardOption,
             CardWithoutWidthOption,
             WebsiteBackgroundCardOption,
             CarouselCardsItemOption,

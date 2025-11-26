@@ -12,7 +12,7 @@ import { withSequence } from "@html_editor/utils/resource";
 import { HeaderBoxOption } from "./header_box_option";
 import { HEADER_BOX } from "./header_option_plugin";
 
-class HeaderBoxOptionPlugin extends Plugin {
+export class HeaderBoxOptionPlugin extends Plugin {
     static id = "HeaderBoxOptionPlugin";
     static dependencies = ["customizeWebsite"];
 

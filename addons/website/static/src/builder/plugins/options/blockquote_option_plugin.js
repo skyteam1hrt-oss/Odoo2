@@ -20,7 +20,7 @@ export class WebsiteBackgroundBlockquoteOption extends BaseWebsiteBackgroundOpti
     };
 }
 
-class BlockquoteOptionPlugin extends Plugin {
+export class BlockquoteOptionPlugin extends Plugin {
     static id = "blockquoteOption";
     /** @type {import("plugins").WebsiteResources} */
     resources = {
