@@ -4,6 +4,7 @@ declare module "models" {
     export interface DiscussCategory extends DiscussCategoryClass {}
 
     export interface DiscussChannel {
+        callOutOfFocusNotify: Readonly<boolean>;
         discuss_category_id: DiscussCategory;
         notifyMessageToUser: (message: Message) => Promise<void>;
     }
@@ -18,6 +19,7 @@ declare module "models" {
     }
     export interface Thread {
         _computeDiscussAppCategory: () => unknown;
+        _computeDisplayInSidebar: () => boolean;
         appAsUnreadChannels: DiscussApp;
         categoryAsThreadWithCounter: DiscussAppCategory;
         createSubChannel: (param0: { initialMessage: Message, name: string }) => Promise<void>;

@@ -38,11 +38,11 @@ declare module "models" {
         chatbotStep: ChatbotStep;
     }
     export interface ResPartner {
-        livechat_expertise: String[];
         livechat_languages: String[];
     }
     export interface ResUsers {
         is_livechat_manager: boolean;
+        livechat_expertise_ids: LivechatExpertise[];
     }
     export interface Store {
         Chatbot: StaticMailRecord<Chatbot, typeof ChatbotClass>;
@@ -61,6 +61,7 @@ declare module "models" {
         livechat_operator_id: ResPartner;
         livechatVisitorMember: ChannelMember;
         open_chat_window: true|undefined;
+        transcriptUrl: Readonly<string>;
     }
 
     export interface Models {
