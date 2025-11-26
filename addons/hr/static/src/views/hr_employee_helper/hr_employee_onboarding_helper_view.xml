@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <t t-name="hr.EmployeeOnboardingHelper">
+        <div class="col justify-content-center mt-5 pt-2">
+            <t t-if="props.showOnboardingMessage">
+                <p class="text-center fs-1">
+                    Ready to start your experience?
+                </p>
+                <!-- "desktop" only -->
+                <div class="row justify-content-center d-none d-md-flex mt-4 mb-3">
+                    <hr class="m-0" style="width: 540px;" />
+                </div>
+            </t>
+            <!-- "desktop" only -->
+            <div class="d-none d-md-flex">
+                <OnboardingHelperBlocks />
+            </div>
+        </div>
+    </t>
+</odoo>

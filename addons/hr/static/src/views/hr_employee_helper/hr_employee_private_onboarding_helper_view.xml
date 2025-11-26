@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <t t-name="hr.EmployeePrivateOnboardingHelper">
+        <div class="col justify-content-center mt-5 pt-2">
+            <t t-if="props.showLoadSample">
+                <div class="row">
+                    <p class="text-center fs-1">
+                        Ready to start your experience?
+                    </p>
+                </div>
+
+                <!-- "mobile" only : smaller than "md" bootstrap breakpoint
+                    Put "Load Sample Data" and "Create a new employee" buttons in a column layout -->
+                <div class="row">
+                    <div class="px-2 py-2 col justify-content-center d-md-none">
+                        <div class="row justify-content-center">
+                            <a class="col-auto btn btn-primary text-nowrap text-overflow-ellipsis px-3"
+                                t-on-click="loadDemoData" id="loadSampleDataBtn">
+                                Load sample data
+                            </a>
+                        </div>
+                        <div class="row justify-content-center py-2">
+                            <div class="col-auto p-0 m-0 align-self-center" >
+                                <hr style="width: 90px;" />
+                            </div>
+                            <p class="col-auto fst-italic align-self-center m-0 py-0 px-3">
+                                or
+                            </p>
+                            <div class="col-auto p-0 m-0 align-self-center" >
+                                <hr style="width: 90px;" />
+                            </div>
+                        </div>
+                        <div class="row justify-content-center">
+                            <a class="col-auto btn btn-primary text-nowrap text-overflow-ellipsis px-3"
+                                t-on-click="loadNewEmployeeForm">Create a new employee</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- "desktop" only : bigger or equal than 'md' bootstrap breakpoint
+                    Put "Load Sample Data" and "Create a new employee" buttons in a row layout -->
+                <div class="row px-2 py-2 justify-content-center g-2 column-gap-3 d-none d-md-flex">
+                    <div class="col-auto align-self-center">
+                        <a class="btn btn-primary text-nowrap text-overflow-ellipsis px-3"
+                            t-on-click="loadDemoData" id="loadSampleDataBtn">
+                            Load sample data
+                        </a>
+                    </div>
+                    <div class="col-auto">
+                        <div class="d-flex flex-column gap-1 align-items-center">
+                            <div class="d-flex align-items-center">
+                                <div class="vr" />
+                            </div>
+                            <p class="fs-4 fst-italic m-0">
+                                or
+                            </p>
+                            <div class="d-flex align-items-center">
+                                <div class="vr" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-auto align-self-center">
+                        <a class="btn btn-primary text-nowrap text-overflow-ellipsis px-3"
+                            t-on-click="loadNewEmployeeForm">Create a new employee</a>
+                    </div>
+                </div>
+                <div class="row justify-content-center d-none d-md-flex mt-4 mb-3">
+                    <hr class="m-0" style="width: 540px;" />
+                </div>
+                <!-- End "desktop" only -->
+            </t>
+            <!-- "desktop" only : bigger or equal than 'md' bootstrap breakpoint -->
+            <div class="d-none d-md-flex">
+                <OnboardingHelperBlocks />
+            </div>
+        </div>
+    </t>
+</odoo>
