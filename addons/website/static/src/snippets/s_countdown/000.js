@@ -58,6 +58,10 @@ const CountdownWidget = publicWidget.Widget.extend({
         this._render();
 
         this.setInterval = setInterval(this._render.bind(this), 1000);
+        // Re-render on resize to keep canvas sharp (especially when the
+        // countdown is finished).
+        this._onResize = () => this._render();
+        window.addEventListener("resize", this._onResize);
         return this._super(...arguments);
     },
     /**
@@ -71,6 +75,7 @@ const CountdownWidget = publicWidget.Widget.extend({
         this.$('.s_countdown_canvas_flex').remove();
 
         clearInterval(this.setInterval);
+        window.removeEventListener("resize", this._onResize);
         this._super(...arguments);
     },
 
@@ -127,6 +132,24 @@ const CountdownWidget = publicWidget.Widget.extend({
             this.$('.s_countdown_end_message').removeClass('d-none');
         }
     },
+
+    /**
+     * Creates the wrapper element that contains a <canvas> used to render a
+     * unit of the countdown.
+     *
+     * @private
+     * @returns {HTMLDivElement} The wrapper element containing the canvas.
+     */
+    _createCanvasWrapper: function () {
+        const wrapper = document.createElement("div");
+        wrapper.className = "s_countdown_canvas_flex";
+        const canvas = document.createElement("canvas");
+        canvas.className = "w-100";
+        canvas.style.objectFit = "scale-down";
+        wrapper.appendChild(canvas);
+        return wrapper;
+    },
+
     /**
      * Initializes the `diff` object. It will contains every visible time unit
      * which will each contain its related canvas, total step, label..
@@ -137,8 +160,10 @@ const CountdownWidget = publicWidget.Widget.extend({
         const delta = this._getDelta();
         this.diff = [];
         if (this._isUnitVisible('d') && !(this.onlyOneUnit && delta < 86400)) {
+            const canvasWrapper = this._createCanvasWrapper();
+            this.$wrapper[0].appendChild(canvasWrapper);
             this.diff.push({
-                canvas: $('<div class="s_countdown_canvas_flex"><canvas class="w-100"/></div>').appendTo(this.$wrapper)[0],
+                canvas: canvasWrapper,
                 // There is no logical number of unit (total) on which day units
                 //  can be compared against, so we use an arbitrary number.
                 total: 15,
@@ -147,24 +172,30 @@ const CountdownWidget = publicWidget.Widget.extend({
             });
         }
         if (this._isUnitVisible('h') || (this.onlyOneUnit && delta < 86400 && delta > 3600)) {
+            const canvasWrapper = this._createCanvasWrapper();
+            this.$wrapper[0].appendChild(canvasWrapper);
             this.diff.push({
-                canvas: $('<div class="s_countdown_canvas_flex"><canvas class="w-100"/></div>').appendTo(this.$wrapper)[0],
+                canvas: canvasWrapper,
                 total: 24,
                 label: _t("Hours"),
                 nbSeconds: 3600,
             });
         }
         if (this._isUnitVisible('m') || (this.onlyOneUnit && delta < 3600 && delta > 60)) {
+            const canvasWrapper = this._createCanvasWrapper();
+            this.$wrapper[0].appendChild(canvasWrapper);
             this.diff.push({
-                canvas: $('<div class="s_countdown_canvas_flex"><canvas class="w-100"/></div>').appendTo(this.$wrapper)[0],
+                canvas: canvasWrapper,
                 total: 60,
                 label: _t("Minutes"),
                 nbSeconds: 60,
             });
         }
         if (this._isUnitVisible('s') || (this.onlyOneUnit && delta < 60)) {
+            const canvasWrapper = this._createCanvasWrapper();
+            this.$wrapper[0].appendChild(canvasWrapper);
             this.diff.push({
-                canvas: $('<div class="s_countdown_canvas_flex"><canvas class="w-100"/></div>').appendTo(this.$wrapper)[0],
+                canvas: canvasWrapper,
                 total: 60,
                 label: _t("Seconds"),
                 nbSeconds: 1,
@@ -218,8 +249,12 @@ const CountdownWidget = publicWidget.Widget.extend({
             for (const val of this.diff) {
                 const canvas = val.canvas.querySelector('canvas');
                 const ctx = canvas.getContext("2d");
-                ctx.canvas.width = this.width;
-                ctx.canvas.height = this.size;
+                const dpr = window.devicePixelRatio || 1;
+                ctx.canvas.style.width = `${this.width}px`;
+                ctx.canvas.style.height = `${this.size}px`;
+                ctx.canvas.width = this.width * dpr;
+                ctx.canvas.height = this.size * dpr;
+                ctx.scale(dpr, dpr);
                 this._clearCanvas(ctx);
 
                 $(canvas).toggleClass('d-none', hideCountdown);
@@ -295,16 +330,17 @@ const CountdownWidget = publicWidget.Widget.extend({
      */
     _drawText: function (canvas, textNb, textUnit, full = false) {
         const ctx = canvas.getContext("2d");
+        const dpr = window.devicePixelRatio || 1;
         const nbSize = this.size / 4;
         ctx.font = `${nbSize}px Arial`;
         ctx.fillStyle = this.textColor;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(textNb, canvas.width / 2, canvas.height / 2);
+        ctx.fillText(textNb, (canvas.width / dpr) / 2, (canvas.height / dpr) / 2);
 
         const unitSize = this.size / 12;
         ctx.font = `${unitSize}px Arial`;
-        ctx.fillText(textUnit, canvas.width / 2, canvas.height / 2 + nbSize / 1.5, this.width);
+        ctx.fillText(textUnit, (canvas.width / dpr) / 2, (canvas.height / dpr) / 2 + nbSize / 1.5, this.width);
 
         if (this.layout === 'boxes' && this.layoutBackground !== 'none' && this.progressBarStyle === 'none') {
             let barWidth = this.size / (this.progressBarWeight === 'thin' ? 31 : 10);
@@ -317,6 +353,33 @@ const CountdownWidget = publicWidget.Widget.extend({
             ctx.stroke();
         }
     },
+
+    /**
+     * Draws a rounded rectangle path on the given canvas context.
+     *
+     * @private
+     * @param {RenderingContext} ctx - Context of the canvas.
+     * @param {number} x - The x-coordinate of the upper-left corner of the rectangle
+     * @param {number} y - The y-coordinate of the upper-left corner of the rectangle
+     * @param {number} w - The width of the rectangle.
+     * @param {number} h - The height of the rectangle.
+     * @param {number} r - The corner radius applied uniformly to all corners.
+     */
+    _drawRoundedRect: function (ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+        ctx.fill();
+    },
+
     /**
      * Draws a plain shape into the canvas.
      *
@@ -341,18 +404,20 @@ const CountdownWidget = publicWidget.Widget.extend({
             if (full) {
                 barWidth = 0;
             }
+            const x = barWidth;
+            const y = barWidth;
+            const w = this.width - barWidth * 2;
+            const h = this.size - barWidth * 2;
+            const radius = Math.min(8, w / 6, h / 6); // dynamic rounded corners
 
             ctx.fillStyle = this.layoutBackgroundColor;
-            ctx.rect(barWidth, barWidth, this.width - barWidth * 2, this.size - barWidth * 2);
-            ctx.fill();
+            this._drawRoundedRect(ctx, x, y, w, h, radius);
 
             const gradient = ctx.createLinearGradient(0, this.width, 0, 0);
             gradient.addColorStop(0, '#ffffff24');
             gradient.addColorStop(1, this.layoutBackgroundColor);
             ctx.fillStyle = gradient;
-            ctx.rect(barWidth, barWidth, this.width - barWidth * 2, this.size - barWidth * 2);
-            ctx.fill();
-            $(ctx.canvas).css({'border-radius': '8px'});
+            this._drawRoundedRect(ctx, x, y, w, h, radius);
         }
     },
     /**
