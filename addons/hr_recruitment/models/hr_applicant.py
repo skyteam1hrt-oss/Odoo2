@@ -856,24 +856,6 @@ class HrApplicant(models.Model):
         talent = self.env["hr.applicant"].search(domain=self._get_similar_applicants_domain(only_talent=True))
         self.pool_applicant_id = talent
 
-    def action_talent_pool_add_applicants(self):
-        return {
-            "name": _("Add applicant(s) to the pool"),
-            "type": "ir.actions.act_window",
-            "res_model": "talent.pool.add.applicants",
-            "target": "new",
-            "views": [[False, "form"]],
-            "context": {
-                "is_modal": True,
-                "dialog_size": "medium",
-                "default_talent_pool_ids": self.env.context.get(
-                    "default_talent_pool_ids"
-                )
-                or [],
-                "default_applicant_ids": self.ids,
-            },
-        }
-
     def action_job_add_applicants(self):
         return {
             "name": _("Create Applications"),
