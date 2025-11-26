@@ -26,6 +26,8 @@
                         <field name="company_id" invisible="1"/>
                         <field name="is_rotting" invisible="1"/>
                         <field name="rotting_days" invisible="1"/>
+                        <field name="lang_code" invisible="1"/>
+                        <field name="type" invisible="1"/>
                         <div class="oe_button_box" name="button_box">
                             <button name="action_schedule_meeting" type="object"
                                 class="oe_stat_button" icon="fa-calendar"
@@ -102,6 +104,8 @@
                                 <!-- Preload all the partner's information -->
                                 <field name="is_partner_visible" invisible='1'/>
                                 <field name="partner_id" widget="res_partner_many2one"
+                                    invisible="not is_partner_visible"
+                                    placeholder="Select or Create a Contact..."
                                     context="{
                                         'default_parent_id': commercial_partner_id,
                                         'default_name': contact_name,
@@ -118,27 +122,44 @@
                                         'default_team_id': team_id,
                                         'default_website': website,
                                         'default_lang': lang_code,
-                                    }" invisible="not is_partner_visible"/>
-                                <field name="partner_name"/>
-                                <label for="street" string="Address"/>
-                                <div class="o_address_format">
-                                    <field name="street" placeholder="Street..." class="o_address_street"/>
-                                    <field name="street2" placeholder="Street 2..." class="o_address_street"/>
-                                    <field name="city" placeholder="City" class="o_address_city"/>
-                                    <field name="state_id" class="o_address_state" placeholder="State" options='{"no_open": True}'/>
-                                    <field name="zip" placeholder="ZIP" class="o_address_zip"/>
-                                    <field name="country_id" placeholder="Country" class="o_address_country" options='{"no_open": True, "no_create": True}'/>
+                                    }"
+                                />
+                                <!-- No partner_is_blacklisted (unused field overall?)-->
+                                <field name="is_blacklisted" invisible="1"/>
+                                <field name="phone_blacklisted" invisible="1"/>
+                                <field name="email_state" invisible="1"/>
+                                <field name="phone_state" invisible="1"/>
+                                <field name="partner_email_update" invisible="1"/>
+                                <field name="partner_phone_update" invisible="1"/>
+                                <label for="email_from_group_lead_info" class="oe_inline"/>
+                                <div class="o_row o_row_readonly">
+                                    <button name="mail_action_blacklist_remove" class="fa fa-ban text-danger"
+                                        title="This email is blacklisted for mass mailings. Click to unblacklist."
+                                        type="object" context="{'default_email': email_from}" groups="base.group_user"
+                                        invisible="not is_blacklisted"/>
+                                    <field name="email_from" id="email_from_group_lead_info" string="Email" widget="email" placeholder="e.g. john.doe@email.com"/>
+                                    <span class="fa fa-exclamation-triangle text-warning oe_edit_only"
+                                        title="By saving this change, the customer email will also be updated."
+                                        invisible="not partner_email_update"/>
                                 </div>
-                                <field name="website" widget="url" placeholder="e.g. https://www.odoo.com"/>
-                                <field name="lang_active_count" invisible="1"/>
-                                <field name="lang_code" invisible="1"/>
-                                <field name="lang_id" invisible="lang_active_count &lt;= 1"
-                                    options="{'no_quick_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                <label for="phone_group_lead_info" class="oe_inline"/>
+                                <div class="o_row o_row_readonly">
+                                    <button name="phone_action_blacklist_remove" class="fa fa-ban text-danger"
+                                        title="This phone number is blacklisted for SMS Marketing. Click to unblacklist."
+                                        type="object" context="{'default_phone': phone}" groups="base.group_user"
+                                        invisible="not phone_blacklisted"/>
+                                    <field name="phone" id="phone_group_lead_info" widget="phone" placeholder="e.g. (555) 555-0199"/>
+                                    <span class="fa fa-exclamation-triangle text-warning oe_edit_only"
+                                        title="By saving this change, the customer phone number will also be updated."
+                                        invisible="not partner_phone_update"/>
+                                </div>
                             </group>
-
+                            <!-- Mostly duplicate, check fields + default -->
+                            <!-- NOTE IMPORTANT: is this deduplication only done in order to have custom views for both? (overrides, custos)-->
                             <group name="opportunity_partner" invisible="type == 'lead'">
                                 <field name="partner_id"
                                     widget="res_partner_many2one"
+                                    placeholder="Select or Create a Contact..."
                                     context="{'res_partner_search_mode': type == 'opportunity' and 'customer' or False,
                                         'default_name': contact_name or partner_name,
                                         'default_street': street,
@@ -172,7 +193,7 @@
                                         title="This email is blacklisted for mass mailings. Click to unblacklist."
                                         type="object" context="{'default_email': email_from}" groups="base.group_user"
                                         invisible="not is_blacklisted"/>
-                                    <field name="email_from" string="Email" widget="email"/>
+                                    <field name="email_from" string="Email" widget="email" placeholder="e.g. john.doe@email.com"/>
                                     <span class="fa fa-exclamation-triangle text-warning oe_edit_only"
                                         title="By saving this change, the customer email will also be updated."
                                         invisible="not partner_email_update"/>
@@ -183,53 +204,17 @@
                                         title="This phone number is blacklisted for SMS Marketing. Click to unblacklist."
                                         type="object" context="{'default_phone': phone}" groups="base.group_user"
                                         invisible="not phone_blacklisted"/>
-                                    <field name="phone" widget="phone"/>
+                                    <field name="phone" widget="phone" placeholder="e.g. (555) 555-0199"/>
                                     <span class="fa fa-exclamation-triangle text-warning oe_edit_only"
                                         title="By saving this change, the customer phone number will also be updated."
                                         invisible="not partner_phone_update"/>
                                 </div>
+                                <!-- UNIQUE to OPP -->
                                 <field name="lost_reason_id" invisible="won_status != 'lost'"
                                     placeholder="Not specified"/>
                                 <field name="date_conversion" invisible="1"/>
                                 <field name="user_company_ids" invisible="1"/>
                             </group>
-                            <group name="lead_info" invisible="type == 'opportunity'">
-                                <label for="contact_name"/>
-                                <div class="o_row">
-                                    <field name="contact_name"/>
-                                </div>
-                                <field name="is_blacklisted" invisible="1"/>
-                                <field name="phone_blacklisted" invisible="1"/>
-                                <field name="email_state" invisible="1"/>
-                                <field name="phone_state" invisible="1"/>
-                                <field name="partner_email_update" invisible="1"/>
-                                <field name="partner_phone_update" invisible="1"/>
-                                <label for="email_from_group_lead_info" class="oe_inline"/>
-                                <div class="o_row o_row_readonly">
-                                    <button name="mail_action_blacklist_remove" class="fa fa-ban text-danger"
-                                        title="This email is blacklisted for mass mailings. Click to unblacklist."
-                                        type="object" context="{'default_email': email_from}" groups="base.group_user"
-                                        invisible="not is_blacklisted"/>
-                                    <field name="email_from" id="email_from_group_lead_info" string="Email" widget="email"/>
-                                    <span class="fa fa-exclamation-triangle text-warning oe_edit_only"
-                                        title="By saving this change, the customer email will also be updated."
-                                        invisible="not partner_email_update"/>
-                                </div>
-                                <field name="email_cc" groups="base.group_no_one"/>
-                                <field name="function"/>
-                                <label for="phone_group_lead_info" class="oe_inline"/>
-                                <div class="o_row o_row_readonly">
-                                    <button name="phone_action_blacklist_remove" class="fa fa-ban text-danger"
-                                        title="This phone number is blacklisted for SMS Marketing. Click to unblacklist."
-                                        type="object" context="{'default_phone': phone}" groups="base.group_user"
-                                        invisible="not phone_blacklisted"/>
-                                    <field name="phone" id="phone_group_lead_info" widget="phone"/>
-                                    <span class="fa fa-exclamation-triangle text-warning oe_edit_only"
-                                        title="By saving this change, the customer phone number will also be updated."
-                                        invisible="not partner_phone_update"/>
-                                </div>
-                            </group>
-                            <field name="type" invisible="1"/>
                             <group invisible="type == 'lead'">
                                 <field name="user_id" context="{'default_sales_team_id': team_id}"
                                     widget="many2one_avatar_leader_user" teamField="team_id"/>
@@ -240,12 +225,12 @@
                                 </div>
                                 <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color', 'on_tag_click': 'edit_color', 'no_create_edit': True}"/>
                             </group>
+                            <!--partial duplicate-->
                             <group invisible="type == 'opportunity'">
                                 <field name="user_id" context="{'default_sales_team_id': team_id}"
                                     widget="many2one_avatar_leader_user" teamField="team_id"/>
+                                <!-- ownership tab for sales team for opp, no expected closing here -->
                                 <field name="team_id" options="{'no_open': True, 'no_create': True}" context="{'kanban_view_ref': 'sales_team.crm_team_view_kanban'}"/>
-                            </group>
-                            <group name="lead_priority" invisible="type == 'opportunity'">
                                 <field name="priority" widget="priority"/>
                                 <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color', 'on_tag_click': 'edit_color', 'no_create_edit': True}"/>
                             </group>
@@ -259,10 +244,36 @@
                             </page>
                             <page name="extra" string="Extra Info" invisible="type == 'opportunity'">
                                 <group>
+                                    <group string="Company Information" groups="base.group_no_one">
+                                        <field name="partner_name"/>
+                                        <label for="street" string="Address"/>
+                                        <div class="o_address_format">
+                                            <field name="street" placeholder="Street..." class="o_address_street"/>
+                                            <field name="street2" placeholder="Street 2..." class="o_address_street"/>
+                                            <field name="city" placeholder="City" class="o_address_city"/>
+                                            <field name="state_id" class="o_address_state" placeholder="State" options='{"no_open": True}'/>
+                                            <field name="zip" placeholder="ZIP" class="o_address_zip"/>
+                                            <field name="country_id" placeholder="Country" class="o_address_country" options='{"no_open": True, "no_create": True}'/>
+                                        </div>
+                                        <field name="lang_active_count" invisible="1"/>
+                                        <field name="lang_id" invisible="lang_active_count &lt;= 1"
+                                            options="{'no_quick_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                    </group>
+                                    <group string="Contact Information" groups="base.group_no_one">
+                                        <label for="contact_name"/>
+                                        <div class="o_row">
+                                            <field name="contact_name" id="contact_name"/>
+                                        </div>
+                                        <field name="email_cc" groups="base.group_no_one"/>
+                                        <field name="function"/>
+                                        <field name="website" widget="url" placeholder="e.g. https://www.odoo.com"/>
+                                    </group>
+                                    <!--unique to Lead-->
                                     <group string="Email" groups="base.group_no_one">
                                         <field name="message_bounce" readonly="1"/>
                                     </group>
                                     <group string="Marketing" name="categorization">
+                                        <!-- Not the same tab for company?-->
                                         <field name="company_id"
                                             groups="base.group_multi_company"
                                             options="{'no_create': True}"
@@ -272,15 +283,17 @@
                                         <field name="source_id"/>
                                         <field name="referred"/>
                                     </group>
+                                    <!--unique to Opp-->
                                     <group string="Analysis">
                                         <field name="date_open"/>
                                         <field name="date_closed"/>
                                     </group>
                                 </group>
                             </page>
-                            <page name="lead" string="Contacts" invisible="type == 'lead'">
+                            <page name="lead" string="Extra Info" invisible="type == 'lead'">
                                 <group>
-                                    <group string="Company Information">
+                                    <!--duplicate-->
+                                    <group string="Company Information" groups="base.group_no_one">
                                         <field name="partner_name"/>
                                         <label for="street_page_lead" string="Address"/>
                                         <div class="o_address_format">
@@ -295,7 +308,7 @@
                                         <field name="lang_id" invisible="lang_active_count &lt;= 1"
                                             options="{'no_quick_create': True, 'no_create_edit': True, 'no_open': True}"/>
                                     </group>
-                                    <group string="Contact Information">
+                                    <group string="Contact Information" groups="base.group_no_one">
                                         <label for="contact_name_page_lead"/>
                                         <div class="o_row">
                                             <field name="contact_name" id="contact_name_page_lead"/>
@@ -310,6 +323,7 @@
                                         <field name="referred"/>
                                     </group>
                                     <group string="Ownership" name="Misc">
+                                        <!-- Not the same tab for company?-->
                                         <field name="company_id"
                                             groups="base.group_multi_company"
                                             options="{'no_create': True}"
