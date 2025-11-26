@@ -31,13 +31,13 @@ export class CashierSelector {
         if (!pin) {
             inputPin = await makeAwaitable(this.dialog, NumberPopup, {
                 formatDisplayedValue: (x) => x.replace(/./g, "•"),
-                title: _t("Password?"),
+                title: _t("Pin code"),
             });
         } else {
             if (employee._pin !== Sha1.hash(inputPin)) {
                 inputPin = await makeAwaitable(this.dialog, NumberPopup, {
                     formatDisplayedValue: (x) => x.replace(/./g, "•"),
-                    title: _t("Password?"),
+                    title: _t("Pin code"),
                 });
             }
         }
@@ -159,4 +159,15 @@ export function useCashierSelector({ exclusive, onScan } = { onScan: () => {}, e
     );
 
     return selector.selectCashier.bind(selector);
+}
+
+export function useCheckPin() {
+    const pos = usePos();
+    const cashierSelector = new CashierSelector(pos);
+    return async function checkPin(employee) {
+        if (employee && employee._pin && !(await cashierSelector.checkPin(employee))) {
+            return false;
+        }
+        return true;
+    };
 }

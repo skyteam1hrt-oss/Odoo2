@@ -1,4 +1,4 @@
-import { useCashierSelector } from "@pos_hr/app/utils/select_cashier_mixin";
+import { useCashierSelector, useCheckPin } from "@pos_hr/app/utils/select_cashier_mixin";
 import { _t } from "@web/core/l10n/translation";
 import { LoginScreen } from "@point_of_sale/app/screens/login_screen/login_screen";
 import { patch } from "@web/core/utils/patch";
@@ -18,6 +18,7 @@ patch(LoginScreen.prototype, {
                 onScan: (employee) => employee && this.selectOneCashier(employee),
                 exclusive: true,
             });
+            this.checkPin = useCheckPin();
 
             useAutofocus();
             useExternalListener(window, "keypress", async (ev) => {
@@ -35,9 +36,16 @@ patch(LoginScreen.prototype, {
     async selectCashier(pin = false, login = false, list = false) {
         return await this.cashierSelector(pin, login, list);
     },
+    async checkPin(employee = false) {
+        return await this.checkPin(...arguments);
+    },
     openRegister() {
         if (this.pos.config.module_pos_hr) {
-            this.pos.login = true;
+            if (this.pos.models["hr.employee"].some((emp) => emp._pin)) {
+                this.pos.login = true;
+            } else {
+                this.selectCashier(false, true);
+            }
         } else {
             super.openRegister();
         }
@@ -52,8 +60,10 @@ patch(LoginScreen.prototype, {
             this.state.pin = "";
             this.pos.login = false;
         } else {
-            const employee = await this.selectCashier();
-            if (employee && employee.user_id?.id === this.pos.user.id) {
+            const posUserEmployee = this.pos.models["hr.employee"].find(
+                (e) => e.user_id?.id === this.pos.user.id
+            );
+            if (await this.checkPin(posUserEmployee)) {
                 super.clickBack();
                 return;
             }
