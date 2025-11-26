@@ -1,4 +1,5 @@
 import { BuilderComponent } from "@html_builder/core/building_blocks/builder_component";
+import { BuilderListDialog } from "@html_builder/core/building_blocks/builder_list_dialog";
 import {
     basicContainerBuilderComponentProps,
     useBuilderComponent,
@@ -6,10 +7,10 @@ import {
 } from "@html_builder/core/utils";
 import { isSmallInteger } from "@html_builder/utils/utils";
 import { Component, onWillUpdateProps, useRef } from "@odoo/owl";
-import { Dropdown } from "@web/core/dropdown/dropdown";
-import { useDropdownState } from "@web/core/dropdown/dropdown_hooks";
 import { _t } from "@web/core/l10n/translation";
+import { SelectMenu } from "@web/core/select_menu/select_menu";
 import { useSortable } from "@web/core/utils/sortable_owl";
+import { useService } from "@web/core/utils/hooks";
 
 export class BuilderList extends Component {
     static template = "html_builder.BuilderList";
@@ -49,17 +50,17 @@ export class BuilderList extends Component {
         columnWidth: {},
         forbidLastItemRemoval: false,
     };
-    static components = { BuilderComponent, Dropdown };
+    static components = { BuilderComponent, SelectMenu };
 
     setup() {
         this.validateProps();
-        this.dropdown = useDropdownState();
+        this.dialog = useService("dialog");
         useBuilderComponent();
         const { state, commit, preview } = useInputBuilderComponent({
             id: this.props.id,
             defaultValue: this.parseDisplayValue([]),
             parseDisplayValue: this.parseDisplayValue,
-            formatRawValue: this.formatRawValue,
+            formatRawValue: this.formatRawValue.bind(this),
         });
         this.state = state;
         this.commit = commit;
@@ -96,11 +97,21 @@ export class BuilderList extends Component {
         }
     }
 
-    get availableRecords() {
-        const items = this.formatRawValue(this.state.value);
-        return this.allRecords.filter(
-            (record) => !items.some((item) => item.id === Number(record.id))
-        );
+    get includedRecords() {
+        return this.formatRawValue(this.state.value);
+    }
+
+    get excludedRecords() {
+        const items = this.includedRecords;
+        return this.allRecords.filter((record) => !items.some((item) => item.id === record.id));
+    }
+
+    openRecordsDialog() {
+        this.dialog.add(BuilderListDialog, {
+            excludedRecords: this.excludedRecords,
+            includedRecords: this.includedRecords,
+            save: this.commit,
+        });
     }
 
     parseDisplayValue(displayValue) {
@@ -117,29 +128,33 @@ export class BuilderList extends Component {
         return items;
     }
 
-    addItem(ev) {
-        const items = this.formatRawValue(this.state.value);
-        if (!ev.currentTarget.dataset.id) {
-            items.push(this.makeDefaultItem());
-        } else {
-            const elementToAdd = this.allRecords.find(
-                (el) => el.id === Number(ev.currentTarget.dataset.id)
-            );
-            if (!items.some((item) => item.id === Number(ev.currentTarget.dataset.id))) {
-                items.push(elementToAdd);
-            }
-            this.dropdown.close();
-        }
+    addItem(record) {
+        const items = this.includedRecords;
+        items.push(record ?? this.makeDefaultItem());
         this.commit(items);
     }
 
+    updateRecords() {
+        const selectedRecordsMap = new Map(
+            this.includedRecords.filter((r) => r.id).map((r) => [r.id, r])
+        );
+        const newRecords = this.allRecords
+            .map((record) => selectedRecordsMap.get(record.id) || record)
+            .sort((a, b) => (a.display_name || "").localeCompare(b.display_name || ""));
+        this.commit(newRecords);
+    }
+
+    removeAllItems() {
+        this.commit([]);
+    }
+
     deleteItem(itemId) {
-        const items = this.formatRawValue(this.state.value);
+        const items = this.includedRecords;
         this.commit(items.filter((item) => item._id !== itemId));
     }
 
     reorderItem(itemId, previousId) {
-        let items = this.formatRawValue(this.state.value);
+        let items = this.includedRecords;
         const itemToReorder = items.find((item) => item._id === itemId);
         items = items.filter((item) => item._id !== itemId);
 
