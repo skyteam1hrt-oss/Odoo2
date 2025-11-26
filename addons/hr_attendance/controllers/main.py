@@ -117,7 +117,7 @@ class HrAttendance(http.Controller):
         if company:
             employee = request.env['hr.employee'].browse(employee_id)
             if employee:
-                employee.write({'barcode': badge})
+                employee.sudo().write({'barcode': badge})
                 return {'status': 'success'}
         return {}
 
