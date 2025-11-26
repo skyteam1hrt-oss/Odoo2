@@ -55,7 +55,7 @@
                                 <field name="last_update_status" readonly="1" widget="status_with_color" status_label="Dashboard" hideStatusName="True"/>
                             </div>
                         </button>
-                        <button class="oe_stat_button" name="action_view_milestones" type="object" groups="project.group_project_user" context="{'active_id': id}" invisible="is_template or not allow_milestones or not milestone_ids">
+                        <button class="oe_stat_button" name="action_view_milestones" type="object" groups="project.group_project_milestone" context="{'active_id': id}" invisible="is_template or not allow_milestones or not milestone_ids">
                             <field name="next_milestone_status" readonly="1" widget="status_with_color"/>
                             <div class="o_stat_info">
                                 <field name="next_milestone_date"/>

@@ -2,16 +2,17 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
     margin = fields.Float(
-        "Margin", compute='_compute_margin',
+        "Margin", compute='_compute_margin', inverse="_inverse_margin",
         digits='Product Price', store=True, groups="base.group_user", precompute=True)
     margin_percent = fields.Float(
-        "Margin (%)", compute='_compute_margin', store=True, groups="base.group_user", precompute=True)
+        "Margin (%)", compute='_compute_margin', inverse="_inverse_margin_percent", store=True, groups="base.group_user", precompute=True)
     purchase_price = fields.Float(
         string="Cost", compute="_compute_purchase_price",
         digits='Product Price', store=True, readonly=False, copy=False, precompute=True,
@@ -46,3 +47,25 @@ class SaleOrderLine(models.Model):
             else:
                 line.margin = line.price_subtotal - (line.purchase_price * line.product_uom_qty)
                 line.margin_percent = line.price_subtotal and line.margin / line.price_subtotal
+
+    def _inverse_margin(self):
+        for line in self:
+            if line.product_uom_qty:
+                baseline_price = line.purchase_price * line.product_uom_qty
+                line.price_unit = (line.margin + baseline_price) / line.product_uom_qty
+            else:
+                line.price_unit = 0.0
+            self._compute_margin()
+
+    def _inverse_margin_percent(self):
+        for line in self:
+            if not line.purchase_price:
+                return
+
+            if line.margin_percent < 1:
+                line.price_unit = line.purchase_price / (1 - line.margin_percent)
+                self._compute_margin()
+            elif line.margin_percent == 1:
+                raise UserError('The margin percent cannot be 100%')
+            else:
+                raise UserError('The margin percent cannot be greater than 100%')
