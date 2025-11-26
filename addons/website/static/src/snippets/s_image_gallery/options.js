@@ -118,8 +118,11 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
      * @returns {Promise}
      */
     async _setMode(modeName) {
-        modeName = modeName || 'slideshow'; // FIXME should not be needed
-        this.$target.css('height', '');
+        if (!modeName) {
+            modeName = "slideshow"; // FIXME should not be needed
+        } else {
+            this.$target.css("height", "");
+        }
         this.$target
             .removeClass('o_nomode o_masonry o_grid o_slideshow')
             .addClass('o_' + modeName);
@@ -179,6 +182,11 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
             params.colorContrast  = carouselEl && carouselEl.classList.contains('carousel-dark') ? 'carousel-dark' : ' ';
         }
         let $slideshow = $(renderToElement('website.s_image_gallery_mirror', params));
+        // TODO: Remove in master. The template XML should be updated to avoid
+        // setting an "undefined" class on carousel items.
+        for (const el of $slideshow[0].querySelectorAll(".undefined")) {
+            el.classList.remove("undefined");
+        }
         const carouselItemEls = $slideshow[0].querySelectorAll(".carousel-item");
         carouselItemEls.forEach((carouselItemEl, index) => {
             // Add the images in the carousel items.
@@ -188,7 +196,6 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
         this.$("img").toArray().forEach((img, index) => {
             $(img).attr({contenteditable: true, 'data-index': index});
         });
-        this.$target.css('height', Math.round(window.innerHeight * 0.7));
 
         // Apply layout animation
         this.$target.off('slide.bs.carousel').off('slid.bs.carousel');
