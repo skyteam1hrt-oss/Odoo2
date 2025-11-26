@@ -155,7 +155,6 @@ class SocialMediaOptionPlugin extends Plugin {
         so_content_addition_selector: [".s_share", ".s_social_media"],
         builder_actions: {
             DeleteSocialMediaLinkAction,
-            ToggleRecordedSocialMediaLinkAction,
             EditRecordedSocialMediaLinkAction,
             EditSocialMediaLinkAction,
             AddSocialMediaLinkAction,
@@ -198,21 +197,34 @@ class SocialMediaOptionPlugin extends Plugin {
         }
         this.hasStartedLoadingRecordedSocialMedia = true;
 
+        const socialMediaInfoFields = [
+            ...socialMediaInfo
+                .entries()
+                .filter(([name, info]) => info.recorded)
+                .map(([name, info]) => `social_${name}`),
+        ];
         const res = await this.services.orm.read(
             "website",
             [this.services.website.currentWebsite.id],
-            [
-                ...socialMediaInfo
-                    .entries()
-                    .filter(([name, info]) => info.recorded)
-                    .map(([name, info]) => `social_${name}`),
-            ]
+            ["company_id", ...socialMediaInfoFields]
+        );
+        const compRes = await this.services.orm.read(
+            "res.company",
+            [res[0].company_id[0]],
+            [...socialMediaInfoFields]
         );
         for (const name of socialMediaInfo.keys()) {
             const key = `social_${name}`;
-            if (key in res[0]) {
-                this.recordedSocialMedia.set(name, res[0][key] || "");
+            if (!(key in res[0])) {
+                continue;
             }
+            const websiteVal = res[0][key];
+            const companyVal = compRes[0][key] || "";
+            // Use the website-level value if it is defined and non-empty.
+            // If the website field is an empty string, it means the social link
+            // is not configured at the website level, so fall back to the
+            // company-level value
+            this.recordedSocialMedia.set(name, websiteVal ? websiteVal : companyVal);
         }
         this.config.onChange({ isPreviewing: false });
     }
@@ -388,27 +400,6 @@ export class DeleteSocialMediaLinkAction extends BuilderAction {
     static id = "deleteSocialMediaLink";
     apply({ editingElement }) {
         editingElement.remove();
-    }
-}
-export class ToggleRecordedSocialMediaLinkAction extends BuilderAction {
-    static id = "toggleRecordedSocialMediaLink";
-    static dependencies = ["socialMediaOptionPlugin"];
-    isApplied({ editingElement, params: { domPosition } }) {
-        return !!domPosition;
-    }
-    apply({ editingElement, params: { media, elementAfter } }) {
-        const el = this.dependencies.socialMediaOptionPlugin.newLinkElement(
-            editingElement.querySelector(":scope > a"),
-            media
-        );
-        if (elementAfter) {
-            elementAfter.before(el);
-        } else {
-            editingElement.append(el);
-        }
-    }
-    clean({ editingElement, params: { domPosition } }) {
-        editingElement.querySelector(`a:nth-of-type(${domPosition})`).remove();
     }
 }
 export class EditRecordedSocialMediaLinkAction extends BuilderAction {

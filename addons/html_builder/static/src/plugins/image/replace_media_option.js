@@ -5,7 +5,7 @@ export class ReplaceMediaOption extends BaseOptionComponent {
     static template = "html_builder.ReplaceMediaOption";
     static selector = "img, .media_iframe_video, span.fa, i.fa";
     static exclude =
-        "[data-oe-xpath], a[href^='/website/social/'] > i.fa, a[class*='s_share_'] > i.fa";
+        "[data-oe-xpath], a[class*='s_share_'] > i.fa";
     static name = "replaceMediaOption";
     setup() {
         super.setup();
