@@ -27,6 +27,10 @@
             o-safe-get($-value, active-border),
             o-safe-get($-value, active-color),
         );
+
+        @if map-has-key($-value, focus-shadow-rgb) {
+            --#{$prefix}btn-focus-shadow-rgb: #{o-safe-get($-value, focus-shadow-rgb)};
+        }
     }
 }
 
@@ -43,6 +47,10 @@
             o-safe-get($-value, active-border),
             o-safe-get($-value, active-color),
         );
+
+        @if map-has-key($-value, focus-shadow-rgb) {
+            --#{$prefix}btn-focus-shadow-rgb: #{o-safe-get($-value, focus-shadow-rgb)};
+        }
     }
 }
 
@@ -59,6 +67,10 @@
             o-safe-get($-value, active-border),
             o-safe-get($-value, active-color),
         );
+
+        @if map-has-key($-value, focus-shadow-rgb) {
+            --#{$prefix}btn-focus-shadow-rgb: #{o-safe-get($-value, focus-shadow-rgb)};
+        }
     }
 }
 
