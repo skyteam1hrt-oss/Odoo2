@@ -99,11 +99,7 @@ patch(SnippetModel.prototype, {
     /**
      * @override
      */
-    saveSnippet(
-        snippetEl,
-        cleanForSaveHandlers,
-        wrapWithSaveSnippetHandlers = (_, callback) => callback()
-    ) {
+    saveSnippet(snippetEl, cloneAndPrepareForSave) {
         return new Promise((resolve) => {
             this.dialog.add(
                 ConfirmationDialog,
@@ -117,17 +113,7 @@ patch(SnippetModel.prototype, {
                         const snippetKey = isButton ? "s_button" : snippetEl.dataset.snippet;
                         const thumbnailURL = this.getSnippetThumbnailURL(snippetKey);
 
-                        const snippetCopyEl = await wrapWithSaveSnippetHandlers(snippetEl, () =>
-                            snippetEl.cloneNode(true)
-                        );
-
-                        // "CleanForSave" the snippet copy (only its children in
-                        // the case of a popup, or it will be saved as invisible
-                        // and will not be visible in the "add snippet" dialog).
-                        const rootEl = snippetEl.matches(".s_popup")
-                            ? snippetCopyEl.firstElementChild
-                            : snippetCopyEl;
-                        cleanForSaveHandlers.forEach((handler) => handler({ root: rootEl }));
+                        const snippetCopyEl = await cloneAndPrepareForSave(snippetEl);
 
                         const defaultSnippetName = isButton
                             ? _t("Custom Button")

@@ -31,7 +31,7 @@ export class HideFooterOption extends BaseOptionComponent {
 
 class WebsitePageConfigOptionPlugin extends Plugin {
     static id = "websitePageConfigOptionPlugin";
-    static dependencies = ["history", "visibility", "builderActions"];
+    static dependencies = ["history", "visibility", "builderActions", "dirtMark"];
     static shared = [
         "setDirty",
         "setFooterVisible",
@@ -52,7 +52,7 @@ class WebsitePageConfigOptionPlugin extends Plugin {
         ],
         target_show: this.onTargetVisibilityToggle.bind(this, true),
         target_hide: this.onTargetVisibilityToggle.bind(this, false),
-        save_handlers: this.onSave.bind(this),
+        dirt_marks: { id: "page-config", saveAll: this.onSave.bind(this) },
     };
 
     getVisibilityItem() {
@@ -77,17 +77,11 @@ class WebsitePageConfigOptionPlugin extends Plugin {
         return matchingClass || rgbaToHex(headerEl.style.getPropertyValue(attribute));
     }
 
-    setDirty(isPreviewing) {
-        if (isPreviewing) {
-            return;
-        }
-        this.isDirty = true;
+    setDirty(el) {
+        this.dependencies.dirtMark.setDirty("page-config", el);
     }
 
-    onSave() {
-        if (!this.isDirty) {
-            return;
-        }
+    async onSave(dirtys) {
         const item = this.getVisibilityItem();
         const pageOptions = {
             header_overlay: () => item === "overTheContent",
@@ -105,7 +99,8 @@ class WebsitePageConfigOptionPlugin extends Plugin {
         }
 
         const mainObject = this.services.website.currentWebsite.metadata.mainObject;
-        return Promise.all([this.services.orm.write(mainObject.model, [mainObject.id], args)]);
+        await this.services.orm.write(mainObject.model, [mainObject.id], args);
+        dirtys.forEach(({ setClean }) => setClean());
     }
 
     doesPageOptionExist(pageOptionName) {
@@ -197,14 +192,14 @@ export class BaseWebsitePageConfigAction extends BuilderAction {
 }
 export class SetWebsiteHeaderVisibilityAction extends BaseWebsitePageConfigAction {
     static id = "setWebsiteHeaderVisibility";
-    apply({ editingElement, value: headerPositionValue, isPreviewing }) {
+    apply({ editingElement, value: headerPositionValue }) {
         const lastValue = this.websitePageConfig.getVisibilityItem();
         this.history.applyCustomMutation({
             apply: () => this.visibilityHandlers[headerPositionValue](),
             revert: () => this.visibilityHandlers[lastValue](),
         });
 
-        this.websitePageConfig.setDirty(isPreviewing);
+        this.websitePageConfig.setDirty(editingElement);
     }
     isApplied({ editingElement, value }) {
         return this.websitePageConfig.getVisibilityItem() === value;
@@ -215,20 +210,20 @@ export class SetWebsiteFooterVisibleAction extends BaseWebsitePageConfigAction {
     isApplied({ editingElement }) {
         return !this.websitePageConfig.getFooterVisibility();
     }
-    apply({ editingElement, isPreviewing }) {
+    apply({ editingElement }) {
         this.websitePageConfig.setFooterVisible(true);
-        this.websitePageConfig.setDirty(isPreviewing);
+        this.websitePageConfig.setDirty(editingElement);
     }
-    clean({ editingElement, isPreviewing }) {
+    clean({ editingElement }) {
         this.websitePageConfig.setFooterVisible(false);
-        this.websitePageConfig.setDirty(isPreviewing);
+        this.websitePageConfig.setDirty(editingElement);
     }
 }
 
 export class SetPageWebsiteDirtyAction extends BaseWebsitePageConfigAction {
     static id = "setPageWebsiteDirty";
-    apply({ editingElement, isPreviewing }) {
-        this.websitePageConfig.setDirty(isPreviewing);
+    apply({ editingElement }) {
+        this.websitePageConfig.setDirty(editingElement);
     }
 }
 

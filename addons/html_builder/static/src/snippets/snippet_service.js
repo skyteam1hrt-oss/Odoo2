@@ -311,18 +311,11 @@ export class SnippetModel extends Reactive {
      * to have access to it directly.
      *
      * @param {HTMLElement} snippetEl the snippet we want to save
-     * @param {Array<Function>} cleanForSaveHandlers all the hanlders of the
-     *     `clean_for_save_handlers` resources
-     * @param {Function} wrapWithSaveSnippetHandlers a function that processes the snippet
-     * before and/or after the cloning. E.g. stopping the interactions before
-     * cloning and restarting them after cloning.
+     * @param {Function} cloneAndPrepareForSave returns a Promise that will
+     *      make a clean clone of the snippet and prepare it for saving
      * @returns
      */
-    saveSnippet(
-        snippetEl,
-        cleanForSaveHandlers,
-        wrapWithSaveSnippetHandlers = (_, callback) => callback()
-    ) {
+    saveSnippet(snippetEl, cloneAndPrepareForSave) {
         throw new Error("Method not implemented");
     }
 

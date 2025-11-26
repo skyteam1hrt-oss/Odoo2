@@ -6,13 +6,14 @@ declare module "plugins" {
     import { CachedModelShared } from "@html_builder/core/cached_model_plugin";
     import { CloneShared, on_cloned_handlers, on_will_clone_handlers } from "@html_builder/core/clone_plugin";
     import { CustomizeTabShared } from "@html_builder/core/customize_tab_plugin";
+    import { DirtMarkShared } from "@html_builder/core/dirt_mark_plugin";
     import { DisableSnippetsShared } from "@html_builder/core/disable_snippets_plugin";
     import { dropzone_selector, DropZoneShared, filter_for_sibling_dropzone_predicates } from "@html_builder/core/drop_zone_plugin";
     import { MediaWebsiteShared } from "@html_builder/core/media_website_plugin";
     import { OperationShared } from "@html_builder/core/operation_plugin";
     import { get_overlay_buttons, OverlayButtonsShared } from "@html_builder/core/overlay_buttons/overlay_buttons_plugin";
     import { empty_node_predicates, is_unremovable_selector, on_removed_handlers, on_will_remove_handlers, RemoveShared } from "@html_builder/core/remove_plugin";
-    import { after_save_handlers, before_save_handlers, get_dirty_els, savable_selectors, save_element_handlers, save_elements_overrides, save_handlers, SaveShared } from "@html_builder/core/save_plugin";
+    import { after_save_handlers, before_save_handlers, get_dirty_els, has_unsaved_data_predicates, savable_selectors, save_handlers, SaveShared } from "@html_builder/core/save_plugin";
     import { after_setup_editor_handlers, before_setup_editor_handlers, o_editable_selectors, SetupEditorShared } from "@html_builder/core/setup_editor_plugin";
     import { target_hide, target_show, VisibilityShared } from "@html_builder/core/visibility_plugin";
     import { default_shape_handlers, post_compute_shape_listeners } from "@html_builder/plugins/image/image_shape_option_plugin";
@@ -43,6 +44,7 @@ declare module "plugins" {
         cachedModel: CachedModelShared;
         clone: CloneShared;
         customizeTab: CustomizeTabShared;
+        dirtMark: DirtMarkShared,
         disableSnippets: DisableSnippetsShared;
         dropzone: DropZoneShared;
         media_website: MediaWebsiteShared;
@@ -91,7 +93,6 @@ declare module "plugins" {
         on_will_clone_handlers: on_will_clone_handlers;
         on_will_remove_handlers: on_will_remove_handlers;
         post_compute_shape_listeners: post_compute_shape_listeners;
-        save_element_handlers: save_element_handlers;
         save_handlers: save_handlers;
         snippet_preview_dialog_stylesheets_handlers: snippet_preview_dialog_stylesheets_handlers;
         target_hide: target_hide;
@@ -100,11 +101,11 @@ declare module "plugins" {
 
         // Overrides
         apply_custom_css_style: apply_custom_css_style;
-        save_elements_overrides: save_elements_overrides;
 
         // Predicates
         empty_node_predicates: empty_node_predicates;
         filter_for_sibling_dropzone_predicates: filter_for_sibling_dropzone_predicates;
+        has_unsaved_data_predicates: has_unsaved_data_predicates;
         is_draggable_handlers: is_draggable_handlers;
         keep_overlay_options: keep_overlay_options;
 

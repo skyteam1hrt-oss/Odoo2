@@ -1,48 +1,82 @@
-import { escapeTextNodes } from "@html_builder/utils/escaping";
 import { Plugin } from "@html_editor/plugin";
+import { closestElement } from "@html_editor/utils/dom_traversal";
 import { registry } from "@web/core/registry";
+import { groupBy } from "@web/core/utils/arrays";
 
+/** @typedef {import("plugins").CSSSelector} CSSSelector */
 /**
- * @typedef { Object } WebsiteSaveShared
- * @property { WebsiteSavePlugin['saveView'] } saveView
+ * @typedef {CSSSelector[]} ignore_savable_element_selectors
+ * Elements that will be saved by another plugin
+ * @typedef {CSSSelector[]} unsavable_element_selectors
+ *
+ * @typedef {((context: Object) => void)[]} save_view_context_processors
  */
 
 export class WebsiteSavePlugin extends Plugin {
     static id = "websiteSavePlugin";
-    static shared = ["saveView"];
-
+    static dependencies = ["savePlugin"];
     /** @type {import("plugins").WebsiteResources} */
     resources = {
-        save_element_handlers: this.saveView.bind(this),
+        unsavable_element_selectors: ["[data-oe-sanitize-prevent-edition]", "[data-oe-readonly]"],
+        dirt_marks: {
+            id: "element",
+            setDirtyOnMutation: (record) => {
+                const savableEl = closestElement(
+                    record.target,
+                    "[data-oe-model][data-oe-id][data-oe-field]"
+                );
+                if (savableEl && !savableEl.matches(this.skipSavableSelector)) {
+                    return savableEl;
+                }
+            },
+            saveAll: this.saveElements.bind(this),
+        },
     };
 
-    /**
-     * Saves one (dirty) element of the page.
-     *
-     * @param {HTMLElement} el - the element to save.
-     */
-    saveView(el, delayTranslations = true) {
-        const viewID = Number(el.dataset["oeId"]);
-        if (!viewID) {
-            return;
-        }
+    setup() {
+        this.skipSavableSelector = [
+            ...this.getResource("ignore_savable_element_selectors"),
+            ...this.getResource("unsavable_element_selectors"),
+        ].join(", ");
+    }
 
+    /**
+     * Saves all dirty elements to "ir.ui.view"
+     */
+    async saveElements(dirtys) {
         let context = {};
         if (this.services.website) {
-            const delay = delayTranslations ? { delay_translations: true } : {};
             context = {
                 website_id: this.services.website.currentWebsite.id,
                 lang: this.services.website.currentWebsite.metadata.lang,
-                ...delay,
+                delay_translations: true,
             };
+            this.dispatchTo("save_view_context_processors", context);
         }
 
-        escapeTextNodes(el);
-        return this.services.orm.call(
-            "ir.ui.view",
-            "save",
-            [viewID, el.outerHTML, (!el.dataset["oeExpression"] && el.dataset["oeXpath"]) || null],
-            { context }
+        await Promise.all(
+            Object.values(
+                groupBy(
+                    dirtys,
+                    ({ el }) => `${el.dataset.oeModel}::${el.dataset.oeId}::${el.dataset.oeField}`
+                )
+            ).map(async (els) => {
+                // parts of the same group are uploaded sequentially to avoid
+                // dataraces on backend that could lead to duplication or loss
+                for (const { el, setClean } of els) {
+                    await this.services.orm.call(
+                        "ir.ui.view",
+                        "save",
+                        [
+                            Number(el.dataset.oeId),
+                            this.dependencies.savePlugin.prepareElementForSave(el).outerHTML,
+                            (!el.dataset["oeExpression"] && el.dataset["oeXpath"]) || null,
+                        ],
+                        { context }
+                    );
+                    setClean();
+                }
+            })
         );
     }
 }

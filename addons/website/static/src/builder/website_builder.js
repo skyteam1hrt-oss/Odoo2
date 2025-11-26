@@ -16,7 +16,6 @@ import { useService } from "@web/core/utils/hooks";
 import { useSetupAction } from "@web/search/action_hook";
 import { HighlightPlugin } from "./plugins/highlight/highlight_plugin";
 import { PopupVisibilityPlugin } from "./plugins/popup_visibility_plugin";
-import { SaveTranslationPlugin } from "./plugins/save_translation_plugin";
 import { TranslateAnnouncementScrollPlugin } from "./plugins/translate_announcement_scroll_plugin";
 import { TranslateLinkInlinePlugin } from "./plugins/translate_link_inline_plugin";
 import { TranslationPlugin } from "./plugins/translation_plugin";
@@ -43,7 +42,9 @@ import { Many2OneOptionPlugin } from "@html_builder/plugins/many2one_option_plug
 import { CustomizeTranslationTab } from "@website/builder/plugins/translation_tab/customize_translation_tab";
 import { CustomizeTranslationTabPlugin } from "./plugins/translation_tab/customize_translation_tab_plugin";
 import { WebsiteSavePlugin } from "@website/builder/plugins/website_save_plugin";
+import { DirtMarkPlugin } from "@html_builder/core/dirt_mark_plugin";
 import { Plugin } from "@html_editor/plugin";
+import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 
 const TRANSLATION_PLUGINS = [
     BuilderOptionsTranslationPlugin,
@@ -51,12 +52,12 @@ const TRANSLATION_PLUGINS = [
     BuilderComponentPlugin,
     CoreBuilderActionPlugin,
     DisableSnippetsPlugin,
+    DirtMarkPlugin,
     SavePlugin,
     SetupEditorPlugin,
     WebsiteSetupEditorPlugin,
     VisibilityPlugin,
     PopupVisibilityPlugin,
-    SaveTranslationPlugin,
     TranslateLinkInlinePlugin,
     TranslationPlugin,
     TranslateAnnouncementScrollPlugin,
@@ -100,10 +101,11 @@ export class WebsiteBuilder extends Component {
             beforeUnload: (ev) => this.onBeforeUnload(ev),
             beforeLeave: () => this.onBeforeLeave(),
         });
+        useHotkey("alt+s", () => this.save({ close: false }));
     }
 
     discard() {
-        if (this.editor.shared.history.canUndo()) {
+        if (this.editor.shared.savePlugin.hasUnsaveData()) {
             this.dialog.add(ConfirmationDialog, {
                 title: _t("Discard all changes?"),
                 body: _t(
@@ -123,7 +125,7 @@ export class WebsiteBuilder extends Component {
         if (!this.editor) {
             return;
         }
-        if (this.editor.shared.history.canUndo()) {
+        if (this.editor.shared.savePlugin.hasUnsaveData()) {
             event.preventDefault();
             event.returnValue = "Unsaved changes";
         }
@@ -133,7 +135,7 @@ export class WebsiteBuilder extends Component {
         if (!this.editor) {
             return true;
         }
-        if (this.editor.shared.history.canUndo()) {
+        if (this.editor.shared.savePlugin.hasUnsaveData()) {
             let continueProcess = true;
             await new Promise((resolve) => {
                 this.dialog.add(ConfirmationDialog, {
@@ -151,12 +153,16 @@ export class WebsiteBuilder extends Component {
         return true;
     }
 
-    async save() {
+    async save({ close = true } = {}) {
         // TODO: handle the urgent save and the fail of the save operation
         await this.editor.shared.operation.next(
             async () => {
-                await this.editor.shared.savePlugin.save();
-                this.props.builderProps.closeEditor();
+                await this.editor.shared.savePlugin.save({
+                    shouldSkipAfterSaveHandlers: () => close,
+                });
+                if (close) {
+                    this.props.builderProps.closeEditor();
+                }
             },
             { withLoadingEffect: false }
         );
