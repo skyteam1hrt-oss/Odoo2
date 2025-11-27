@@ -59,6 +59,7 @@ class DiscussChannel(models.Model):
             else:
                 customers |= customer
 
+        utm_medium = self.env['utm.mixin']._utm_ref('utm.utm_medium_website')
         utm_source = self.env.ref('crm_livechat.utm_source_livechat', raise_if_not_found=False)
         return self.env['crm.lead'].create({
             "origin_channel_id": self.id,
@@ -69,6 +70,7 @@ class DiscussChannel(models.Model):
             'description': self._get_channel_history(),
             'referred': partner.name,
             'source_id': utm_source and utm_source.id,
+            'medium_id': utm_medium and utm_medium.id,
         })
 
     def _get_livechat_session_fields_to_store(self):
