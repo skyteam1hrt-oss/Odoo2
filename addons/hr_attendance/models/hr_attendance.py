@@ -77,9 +77,30 @@ class HrAttendance(models.Model):
                                            ('auto_check_out', 'Automatic Check-Out')],
                                 readonly=True,
                                 default='manual')
+    location_distance = fields.Float(string="Proximity", compute="_compute_location_distance", store=True, readonly=True, help="Distance between the check-in location and the reference point defined in the attendance settings.")
+    attendance_location = fields.Char(string="Attendance Location", default="Not Specified", readonly=True)
+    valid_loc_ids = fields.Many2many('hr.work.location', 'hr_attendance_valid_locations', 'attendance_id', 'location_id')
+    attendance_loc_id = fields.Many2one('hr.work.location', string="Nearest Attendance Location", domain="[('id','in',valid_loc_ids)]")
+    geo_fence_enabled = fields.Boolean(related="employee_id.company_id.geo_fence_attendance")
+    outside_geo_fence = fields.Boolean(string="Outside Geo-Fence", readonly=True)
+    no_existing_location = fields.Boolean(string="No existing location", readonly=True)
+    more_than_one_location = fields.Boolean(string="More than one location", readonly=True)
     expected_hours = fields.Float(compute="_compute_expected_hours", store=True, aggregator="sum")
     device_tracking_enabled = fields.Boolean(related="employee_id.company_id.attendance_device_tracking")
     linked_overtime_ids = fields.Many2many('hr.attendance.overtime.line', compute='_compute_linked_overtime_ids', readonly=False)
+
+    @api.depends("attendance_loc_id")
+    def _compute_location_distance(self):
+        for attendance in self:
+            if attendance.no_existing_location:
+                attendance.location_distance = 0.0
+            else:
+                attendance.location_distance = attendance.employee_id._calculate_employee_distance_from_workplace(
+                    attendance.in_latitude,
+                    attendance.in_longitude,
+                    attendance.attendance_loc_id.workplace_latitude,
+                    attendance.attendance_loc_id.workplace_longitude
+                )
 
     @api.depends("check_in", "employee_id")
     def _compute_date(self):
