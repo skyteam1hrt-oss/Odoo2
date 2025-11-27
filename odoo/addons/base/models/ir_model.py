@@ -2282,14 +2282,19 @@ class IrModelData(models.Model):
             self.env.registry.clear_cache('groups')
         return res
 
-    def unlink(self):
-        """ Regular unlink method, but make sure to clear the caches. """
-        clear_groups = self and any(data.model == 'res.groups' for data in self.exists())
-        res = super().unlink()
-        self.env.registry.clear_cache()  # _xmlid_lookup
-        if clear_groups:
+    def _delete_pre_hook(self):
+        # First delete in the database, *then* in the filesystem if the
+        # database allowed it. Helps avoid errors when concurrent transactions
+        # are deleting the same file, and some of the transactions are
+        # rolled back by PostgreSQL (due to concurrent updates detection).
+        return super()._delete_pre_hook() | {
+            'clear_groups': self and any(data.model == 'res.groups' for data in self.exists())
+        }
+
+    def _delete_post_hook(self, kwargs):
+        super()._delete_post_hook(None)
+        if kwargs['clear_groups']:
             self.env.registry.clear_cache('groups')
-        return res
 
     def _lookup_xmlids(self, xml_ids, model):
         """ Look up the given XML ids of the given model. """

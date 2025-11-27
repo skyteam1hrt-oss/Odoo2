@@ -712,17 +712,19 @@ class IrAttachment(models.Model):
                 vals['raw'] = attachment.raw
         return vals_list
 
-    def unlink(self):
+    def _delete_pre_hook(self):
         # First delete in the database, *then* in the filesystem if the
         # database allowed it. Helps avoid errors when concurrent transactions
         # are deleting the same file, and some of the transactions are
         # rolled back by PostgreSQL (due to concurrent updates detection).
-        to_delete = OrderedSet(attach.store_fname for attach in self if attach.store_fname)
-        res = super().unlink()
-        for file_path in to_delete:
-            self._file_delete(file_path)
+        return super()._delete_pre_hook() | {
+            'to_delete': OrderedSet(attach.store_fname for attach in self if attach.store_fname),
+        }
 
-        return res
+    def _delete_post_hook(self, kwargs):
+        super()._delete_post_hook(None)
+        for file_path in kwargs['to_delete']:
+            self._file_delete(file_path)
 
     @api.model_create_multi
     def create(self, vals_list):
