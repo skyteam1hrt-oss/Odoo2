@@ -3,17 +3,41 @@
 
     <t t-name="discuss.CallMenu">
         <div class="dropdown" t-attf-class="{{ className }}" t-ref="root">
-            <button t-if="rtc.channel" class="user-select-none dropdown-toggle o-no-caret o-dropdown--narrow" t-att-title="buttonTitle" role="button" t-on-click="rtc.channel.open">
-                <div class="o-discuss-CallMenu-buttonContent d-flex align-items-center o-gap-0_5 rounded-3 opacity-75 opacity-100-hover px-1" t-att-class="{ 'o-is-talking': rtc.selfSession?.isActuallyTalking, 'o-isOdooCommunity': !isEnterprise }">
-                    <span class="position-relative small bg-transparent">
-                        <i class="me-2 fa fa-fw" t-att-class="icon" />
-                        <small class="d-flex position-absolute top-0 end-0 smaller bg-inherit">
-                            <i class="o-discuss-CallMenu-animation fa fa-volume-up o-discuss-inCallIconColor bg-inherit" t-att-class="{ 'o-isOdooCommunity': !isEnterprise }"/>
-                        </small>
-                    </span>
-                    <span class="text-truncate fw-bold pe-1" t-esc="rtc.channel.displayName"/>
-                </div>
-            </button>
+            <div t-if="rtc.channel"
+                class="o-discuss-CallMenu-buttonContent d-flex align-items-center rounded-pill overflow-hidden"
+                t-att-class="{ 'o-is-talking': rtc.selfSession?.isActuallyTalking, 'o-isOdooCommunity': !isEnterprise }"
+            >
+                <button class="btn rounded-0 border-0 p-1 pe-2 gap-1 d-flex align-items-center h-100 flex-grow-1"
+                    title="Open Channel"
+                    t-on-click="rtc.channel.open">
+                    <div
+                        class="d-flex flex-shrink-0 align-items-center justify-content-center rounded-circle bg-primary text-white"
+                        style="width: 16px; height: 16px;">
+                        <img class="rounded-circle"
+                            t-att-src="rtc.channel.avatarUrl"/>
+                    </div>
+                    <span class="text-truncate smaller fw-bold text-dark lh-1" t-esc="rtc.channel.displayName"/>
+                </button>
+                <div class="bg-400 mx-0"  style="width: 1px; height: 16px;"/>
+                <button
+                    class="btn rounded-0 border-0 d-flex align-items-center justify-content-center h-100 px-1"
+                    t-att-class="{
+                        'text-danger': rtc.selfSession?.isMute,
+                        'text-black-50': !rtc.selfSession?.isMute
+                    }"
+                    t-on-click="rtc.toggleMicrophone">
+                    <i class="fa fa-fw" t-att-class="rtc.selfSession?.isMute ? 'fa-microphone-slash' : 'fa-microphone'" />
+                </button>
+                <button
+                    class="btn rounded-0 border-0 d-flex align-items-center justify-content-center h-100 px-1"
+                    t-att-class="{
+                        'text-danger': rtc.selfSession?.is_deaf,
+                        'text-black-50': !rtc.selfSession?.is_deaf
+                    }"
+                    t-on-click="rtc.toggleDeafen">
+                    <i class="fa fa-fw" t-att-class="rtc.selfSession?.is_deaf ? 'fa-deaf' : 'fa-headphones'" />
+                </button>
+            </div>
         </div>
     </t>
 
