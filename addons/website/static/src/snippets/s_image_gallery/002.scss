@@ -132,6 +132,18 @@
         .carousel-indicators {
             align-items: center;
             min-width: 0;
+            overflow: auto;
+            justify-content: flex-start;
+            flex-wrap: nowrap;
+            scrollbar-width: none;
+
+            &:focus {
+                outline: none;
+            }
+
+            & > button {
+                flex-shrink: 0;
+            }
         }
 
         .carousel-control-prev, .carousel-control-next {
