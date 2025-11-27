@@ -67,6 +67,19 @@ def _last_hours_as_intervals(starting_intervals, hours):
     return Intervals(last_hours_intervals)
 
 
+def _extend_intervals_for_undertime(base_intervals, missing_hours):
+    if not base_intervals:
+        return Intervals()
+
+    last_intervals = list(base_intervals)
+    start, end, attendance = last_intervals[-1]
+
+    extended_start = start - relativedelta(hours=missing_hours)
+    last_intervals[-1] = (extended_start, end, attendance)
+
+    return Intervals(last_intervals)
+
+
 class HrAttendanceOvertimeRule(models.Model):
     _name = 'hr.attendance.overtime.rule'
     _description = "Overtime Rule"
@@ -98,7 +111,15 @@ class HrAttendanceOvertimeRule(models.Model):
     ], default='work_days')
     timing_start = fields.Float("From", default=0)
     timing_stop = fields.Float("To", default=24)
-    expected_hours_from_contract = fields.Boolean("Hours from employee schedule", default=True)
+    expected_hours_from_contract = fields.Boolean(
+        string="Hours from employee schedule",
+        default=True,
+        help=(
+            "The attendance can go into negative extra hours to\n"
+            "represent the missing hours compared to what is expected.\n"
+            "It will not work if the employee doesn't have a 'Working Schedule'."
+        ),
+    )
 
     resource_calendar_id = fields.Many2one(
         'resource.calendar',
@@ -340,26 +361,55 @@ class HrAttendanceOvertimeRule(models.Model):
             )
 
         quantity_intervals_by_date = defaultdict(list)
+        undertime_flag = {}
         for rule in self.filtered(lambda r: r.base_off == 'quantity').sorted(
             lambda r: {p: i for i, p in enumerate(periods)}[r.quantity_period]
         ):
             period = rule.quantity_period
             for date in attendances_by[period]:
-                if rule.expected_hours_from_contract:
+                if attendances.employee_id.resource_calendar_id.flexible_hours or not attendances.employee_id.resource_calendar_id:
+                    continue
+                elif rule.expected_hours_from_contract:
                     expected_hours = self._get_expected_hours_from_contract(date, version_map[employee][date], period)
                 else:
                     expected_hours = rule.expected_hours
 
                 overtime_quantity = work_hours_by[period][date] - expected_hours
                 # if overtime_quantity <= -rule.employee_tolerance and rule.undertime: make negative adjustment
-                if overtime_quantity <= 0 or overtime_quantity <= rule.employer_tolerance:
+                # # Handle undertime: convert missing hours into intervals to be deducted later
+                if period == 'day' and rule.compensable_as_leave and overtime_quantity < 0:
+                    missing_hours = abs(overtime_quantity)
+
+                    new_intervals = _last_hours_as_intervals(
+                        starting_intervals=attendances_by[period][date],
+                        hours=missing_hours,
+                    )
+
+                    covered_hours = sum((end - start).total_seconds() / 3600 for (start, end, _) in new_intervals)
+                    if covered_hours < missing_hours:
+                        remaining = missing_hours - covered_hours
+                        new_intervals = _extend_intervals_for_undertime(
+                            base_intervals=new_intervals,
+                            missing_hours=remaining
+                        )
+                    for start, end, attendance in new_intervals:
+                        date = attendance[0].date
+                        quantity_intervals_by_date[date].append((start, end, rule))
+                        undertime_flag[date, start, end] = True
+
+                    continue
+                if period == 'week' and rule.compensable_as_leave and overtime_quantity < 0:
+                    continue
+                if overtime_quantity <= rule.employer_tolerance:
                     continue
                 if overtime_quantity < overtime_hours_by[period][date]:
                     for start, end, attendance in _last_hours_as_intervals(
                         starting_intervals=overtimes_by[period][date],
                         hours=overtime_quantity,
                     ):
-                        quantity_intervals_by_date[attendance.date].append((start, end, rule))
+                        date = attendance[0].date
+                        quantity_intervals_by_date[date].append((start, end, rule))
+                        undertime_flag[date, start, end] = False
                 else:
                     new_intervals = _last_hours_as_intervals(
                         starting_intervals=attendances_by[period][date],
@@ -381,13 +431,14 @@ class HrAttendanceOvertimeRule(models.Model):
                     ):
                         date = attendance[0].date
                         quantity_intervals_by_date[date].append((start, end, rule))
+                        undertime_flag[date, start, end] = False
         intervals_by_date = {}
         for date in quantity_intervals_by_date.keys() | timing_intervals_by_date.keys():
             intervals_by_date[date] = _record_overlap_intervals([
                 *timing_intervals_by_date[date],
                 *quantity_intervals_by_date[date],
             ])
-        return intervals_by_date
+        return intervals_by_date, undertime_flag
 
     def _generate_overtime_vals(self, employee, attendances, version_map):
         # * Some attendances "see each other"
@@ -398,19 +449,26 @@ class HrAttendanceOvertimeRule(models.Model):
         #   (in pratices the attendances that see each other are found in `_update_overtime`)
         # * version_map[a.employee_id][a.date] is in the map for every attendance a in attendances
         vals = []
-        for date, intervals in self._get_overtime_intervals_by_date(attendances, version_map).items():
-            vals.extend([
-                {
+        interval_map, undertime_flag = self._get_overtime_intervals_by_date(attendances, version_map)
+        for date, intervals in interval_map.items():
+            for start, stop, rules in intervals:
+                is_undertime = undertime_flag.get(
+                    (date, start, stop),
+                    False
+                )
+                duration = _time_delta_hours(stop - start)
+                if is_undertime:
+                    duration = -duration
+                vals.append({
                     'time_start': start,
                     'time_stop': stop,
-                    'duration': _time_delta_hours(stop - start),
+                    'duration': duration,
                     'employee_id': employee.id,
                     'date': date,
                     'rule_ids': rules.ids,
                     **rules._extra_overtime_vals(),
-                }
-                for start, stop, rules in intervals
-            ])
+                })
+
         return vals
 
     def _extra_overtime_vals(self):
