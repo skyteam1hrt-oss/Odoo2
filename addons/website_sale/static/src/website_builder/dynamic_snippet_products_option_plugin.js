@@ -1,3 +1,4 @@
+import { BuilderAction } from "@html_builder/core/builder_action";
 import { DYNAMIC_SNIPPET_CAROUSEL } from "@website/builder/plugins/options/dynamic_snippet_carousel_option_plugin";
 import { setDatasetIfUndefined } from "@website/builder/plugins/options/dynamic_snippet_option_plugin";
 import { Plugin } from "@html_editor/plugin";
@@ -17,6 +18,7 @@ class DynamicSnippetProductsOptionPlugin extends Plugin {
         builder_options: withSequence(DYNAMIC_SNIPPET_CAROUSEL, DynamicSnippetProductsOption),
         dynamic_snippet_template_updated: this.onTemplateUpdated.bind(this),
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
+        builder_actions: { SetOrientationAction }
     };
     setup() {
         this.categories = undefined;
@@ -30,6 +32,7 @@ class DynamicSnippetProductsOptionPlugin extends Plugin {
             for (const [optionName, value] of [
                 ["productCategoryId", "all"],
                 ["showVariants", true],
+                ["numberOfRecords", 2]
             ]) {
                 setDatasetIfUndefined(snippetEl, optionName, value);
             }
@@ -70,6 +73,17 @@ class DynamicSnippetProductsOptionPlugin extends Plugin {
             ["id", "name"],
             { order: "name asc" }
         );
+    }
+}
+
+export class SetOrientationAction extends BuilderAction {
+    static id = "setOrientation";
+    apply({ editingElement, params: { mainParam } }) {
+        super.apply(...arguments);
+        editingElement.dataset.orientation = mainParam;
+    }
+    isApplied({editingElement, params: { mainParam }}) {
+        return editingElement.dataset.orientation === mainParam
     }
 }
 
