@@ -11,16 +11,17 @@ import typing
 from http import HTTPStatus
 
 import docutils.core
-from werkzeug.exceptions import NotFound
+from werkzeug.exceptions import InternalServerError, NotFound
 from werkzeug.http import is_resource_modified, parse_cache_control_header
 
 import odoo
 from odoo import http
 from odoo.exceptions import AccessError
-from odoo.http import request
+from odoo.http import Response, request
 from odoo.modules.module_graph import ModuleGraph
 from odoo.service.model import get_public_method
 from odoo.tools import hmac, json_default, lazy_classproperty, py_to_js_locale
+from odoo.tools.misc import html_escape
 
 logger = logging.getLogger(__name__)
 
@@ -42,11 +43,11 @@ class DocController(http.Controller):
         res.headers['X-Frame-Options'] = 'deny'
         return res
 
-    @http.route('/doc-bearer/index.json', type='http', auth='bearer')
+    @http.route('/doc-bearer/index.json', type='json2', auth='bearer')
     def doc_bearer_index(self):
         return self.doc_index()
 
-    @http.route('/doc/index.json', type='http', auth='user')
+    @http.route('/doc/index.json', type='json2', auth='user')
     def doc_index(self):
         """
         Get a listing of all modules, models, methods and fields. But
@@ -153,11 +154,11 @@ class DocController(http.Controller):
         ]
         return modules, models
 
-    @http.route('/doc-bearer/<model_name>.json', type='http', auth='bearer', readonly=True)
+    @http.route('/doc-bearer/<model_name>.json', type='json2', auth='bearer', readonly=True)
     def doc_bearer_modec(self, model_name):
         return self.doc_model(model_name)
 
-    @http.route('/doc/<model_name>.json', type='http', auth='user', readonly=True)
+    @http.route('/doc/<model_name>.json', type='json2', auth='user', readonly=True)
     def doc_model(self, model_name):
         """
         Get a complete listing of all the methods and fields for a
