@@ -39,8 +39,12 @@
                                     <span class="small badge rounded-pill text-bg-success orders_label_text_align">
                                         <i class="fa fa-fw fa-truck"/> Shipped
                                     </span>
-                                    <a class="badge rounded-pill text-bg-secondary orders_label_text_align" target="_blank"
-                                        t-att-href="'/my/picking/return/pdf/%s?%s' % (picking.id, keep_query())">
+                                    <a
+                                        name="delivery_return"
+                                        class="badge rounded-pill text-bg-secondary orders_label_text_align"
+                                        target="_blank"
+                                        t-att-href="'/my/picking/return/pdf/%s?%s' % (picking.id, keep_query())"
+                                    >
                                         RETURN
                                     </a>
                                 </div>
@@ -67,7 +71,7 @@
                     </t>
                 </div>
             </div>
-            <t t-set="returns" t-value="delivery_orders.return_ids.sorted('date', reverse=True)"/>
+            <t t-set="returns" t-value="delivery_orders.return_ids.sorted('create_date', reverse=True)"/>
             <div t-if="returns" class="col-12 col-lg-6 mb-4">
                 <h4 class="mb-1">Returns</h4>
                 <hr class="mt-1 mb-2"/>

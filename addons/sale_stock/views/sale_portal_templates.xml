@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template
+        id="sale_order_portal_content"
+        inherit_id="sale.sale_order_portal_content"
+    >
+        <a name="delivery_return" position="attributes">
+            <attribute name="t-if">
+                sale_order.with_user(request.env.user).sudo()._display_return_button()
+            </attribute>
+            <attribute name="class" add="o_return_button" separator=" "/>
+            <attribute name="t-att-href"></attribute>
+            <attribute name="t-att-data-sale-order-id">sale_order.id</attribute>
+            <attribute name="t-att-data-delivery-id">picking.id</attribute>
+        </a>
+    </template>
+
+    <template
+        id="sale_order_portal_template"
+        inherit_id="sale.sale_order_portal_template"
+    >
+        <div id="print_invoice_sidebar_button" position="after">
+            <t t-if="sale_order.with_user(request.env.user).sudo()._display_return_button()">
+                <button
+                    class="btn btn-light o_return_button"
+                    t-att-data-sale-order-id="sale_order.id"
+                >
+                    Return
+                </button>
+            </t>
+        </div>
+    </template>
+</odoo>
