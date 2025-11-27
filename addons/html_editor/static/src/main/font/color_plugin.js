@@ -217,44 +217,29 @@ export class ColorPlugin extends Plugin {
                 .filter(Boolean)
         );
 
+        const alreadyColoredParentSet = new Set();
         const getFonts = (selectedNodes) =>
             selectedNodes.flatMap((node) => {
-                let font =
-                    closestElement(node, "font") ||
-                    closestElement(
-                        node,
-                        '[style*="color"]:not(li), [style*="background-color"]:not(li), [style*="background-image"]:not(li)'
-                    ) ||
-                    closestElement(node, "span") ||
-                    closestElement(node, (node) => hasTextColorClass(node, mode));
-
-                const faNodes = font?.querySelectorAll(".fa");
-                if (faNodes && Array.from(faNodes).some((faNode) => faNode.contains(node))) {
-                    return font;
+                if (alreadyColoredParentSet.has(node)) {
+                    return [];
                 }
+                // const selector = mode.replace(/([A-Z])/g, "-$1").toLowerCase();
+                let selector;
+                // ugly not li
+                if (mode === "backgroundColor") {
+                    selector =
+                        '[style*="background:"]:not(li), [style*="background-color"]:not(li), [style*="background-image"]:not(.text-gradient):not(li)';
+                } else {
+                    selector = '[style*="color"]:not(li), .text-gradient:not(li)';
+                }
+                //const closestFont = closestElement(node, "font");
+                //let closestFontFullySelected = closestFont && this.dependencies.selection.areNodeContentsFullySelected(closestFont) ? closestFont : null;
+                //let font = closestElement(node, selector) || closestFontFullySelected;
+                let font =
+                    closestElement(node, selector) ||
+                    closestElement(node, (node) => hasTextColorClass(node, mode));
                 const children = font && descendants(font);
-                const hasInlineGradient = font && isColorGradient(font.style["background-image"]);
-                const isFullySelected =
-                    children && children.every((child) => selectedNodes.includes(child));
-                const isTextGradient =
-                    hasInlineGradient && font.classList.contains("text-gradient");
-                const shouldReplaceExistingGradient =
-                    isFullySelected &&
-                    ((mode === "color" && isTextGradient) ||
-                        (mode === "backgroundColor" && !isTextGradient));
-                if (
-                    font &&
-                    font.nodeName !== "T" &&
-                    (font.nodeName !== "SPAN" ||
-                        font.style[mode] ||
-                        font.style.backgroundImage ||
-                        hasTextColorClass(font, mode)) &&
-                    (isColorGradient(color) ||
-                        color === "" ||
-                        !hasInlineGradient ||
-                        shouldReplaceExistingGradient) &&
-                    !this.dependencies.split.isUnsplittable(font)
-                ) {
+                if (font && !this.dependencies.split.isUnsplittable(font)) {
                     // Partially selected <font>: split it.
                     const selectedChildren = children.filter((child) =>
                         selectedNodes.includes(child)
@@ -274,43 +259,7 @@ export class ColorPlugin extends Plugin {
                             font.append(newFont);
                             font = newFont;
                         }
-                        const closestGradientEl = closestElement(
-                            node,
-                            'font[style*="background-image"], span[style*="background-image"]'
-                        );
-                        const isGradientBeingUpdated = closestGradientEl && isColorGradient(color);
-                        const splitnode = isGradientBeingUpdated ? closestGradientEl : font;
-                        font = this.dependencies.split.splitAroundUntil(
-                            selectedChildren,
-                            splitnode
-                        );
-                        if (isGradientBeingUpdated) {
-                            const classRegex =
-                                mode === "color" ? TEXT_CLASSES_REGEX : BG_CLASSES_REGEX;
-                            // When updating a gradient, remove color applied to
-                            // its descendants.This ensures the gradient remains
-                            // visible without being overwritten by a descendant's color.
-                            for (const node of descendants(font)) {
-                                if (
-                                    node.nodeType === Node.ELEMENT_NODE &&
-                                    (node.style[mode] || classRegex.test(node.className))
-                                ) {
-                                    this.colorElement(node, "", mode);
-                                    node.style.webkitTextFillColor = "";
-                                    if (!node.getAttribute("style")) {
-                                        unwrapContents(node);
-                                    }
-                                }
-                            }
-                        } else if (
-                            mode === "color" &&
-                            (font.style.webkitTextFillColor ||
-                                (closestGradientEl &&
-                                    closestGradientEl.classList.contains("text-gradient") &&
-                                    !shouldReplaceExistingGradient))
-                        ) {
-                            font.style.webkitTextFillColor = color;
-                        }
+                        font = this.dependencies.split.splitAroundUntil(selectedChildren, font);
                     } else {
                         font = [];
                     }
@@ -325,8 +274,6 @@ export class ColorPlugin extends Plugin {
                         node.nodeName !== "A" &&
                         !(node.nodeName === "SPAN" && node.style["fontSize"]))
                 ) {
-                    // Node is a visible text or inline node without font nor a button:
-                    // wrap it in a <font>.
                     const previous = node.previousSibling;
                     const classRegex = mode === "color" ? BG_CLASSES_REGEX : TEXT_CLASSES_REGEX;
                     if (
@@ -342,14 +289,21 @@ export class ColorPlugin extends Plugin {
                         font = previous;
                     } else {
                         // No <font> found: insert a new one.
+                        const closestFont = closestElement(node, "font");
                         font = this.document.createElement("font");
                         node.after(font);
+                        // To ask DHBA why webkitTextFillColor? to add comment.
+                        const isTextGradient =
+                            closestFont &&
+                            isColorGradient(closestFont.style["background-image"]) &&
+                            closestFont.classList.contains("text-gradient");
                         if (isTextGradient && mode === "color") {
                             font.style.webkitTextFillColor = color;
                         }
                     }
                     if (node.textContent) {
                         font.appendChild(node);
+                        alreadyColoredParentSet.add(...descendants(node));
                     } else {
                         fillEmpty(font);
                     }
