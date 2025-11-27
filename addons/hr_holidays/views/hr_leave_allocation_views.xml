@@ -127,18 +127,6 @@
                             <field name="type_request_unit" invisible="1"/>
                             <!-- Save already_accrued when creating record to avoid double allocation when cron runs -->
                             <field name="already_accrued" invisible="1"/>
-                            <field name="holiday_status_id"
-                                context="{'employee_id':employee_id, 'default_date_from':current_date, 'request_type':'allocation'}"
-                                readonly="state == 'validate'"/>
-                            <field name="allocation_type"
-                                widget="radio"
-                                invisible="1"
-                                readonly="not is_officer or state == 'validate'"/>
-                            <field name="is_officer" invisible="1"/>
-                            <field name="accrual_plan_id"
-                                invisible="allocation_type == 'regular'"
-                                required="allocation_type == 'accrual'"
-                                readonly="not is_officer or state == 'validate'"/>
                             <div class="o_td_label" name="validity_label" invisible="not is_officer">
                                 <label for="date_from" string="Validity Period"
                                     invisible="allocation_type == 'accrual' or state != 'confirm'"/>
@@ -161,6 +149,18 @@
                                  invisible="id or not date_to or not (date_to &lt; context_today().strftime('%Y-%m-%d')) or (date_from and (date_to &lt; date_from))">
                                 <span>The allocated days cannot be used, because the allocation is set to finish in the past.</span>
                             </div>
+                            <field name="allocation_type"
+                                widget="radio"
+                                invisible="1"
+                                readonly="not is_officer or state == 'validate'"/>
+                            <field name="is_officer" invisible="1"/>
+                            <field name="accrual_plan_id"
+                                invisible="allocation_type == 'regular'"
+                                required="allocation_type == 'accrual'"
+                                readonly="not is_officer or state == 'validate'"/>
+                            <field name="holiday_status_id"
+                                context="{'employee_id':employee_id, 'default_date_from':current_date, 'request_type':'allocation'}"
+                                readonly="state == 'validate'"/>
                             <field name="number_of_days" invisible="1"/>
                             <div class="o_td_label">
                                 <label for="number_of_days_display" string="Allocation"

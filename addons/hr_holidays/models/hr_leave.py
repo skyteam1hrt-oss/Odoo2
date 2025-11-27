@@ -136,7 +136,7 @@ class HrLeave(models.Model):
     user_id = fields.Many2one('res.users', string='User', related='employee_id.user_id', related_sudo=True, compute_sudo=True, store=True, readonly=True, index=True)
     # leave type configuration
     holiday_status_id = fields.Many2one(
-        "hr.leave.type", compute='_compute_from_employee_id',
+        "hr.leave.type", compute='_compute_holiday_status_id',
         store=True, string="Time Off Type",
         required=True, readonly=False,
         domain="""[
@@ -434,7 +434,7 @@ class HrLeave(models.Model):
                 holiday.date_from = False
                 continue
 
-            if not holiday.request_unit_half and not holiday.request_unit_hours and not holiday.request_date_to:
+            if not holiday.request_date_to:
                 holiday.date_to = False
                 continue
 
@@ -487,16 +487,28 @@ class HrLeave(models.Model):
             ]
         return domain
 
-    @api.depends('employee_id')
-    def _compute_from_employee_id(self):
+    @api.depends('employee_id', 'request_date_from', 'request_date_to')
+    def _compute_holiday_status_id(self):
         for holiday in self:
             if not holiday.holiday_status_id.requires_allocation:
                 continue
-            if not holiday.employee_id:
-                holiday.holiday_status_id = False
-            elif holiday.employee_id.user_id != self.env.user and holiday._origin.employee_id != holiday.employee_id:
-                if holiday.employee_id and not holiday.holiday_status_id.with_context(employee_id=holiday.employee_id.id).has_valid_allocation:
-                    holiday.holiday_status_id = False
+            if not holiday.holiday_status_id.get_leave_types_with_valid_allocations(holiday.request_date_from, holiday.request_date_to, holiday.employee_id.id):
+                valid_types = self.env['hr.leave.type'].search([
+                    '|',
+                    ('company_id', 'in', self.env.company.id),
+                    ('country_id', 'in', self.env.company.country_id),
+                    ('has_valid_allocation', '=', True)
+                ]).get_leave_types_with_valid_allocations(holiday.request_date_from, holiday.request_date_to, holiday.employee_id.id)
+                if not valid_types or not holiday.employee_id:
+                    domain = [
+                        '|',
+                        ('company_id', 'in', self.env.company.id),
+                        ('country_id', 'in', self.env.company.country_id),
+                        ('requires_allocation', '=', False)]
+                    leave_types = self.env['hr.leave.type'].search(domain)
+                    holiday.holiday_status_id = leave_types[0] if leave_types else None
+                else:
+                    holiday.holiday_status_id = valid_types[0]
 
     @api.depends('employee_id')
     def _compute_department_id(self):
