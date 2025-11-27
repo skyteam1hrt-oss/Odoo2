@@ -23,7 +23,7 @@ class TestTransactionEnvs(TransactionCase):
         model = self.env['base']
         counts = []
         combinations = [(a, b) for a in range(100, 200) for b in range(200, 300)]
-        with patch.object(model.env.transaction.__class__, '_dereference_envs', side_effect=model.env.transaction._dereference_envs) as deref_func:
+        with patch.object(model.env.transaction.__class__, 'compactify_envs', side_effect=model.env.transaction.compactify_envs) as deref_func:
             for ctx_val, uid in combinations:
                 # getting 2 environments per loop
                 model.with_user(uid).with_context(val=ctx_val)
