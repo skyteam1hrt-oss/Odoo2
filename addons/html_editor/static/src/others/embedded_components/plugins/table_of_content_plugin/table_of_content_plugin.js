@@ -77,12 +77,15 @@ export class TableOfContentPlugin extends Plugin {
         if (this.updateTimeout) {
             window.clearTimeout(this.updateTimeout);
         }
-        this.updateTimeout = window.setTimeout(() => {
-            if (!this.alive) {
-                return;
-            }
-            this.manager.updateStructure();
-        }, 500);
+        this.updateTimeout = window.setTimeout(this.updateStructure.bind(this), 500);
+    }
+
+    // to override easily
+    updateStructure() {
+        if (!this.alive) {
+            return;
+        }
+        this.manager.updateStructure();
     }
 
     setupNewToc({ name, props }) {
