@@ -156,6 +156,26 @@ export function renderField(field, resetId = false) {
     template.content.querySelectorAll("[data-name]").forEach((el) => {
         el.dataset.name = getQuotesEncodedName(el.dataset.name);
     });
+    // Add an "Other" text input for selection/many2one fields that include the
+    // "_other" record.
+    if (
+        (field.type === "many2one" || field.type === "selection") &&
+        field.records.some((r) => r.id === "_other")
+    ) {
+        const selectOrRadioEl = template.content.querySelector(
+            ".form-select, .s_website_form_multiple"
+        );
+        if (selectOrRadioEl) {
+            const otherInput = Object.assign(document.createElement("input"), {
+                type: "text",
+                placeholder: field.placeholder || "Other option...",
+                name: field.name,
+                className: "form-control s_website_form_input o_other_input mt-3",
+            });
+            otherInput.setAttribute("value", field.propertyValue || "");
+            selectOrRadioEl.insertAdjacentElement("afterend", otherInput);
+        }
+    }
     return template.content.firstElementChild;
 }
 
