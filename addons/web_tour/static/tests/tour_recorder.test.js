@@ -249,7 +249,7 @@ test("Remove step during recording", async () => {
     checkTourSteps([".o_child"]);
     await click(".o_button_steps");
     await animationFrame();
-    contains(".o_button_delete_step").click();
+    await contains(".o_button_delete_step").click();
     await click(".o_button_steps");
     await animationFrame();
     checkTourSteps([]);
@@ -305,7 +305,7 @@ test("Save custom tour", async () => {
 
     await click(".o_button_save");
     await animationFrame();
-    await contains("input[name='name']").click();
+    await contains("#name").click();
     await edit("tour_name");
     await animationFrame();
     await click(".o_button_save_confirm");
