@@ -17,17 +17,26 @@ paymentExpressCheckoutForm.include({
      * @private
      * @param {number} deliveryAmount - The delivery costs.
      * @param {number} amountFreeShipping - The free shipping discount amount, <= 0.
+     * @param {number} adjustedMinorAmount - Taxes adjustments (e.g. fiscal position).
      * @returns {Object} The information to be displayed on the payment form.
      */
-    _getOrderDetails(deliveryAmount, amountFreeShipping) {
+    _getOrderDetails(deliveryAmount, amountFreeShipping, adjustedMinorAmount) {
         const pending = this.paymentContext['shippingInfoRequired'] && deliveryAmount === undefined;
         const minorAmount = parseInt(this.paymentContext['minorAmount'])
+        let taxAdjustmentMinorAmount = 0;
         const displayItems = [
             {
                 label: _t("Your order"),
                 amount: minorAmount,
             },
         ];
+        if (adjustedMinorAmount && adjustedMinorAmount != this.paymentContext['minorAmount']) {
+            taxAdjustmentMinorAmount = parseInt(adjustedMinorAmount) - minorAmount
+            displayItems.push({
+                label: _t("Tax adjustments"),
+                amount: taxAdjustmentMinorAmount,
+            });
+        }
         if (this.paymentContext['shippingInfoRequired'] && deliveryAmount !== undefined) {
             displayItems.push({
                 label: _t("Delivery"),
@@ -40,10 +49,11 @@ paymentExpressCheckoutForm.include({
                 amount: amountFreeShipping,
             });
         }
+        const totalDeliveryAmount = (deliveryAmount ?? 0) + (amountFreeShipping ?? 0);
         return {
             total: {
                 label: this.paymentContext['merchantName'],
-                amount: minorAmount + (deliveryAmount ?? 0) + (amountFreeShipping ?? 0),
+                amount: minorAmount + taxAdjustmentMinorAmount + totalDeliveryAmount,
                 // Delay the display of the amount until the shipping price is retrieved.
                 pending: pending,
             },
@@ -179,6 +189,9 @@ paymentExpressCheckoutForm.include({
                         },
                     },
                 );
+                const adjustedAmountWithFiscalPosition = await this.rpc(
+                    this.paymentContext['shippingAddressUpdateRoute'] + '/compute_taxes',
+                );
                 if (availableCarriers.length === 0) {
                     ev.updateWith({status: 'invalid_shipping_address'});
                 } else {
@@ -190,7 +203,11 @@ paymentExpressCheckoutForm.include({
                             detail: carrier.description ? carrier.description:'',
                             amount: carrier.minorAmount,
                         })),
-                        ...this._getOrderDetails(availableCarriers[0].minorAmount),
+                        ...this._getOrderDetails(
+                            availableCarriers[0].minorAmount,
+                            undefined,
+                            adjustedAmountWithFiscalPosition || 0,
+                        ),
                     });
                 }
             });
