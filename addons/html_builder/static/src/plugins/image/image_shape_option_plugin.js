@@ -421,7 +421,21 @@ export class SetImageShapeAction extends BuilderAction {
     static id = "setImageShape";
     static dependencies = ["imageShapeOption"];
     async load({ editingElement: img, value: shapeId }) {
-        const params = { shape: shapeId };
+        // if there's no shape, remove the shape related values
+        const params = shapeId
+            ? { shape: shapeId }
+            : {
+                  fileName: undefined,
+                  shape: undefined,
+                  shapeRotate: undefined,
+                  shapeFlip: undefined,
+              };
+        if (!this.dependencies.imageShapeOption.isAnimableShape(shapeId)) {
+            params["shapeAnimationSpeed"] = undefined;
+        }
+        if (!this.dependencies.imageShapeOption.isTechnicalShape(shapeId)) {
+            params["shapeColors"] = undefined;
+        }
         // A crop is applied to the image at the same time as certain shapes,
         // which is why we reset the crop here or when the shape is removed.
         // However, we don’t reset it when the crop was applied intentionally.
@@ -439,6 +453,11 @@ export class SetImageShapeAction extends BuilderAction {
     }
     apply({ editingElement: img, loadResult: updateImageAttributes }) {
         updateImageAttributes();
+
+        if (!img.dataset.shape) {
+            return;
+        }
+
         const imgFilename = img.dataset.originalSrc.split("/").pop().split(".")[0];
         img.dataset.fileName = `${imgFilename}.svg`;
     }

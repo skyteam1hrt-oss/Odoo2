@@ -4,6 +4,7 @@ import { contains } from "@web/../tests/web_test_helpers";
 import { defineWebsiteModels, setupWebsiteBuilder } from "./website_helpers";
 import { delay } from "@web/core/utils/concurrency";
 import { testImg } from "./image_test_helpers";
+import { queryOne } from "@web/../lib/hoot/hoot";
 
 defineWebsiteModels();
 
@@ -44,6 +45,30 @@ test("Should set a shape on an image", async () => {
         "s_text_image.svg"
     );
     expect(":iframe .test-options-target img").toHaveAttribute("data-shape-colors", ";;;;");
+});
+
+test("Should remove all shape related dataset items when removing the shape", async () => {
+    const { waitSidebarUpdated } = await setupWebsiteBuilder(`
+        <div class="test-options-target">
+            ${testImg}
+        </div>
+    `);
+    await contains(":iframe .test-options-target img").click();
+
+    await contains("[data-label='Shape'] .dropdown").click();
+    await contains("[data-action-value='html_builder/geometric/geo_shuriken']").click();
+    await waitSidebarUpdated();
+
+    await contains(
+        "[data-label='Shape'] button[data-action-id='setImageShape'] i.oi-close"
+    ).click();
+
+    await waitSidebarUpdated();
+
+    const attributesToCheck = ["data-shape", "data-file-name", "data-shape-colors", "aspect-ratio"];
+    attributesToCheck.forEach((attr) =>
+        expect(":iframe .test-options-target img").not.toHaveAttribute(attr)
+    );
 });
 
 test("Should set a shape on a GIF", async () => {
