@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-09 11:01+0000\n"
-"PO-Revision-Date: 2025-10-09 11:01+0000\n"
+"POT-Creation-Date: 2025-11-25 05:50+0000\n"
+"PO-Revision-Date: 2025-11-25 05:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -30,8 +30,8 @@ msgstr "%s TCKN zorunlu."
 #. module: l10n_tr_nilvera_edispatch
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_edispatch/models/res_partner.py:0
-msgid "%s is required."
-msgstr "%s gerekli."
+msgid "%s is required"
+msgstr "%s gerekli"
 
 #. module: l10n_tr_nilvera_edispatch
 #. odoo-python
@@ -40,7 +40,7 @@ msgid "%s's"
 msgstr "%s ait."
 
 #. module: l10n_tr_nilvera_edispatch
-#: model:ir.model.constraint,message:l10n_tr_nilvera_edispatch.constraint_l10n_tr_nilvera_trailer_plate_name_unique
+#: model:ir.model.constraint,message:l10n_tr_nilvera_edispatch.constraint_l10n_tr_nilvera_trailer_plate_name_uniq
 msgid "A Plate Number with that type already exists."
 msgstr "Bu tipte bir plaka numarası zaten mevcut."
 
@@ -81,7 +81,9 @@ msgstr "Taşıyıcı (TR)"
 msgid ""
 "Carrier is required (optional when both the Driver and Vehicle Plate are "
 "filled)."
-msgstr "Taşıyıcı gereklidir (Sürücü ve Araç Plakası birlikte girildiğinde isteğe bağlıdır)."
+msgstr ""
+"Taşıyıcı gereklidir (Sürücü ve Araç Plakası birlikte girildiğinde isteğe "
+"bağlıdır)."
 
 #. module: l10n_tr_nilvera_edispatch
 #. odoo-python
@@ -134,9 +136,13 @@ msgid "Dispatch Type"
 msgstr "İrsaliye Tipi"
 
 #. module: l10n_tr_nilvera_edispatch
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_l10n_tr_nilvera_trailer_plate__display_name
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_res_partner__display_name
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking__display_name
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking_type__display_name
 msgid "Display Name"
-msgstr "Görünen Ad"
+msgstr "Görünüm Adı"
 
 #. module: l10n_tr_nilvera_edispatch
 #: model_terms:ir.ui.view,arch_db:l10n_tr_nilvera_edispatch.view_picking_form_inherit_l10n_tr_nilvera_edispatch
@@ -206,7 +212,11 @@ msgid "GİB e-Dispatch State"
 msgstr "GİB e-İrsaliye Durumu"
 
 #. module: l10n_tr_nilvera_edispatch
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_l10n_tr_nilvera_trailer_plate__id
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_res_partner__id
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking__id
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking_type__id
 msgid "ID"
 msgstr ""
 
@@ -217,9 +227,20 @@ msgid "Imported E-Receipts"
 msgstr "İçe Aktarılan e-İrsaliyeler"
 
 #. module: l10n_tr_nilvera_edispatch
+#: model:ir.model,name:l10n_tr_nilvera_edispatch.model_account_move
+msgid "Journal Entry"
+msgstr "Yevmiye Kaydı"
+
+#. module: l10n_tr_nilvera_edispatch
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking__l10n_tr_nilvera_edispatch_warnings
 msgid "L10N Tr Nilvera Edispatch Warnings"
 msgstr "L10N TR Nilvera e-İrsaliye Uyarıları"
+
+#. module: l10n_tr_nilvera_edispatch
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_bank_statement_line__l10n_tr_nilvera_related_dispatches
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_move__l10n_tr_nilvera_related_dispatches
+msgid "L10N Tr Nilvera Related Dispatches"
+msgstr "L10N Tr Nilvera İlgili Haberler"
 
 #. module: l10n_tr_nilvera_edispatch
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_l10n_tr_nilvera_trailer_plate__write_uid
@@ -233,8 +254,8 @@ msgstr "Son Güncellenme Tarihi"
 
 #. module: l10n_tr_nilvera_edispatch
 #: model_terms:ir.ui.view,arch_db:l10n_tr_nilvera_edispatch.l10n_tr_edispatch_format
-msgid "Pre-printed"
-msgstr "Matbu"
+msgid "MATBU"
+msgstr ""
 
 #. module: l10n_tr_nilvera_edispatch
 #: model:ir.actions.server,name:l10n_tr_nilvera_edispatch.action_mark_l10n_tr_nilvera_edispatch_status
@@ -250,7 +271,8 @@ msgstr "Çevrimiçi"
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_edispatch/models/stock_picking_type.py:0
 msgid "Only 3 characters are allowed in the Sequence Prefix by GİB"
-msgstr "GİB kurallarına göre, sıra ön ekinde en fazla 3 karakter kullanılabilir."
+msgstr ""
+"GİB kurallarına göre, sıra ön ekinde en fazla 3 karakter kullanılabilir."
 
 #. module: l10n_tr_nilvera_edispatch
 #. odoo-python
@@ -265,8 +287,8 @@ msgstr ""
 #. module: l10n_tr_nilvera_edispatch
 #. odoo-javascript
 #: code:addons/l10n_tr_nilvera_edispatch/static/src/views/list_view/ereceipt_upload.js:0
-msgid "Only XML files can be uploaded."
-msgstr "Sadece XML dosyaları yüklenebilir."
+msgid "Only XML files can be uploaded"
+msgstr "Sadece XML dosyaları yüklenebilir"
 
 #. module: l10n_tr_nilvera_edispatch
 #: model:ir.model,name:l10n_tr_nilvera_edispatch.model_stock_picking_type
@@ -348,8 +370,8 @@ msgstr "Adres"
 #. module: l10n_tr_nilvera_edispatch
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_edispatch/models/res_partner.py:0
-msgid "Identity Number/Tax ID"
-msgstr "TCKN/VKN"
+msgid "TCKN/VKN"
+msgstr ""
 
 #. module: l10n_tr_nilvera_edispatch
 #. odoo-javascript
@@ -484,6 +506,12 @@ msgstr "Posta Kodu"
 #: model_terms:ir.ui.view,arch_db:l10n_tr_nilvera_edispatch.view_picking_form_inherit_l10n_tr_nilvera_edispatch
 msgid "e-Dispatch"
 msgstr "e-İrsaliye"
+
+#. module: l10n_tr_nilvera_edispatch
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_bank_statement_line__l10n_tr_nilvera_edispatch_ids
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_move__l10n_tr_nilvera_edispatch_ids
+msgid "e-Dispatch Orders"
+msgstr "e-Irsaliye Emirleri"
 
 #. module: l10n_tr_nilvera_edispatch
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking__l10n_tr_nilvera_dispatch_state

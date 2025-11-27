@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-09 11:01+0000\n"
-"PO-Revision-Date: 2025-10-09 11:01+0000\n"
+"POT-Creation-Date: 2025-11-25 05:15+0000\n"
+"PO-Revision-Date: 2025-11-25 05:15+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -40,7 +40,7 @@ msgid "%s's"
 msgstr ""
 
 #. module: l10n_tr_nilvera_edispatch
-#: model:ir.model.constraint,message:l10n_tr_nilvera_edispatch.constraint_l10n_tr_nilvera_trailer_plate_name_unique
+#: model:ir.model.constraint,message:l10n_tr_nilvera_edispatch.constraint_l10n_tr_nilvera_trailer_plate_name_uniq
 msgid "A Plate Number with that type already exists."
 msgstr ""
 
@@ -134,7 +134,11 @@ msgid "Dispatch Type"
 msgstr ""
 
 #. module: l10n_tr_nilvera_edispatch
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_move__display_name
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_l10n_tr_nilvera_trailer_plate__display_name
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_res_partner__display_name
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking__display_name
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking_type__display_name
 msgid "Display Name"
 msgstr ""
 
@@ -204,7 +208,11 @@ msgid "GİB e-Dispatch State"
 msgstr ""
 
 #. module: l10n_tr_nilvera_edispatch
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_move__id
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_l10n_tr_nilvera_trailer_plate__id
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_res_partner__id
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking__id
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking_type__id
 msgid "ID"
 msgstr ""
 
@@ -215,8 +223,19 @@ msgid "Imported E-Receipts"
 msgstr ""
 
 #. module: l10n_tr_nilvera_edispatch
+#: model:ir.model,name:l10n_tr_nilvera_edispatch.model_account_move
+msgid "Journal Entry"
+msgstr ""
+
+#. module: l10n_tr_nilvera_edispatch
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking__l10n_tr_nilvera_edispatch_warnings
 msgid "L10N Tr Nilvera Edispatch Warnings"
+msgstr ""
+
+#. module: l10n_tr_nilvera_edispatch
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_bank_statement_line__l10n_tr_nilvera_related_dispatches
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_move__l10n_tr_nilvera_related_dispatches
+msgid "L10N Tr Nilvera Related Dispatches"
 msgstr ""
 
 #. module: l10n_tr_nilvera_edispatch
@@ -475,6 +494,12 @@ msgid "e-Dispatch"
 msgstr ""
 
 #. module: l10n_tr_nilvera_edispatch
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_bank_statement_line__l10n_tr_nilvera_edispatch_ids
+#: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_account_move__l10n_tr_nilvera_edispatch_ids
+msgid "e-Dispatch Orders"
+msgstr ""
+
+#. module: l10n_tr_nilvera_edispatch
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_edispatch.field_stock_picking__l10n_tr_nilvera_dispatch_state
 msgid "e-Dispatch State"
 msgstr ""
@@ -488,8 +513,6 @@ msgstr ""
 #. module: l10n_tr_nilvera_edispatch
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_edispatch/models/stock_picking.py:0
-#: code:addons/l10n_tr_nilvera_edispatch/models/stock_picking.py:0
-#, python-format
 msgid "e-Dispatch will not be generated as the Delivery Address is not set."
 msgstr ""
 
