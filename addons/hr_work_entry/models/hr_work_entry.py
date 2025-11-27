@@ -213,8 +213,9 @@ class HrWorkEntry(models.Model):
         return bool(outside_entries)
 
     def _to_intervals(self):
+        # We assume that an interval start date is 00:00 and the end date is 00:00 + duration
         return Intervals(
-            ((datetime.combine(w.date, time.min).replace(tzinfo=pytz.utc), datetime.combine(w.date, time.max).replace(tzinfo=pytz.utc), w) for w in self),
+            ((datetime.combine(w.date, time.min).replace(tzinfo=pytz.utc), datetime.combine(w.date, time.min).replace(tzinfo=pytz.utc) + timedelta(hours=w.duration), w) for w in self),
             keep_distinct=True)
 
     @api.model

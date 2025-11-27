@@ -80,6 +80,17 @@ class HrLeave(models.Model):
 
                 overlappping |= self.env['hr.work.entry']._from_intervals(outside_intervals)
                 included |= previous_employee_work_entries - overlappping
+
+                for outside_interval in outside_intervals:
+                    # For work entries that partially overlap with leave:
+                    # Update their duration to only count the hours outside the leave period.
+                    # E.g., if an 8-hour work entry has a 4-hour leave, update duration to 4 hours.
+                    start_date, end_date, work_entry = outside_interval
+                    if work_entry not in overlappping:
+                        continue
+                    outside_duration = (end_date - start_date).total_seconds() / 3600
+                    work_entry.write({'duration': outside_duration})
+
             overlappping.filtered(lambda entry: entry.state != 'validated').write({'leave_id': False})
             included.filtered(lambda entry: entry.state != 'validated').write({'active': False})
 
