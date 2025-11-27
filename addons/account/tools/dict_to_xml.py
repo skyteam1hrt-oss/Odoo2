@@ -1,4 +1,5 @@
 from lxml import etree
+import re
 
 
 def dict_to_xml(node, *, nsmap={}, template=None, render_empty_nodes=False, tag=None, path=None):
@@ -44,6 +45,11 @@ def dict_to_xml(node, *, nsmap={}, template=None, render_empty_nodes=False, tag=
                 return etree.QName(nsmap[namespace], local_name).text
         return tag
 
+    def clean_xml_text(text):
+        # XML valid characters: https://www.w3.org/TR/xml/#charsets
+        text = str(text)
+        return re.sub(r'(?<!\\)\\?[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]', '', text).strip()
+
     if template is not None:
         # Ensure order of keys
         node = dict.fromkeys(template) | node
@@ -66,7 +72,7 @@ def dict_to_xml(node, *, nsmap={}, template=None, render_empty_nodes=False, tag=
     # Add text content if present
     text = node.get('_text')
     if text is not None and text is not False:
-        element.text = str(text)
+        element.text = clean_xml_text(text)
 
     # Add child nodes
     for child_tag, child in node.items():
