@@ -1145,11 +1145,11 @@ class TransactionCase(BaseCase):
 
         # restore the set of known environments as it was at setUp
         def reset_env(transaction, envs):
-            transaction._envs_recent.clear()
-            transaction._envs_weak.clear()
-            transaction._envs_weak.extend(envs)
+            transaction._recent_envs.clear()
+            transaction._weak_envs.clear()
+            transaction._weak_envs.extend(envs)
 
-        self.addCleanup(reset_env, self.env.transaction, list(self.env.transaction._envs_weak))
+        self.addCleanup(reset_env, self.env.transaction, list(self.env.transaction._weak_envs))
 
         self.addCleanup(self.muted_registry_logger(self.registry.clear_all_caches))
 
