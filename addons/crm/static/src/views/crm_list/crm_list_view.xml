@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates>
+    <t t-name="crm.ListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-component='props.Renderer']" position="before">
+            <!-- Left empty to be able to extend this in submodules -->
+        </xpath>
+    </t>
+
+    <t t-name="crm.List.Buttons" t-inherit="web.ListView.Buttons" t-inherit-mode="primary">
+        <xpath expr="." position="inside">
+            <!-- Left empty to be able to extend this in submodules -->
+        </xpath>
+    </t>
+</templates>

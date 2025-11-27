@@ -9,6 +9,7 @@ export const crmKanbanView = {
     ArchParser: CrmKanbanArchParser,
     // Makes it easier to patch
     Controller: class extends rottingKanbanView.Controller {
+        static template = 'crm.KanbanView';
         get progressBarAggregateFields() {
             const res = super.progressBarAggregateFields;
             const progressAttributes = this.props.archInfo.progressAttributes;
@@ -20,6 +21,7 @@ export const crmKanbanView = {
     },
     Model: CrmKanbanModel,
     Renderer: CrmKanbanRenderer,
+    buttonTemplate: 'crm.Kanban.Buttons'
 };
 
 registry.category("views").add("crm_kanban", crmKanbanView);

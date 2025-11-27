@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates>
+    <t t-name="crm.KanbanView" t-inherit="web.KanbanView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-component='props.Renderer']" position="before">
+            <!-- Left empty to be able to extend this in submodules -->
+        </xpath>
+    </t>
+
+    <t t-name="crm.Kanban.Buttons" t-inherit="web.KanbanView.Buttons" t-inherit-mode="primary">
+        <xpath expr="." position="inside">
+            <!-- Left empty to be able to extend this in submodules -->
+        </xpath>
+    </t>
+</templates>
