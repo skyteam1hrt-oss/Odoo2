@@ -205,6 +205,8 @@ actual arch.
 
     invalid_locators = fields.Json(compute='_compute_invalid_locators')
 
+    technical_usage = fields.Selection(selection=[], string="Technical Type")
+
     @api.depends('arch_db', 'arch_fs', 'arch_updated')
     @api.depends_context('read_arch_from_file', 'lang', 'edit_translations', 'check_translations')
     def _compute_arch(self):
