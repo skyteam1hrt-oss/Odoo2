@@ -137,3 +137,7 @@ class AccountChartTemplate(models.AbstractModel):
                 ],
             },
         }
+
+    @template('de_skr04', 'account.account')
+    def _get_de_skr04_account_account(self):
+        return self._parse_csv('de_skr04', 'account.account', module='l10n_de')
