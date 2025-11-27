@@ -47,11 +47,14 @@ import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { useComposerActions } from "@mail/core/common/composer_actions";
 import { ActionList } from "@mail/core/common/action_list";
 import { lastLeaf } from "@html_editor/utils/dom_traversal";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { formatList } from "@web/core/l10n/utils";
 
 const EDIT_CLICK_TYPE = {
     CANCEL: "cancel",
     SAVE: "save",
 };
+export const MENTION_AMOUNT_WARNING = 50;
 
 /**
  * @typedef {Object} Props
@@ -743,6 +746,35 @@ export class Composer extends Component {
             ];
             if (allRecipients.some((recipient) => !recipient.email || !isEmail(recipient.email))) {
                 return;
+            }
+        }
+        const { specialMentions, roles } = this.store.getMentionsFromText(composer.composerHtml, {
+            mentionedRoles: composer.mentionedRoles,
+        });
+        const hasEveryoneBigMention =
+            specialMentions.includes("everyone") &&
+            composer.thread.member_count > MENTION_AMOUNT_WARNING;
+        const rolesMentionAmount = roles.reduce((sum, role) => sum + (role.user_ids_count || 0), 0);
+        if (hasEveryoneBigMention || rolesMentionAmount > MENTION_AMOUNT_WARNING) {
+            const confirmDef = Promise.withResolvers();
+            this.store.env.services.dialog.add(ConfirmationDialog, {
+                body: _t(
+                    "You're about to notify %(amount)s users with %(mention)s. Do you want to continue?",
+                    {
+                        amount: hasEveryoneBigMention
+                            ? composer.thread.member_count
+                            : rolesMentionAmount,
+                        mention: hasEveryoneBigMention
+                            ? "@everyone"
+                            : formatList(roles.map((r) => `@${r.name}`)),
+                    }
+                ),
+                confirmLabel: _t("Yeah, send it!"),
+                confirm: () => confirmDef.resolve(true),
+                cancel: () => confirmDef.resolve(false),
+            });
+            if (!(await confirmDef.promise)) {
+                return false;
             }
         }
         await this.processMessage(async (value) => {
