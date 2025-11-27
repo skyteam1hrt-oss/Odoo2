@@ -50,21 +50,19 @@
                                 </div>
                             </div>
                         </setting>
-                        <setting id="other_devices" string="ePos Printer" help="Connect device to your PoS without an IoT Box">
+                        <setting id="other_devices" string="Receipt Printers" help="Connect device to your PoS">
                             <field name="other_devices" />
                             <div class="content-group" invisible="not other_devices">
                                 <div class="row mb-2">
                                     <div class="col-lg-6">
-                                        <field name="epson_printer_ip" placeholder="Epson Receipt Printer IP Address" class="w-100 pt-1" />
+                                        <field name="printer_ids" class="w-100 pt-1" widget="many2many_tags" domain="[('type', '=', 'receipt')]" required="other_devices"/>
                                     </div>
                                     <div class="col-lg-6">
-                                        <widget name="point_of_sale_test_epos" />
+                                        <widget name="point_of_sale_test_epos"/>
                                     </div>
+                                    <field name="default_receipt_printer_id" domain="[('type', '=', 'receipt')]" required="other_devices"/>
                                 </div>
                                 <div class="row" invisible="epson_printer_ip in [False, '']">
-                                    <div class="col-lg-6 o_light_label">
-                                        <label string="Link Cashdrawer" for="iface_cashdrawer"/>
-                                    </div>
                                     <div class="col-lg-6">
                                         <field name="iface_cashdrawer"/>
                                     </div>
@@ -72,30 +70,6 @@
                             </div>
                             <div role="alert" class="alert alert-warning" invisible="not iface_print_via_proxy or not other_devices or epson_printer_ip in [False, '']">
                                 The Epson receipt printer will be used instead of the receipt printer connected to the IoT Box.
-                            </div>
-                        </setting>
-                        <!-- Use Epson server direct printer for receipts (the printer will poll a controller to retreive the receipt) -->
-                            <setting id="use_epson_server_direct_print" string="Epson Server Direct Printer" help="Use the url and id from the buttons below to setup your printer">
-                            <field name="use_epson_server_direct_print"/>
-                            <div class="row" invisible="not use_epson_server_direct_print">
-                                <div class="col-lg-5 o_light_label">
-                                    <label string="Cashdrawer" for="iface_cashdrawer"/>
-                                </div>
-                                <div class="col-lg-7">
-                                    <field name="iface_cashdrawer"/>
-                                </div>
-                                <div class="col-lg-5 o_light_label">
-                                    <label string="URL for printer setup" help="Set this URL in printer settings to enable printing" for="epson_server_direct_print_url"/>
-                                </div>
-                                <div class="col-lg-7">
-                                    <field name="epson_server_direct_print_url" string="Copy URL" options="{'btn_class': 'secondary'}" widget="CopyClipboardButton"/>
-                                </div>
-                                <div class="col-lg-5 o_light_label">
-                                    <label string="ID for printer setup" for="epson_server_direct_print_id"/>
-                                </div>
-                                <div class="col-lg-7">
-                                    <field name="epson_server_direct_print_id" string="Copy ID" options="{'btn_class': 'secondary'}" widget="CopyClipboardButton" />
-                                </div>
                             </div>
                         </setting>
                         <setting string="IoT Box" help="Connect devices using an IoT Box">
@@ -123,22 +97,6 @@
                                         </div>
                                         <div class="col-lg-7">
                                             <field name="iface_electronic_scale"/>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-lg-5 o_light_label">
-                                            <label string="Receipt Printer" for="iface_print_via_proxy"/>
-                                        </div>
-                                        <div class="col-lg-7">
-                                            <field name="iface_print_via_proxy"/>
-                                       </div>
-                                    </div>
-                                    <div class="row" invisible="not iface_print_via_proxy">
-                                        <div class="col-lg-5 o_light_label ps-4">
-                                            <label string="Cashdrawer" for="iface_cashdrawer"/>
-                                        </div>
-                                        <div class="col-lg-7">
-                                            <field name="iface_cashdrawer"/>
                                         </div>
                                     </div>
                                 </div>

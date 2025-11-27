@@ -33,23 +33,22 @@ class PosPrinter(models.Model):
 
     name = fields.Char('Printer Name', required=True, default='Printer', help='An internal identification of the printer')
     printer_type = fields.Selection(
-        string='Printer Type',
+        string='Connected Through',
         default='epson_epos',
         selection=[
-            ('epson_epos', 'Use an Epson printer'),
-            ('epson_server_direct_print', 'Use Epson Server Direct Print'),
-        ]
+            ('epson_epos', 'IP Address'),
+        ],
     )
     product_categories_ids = fields.Many2many('pos.category', 'printer_category_rel', 'printer_id', 'category_id', string='Printed Product Categories')
-    pos_config_ids = fields.Many2many('pos.config', 'pos_config_printer_rel', 'printer_id', 'config_id')
     epson_printer_ip = fields.Char(
-        string='Epson Printer IP Address',
+        string='IP Address',
         help=(
             "Local IP address of an Epson receipt printer, or its serial number if the "
             "'Automatic Certificate Update' option is enabled in the printer settings."
         ),
-        default="0.0.0.0"
     )
+    type = fields.Selection(string='Printer Type', selection=[('receipt', 'Receipt'), ('preparation', 'Preparation')], required=True)
+    color = fields.Char("Color", default="#FFFFFF")
 
     @api.model
     def _load_pos_data_domain(self, data, config):

@@ -9,6 +9,7 @@
                 <button class="btn btn-primary btn-lg" t-on-click="props.close">Continue</button>
                 <button t-if="props.canRetry" class="btn btn-lg btn-secondary" t-on-click="onClickRetry">Retry</button>
                 <button t-if="props.download" class="btn btn-lg btn-secondary" t-on-click="onClickDownload">Download</button>
+                <button t-if="props.tryOnOtherPrinter" class="btn btbtn-lg btn-secondary" t-on-click="onClickTryOnOtherPrinter">Try on other printer</button>
             </t>
         </Dialog>
     </t>

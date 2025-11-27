@@ -572,6 +572,7 @@ class TestPointOfSaleHttpCommon(AccountTestInvoicingHttpCommon):
             'name': 'Printer',
             'printer_type': 'epson_epos',
             'epson_printer_ip': '0.0.0.0',
+            'type': 'receipt',
         })
 
         # Set customers
@@ -1385,6 +1386,7 @@ class TestUi(TestPointOfSaleHttpCommon):
             'name': 'Printer',
             'printer_type': 'epson_epos',
             'epson_printer_ip': '0.0.0.0',
+            'type': 'preparation',
             'product_categories_ids': [Command.set(self.env['pos.category'].search([]).ids)],
         })
 
@@ -1407,6 +1409,7 @@ class TestUi(TestPointOfSaleHttpCommon):
     def test_printer_restricts_to_allowed_categories_for_combo(self):
         setup_product_combo_items(self)
         self.printer.write({
+            'type': 'preparation',
             'product_categories_ids': [Command.set(self.env['pos.category'].search([('name', '=', 'Category 2')]).ids)],
         })
         self.main_pos_config.write({
@@ -1425,6 +1428,7 @@ class TestUi(TestPointOfSaleHttpCommon):
             'pos_categ_ids': [Command.set(new_category.ids)],
         })
         self.printer.write({
+            'type': 'preparation',
             'product_categories_ids': [Command.set(new_category.ids)],
         })
         self.main_pos_config.write({

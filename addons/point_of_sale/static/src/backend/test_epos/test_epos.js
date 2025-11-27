@@ -3,7 +3,6 @@ import { registry } from "@web/core/registry";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
-
 const EPSON_ERRORS = {
     DeviceNotFound: _t(
         "Check the printer configuration for the 'Device ID' setting.\nIt should be set to: 'local_printer'"
@@ -29,15 +28,16 @@ export class TestEPos extends Component {
     setup() {
         super.setup();
         this.notification = useService("notification");
+        this.orm = useService("orm");
     }
 
-    _getReceipt() {
+    _getReceipt(printerName) {
         return `
         <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
             <s:Body>
                 <epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
                     <feed line="1" />
-                    <text align="center">This is a test receipt&#10;</text>
+                    <text align="center">Test print for ${printerName}&#10;</text>
                     <feed line="3" />
                     <cut type="feed" />
                 </epos-print>
@@ -45,26 +45,69 @@ export class TestEPos extends Component {
         </s:Envelope>`;
     }
 
-    async onClick() {
-        try {
-            const data = this.props.record.data;
-            const printer_ip =
-                data.epson_printer_ip !== undefined
-                    ? data.epson_printer_ip
-                    : data.pos_epson_printer_ip;
-            if (!printer_ip) {
-                this.notification.add(
-                    _t("Please configure a valid ePoS url in order to test the printer"),
-                    { type: "danger" }
-                );
-                return;
+    async _testSinglePrinter(printerId) {
+        const result = await this.orm.read(
+            "pos.printer",
+            [printerId],
+            ["epson_printer_ip", "name", "printer_type", "iot_device_id"]
+        );
+        const printer = result[0];
+        const printer_ip = printer?.epson_printer_ip;
+        const printer_name = printer?.name || "Unknown Printer";
+
+        // IoT device
+        if (printer.printer_type == "iot") {
+            return this._printTo(printer);
+        }
+
+        if (!printer_ip) {
+            this.notification.add(_t("No valid printer IP set on this printer."), {
+                type: "danger",
+            });
+            return;
+        }
+
+        await this._printTo(printer_ip, printer_name);
+    }
+
+    async _testAllPrinters() {
+        const configId = this.props.record.resId;
+        const configData = await this.orm.read("pos.config", [configId], ["printer_ids"]);
+
+        const printerIds = configData[0].printer_ids;
+
+        const printers = await this.orm.read("pos.printer", printerIds, [
+            "epson_printer_ip",
+            "name",
+            "type",
+            "printer_type",
+            "iot_device_id",
+        ]);
+
+        if (!printers.length) {
+            this.notification.add(_t("No receipt printers configured for this POS."), {
+                type: "warning",
+            });
+            return;
+        }
+
+        for (const p of printers.filter((p) => p.type === "receipt")) {
+            if (p.printer_type == "iot") {
+                await this._printTo(p);
+            } else if (p.epson_printer_ip && p.type === "receipt") {
+                await this._printTo(p.epson_printer_ip, p.name);
             }
+        }
+    }
+
+    async _printTo(printer_ip, printer_name) {
+        try {
             const url = window.location.protocol + "//" + printer_ip;
-            this.address = url + "/cgi-bin/epos/service.cgi?devid=local_printer";
-            // Parse response
-            const result = await fetch(this.address, {
+            const address = url + "/cgi-bin/epos/service.cgi?devid=local_printer";
+
+            const result = await fetch(address, {
                 method: "POST",
-                body: this._getReceipt(),
+                body: this._getReceipt(printer_name),
                 signal: AbortSignal.timeout(15000),
             });
             const body = await result.text();
@@ -73,21 +116,31 @@ export class TestEPos extends Component {
             const response = parsedBody.querySelector("response");
             const success = response.getAttribute("success") === "true";
             const errorCode = response.getAttribute("code");
+
             if (!success || errorCode !== "") {
                 const errorMessage =
                     EPSON_ERRORS[errorCode] ||
                     _t("Failed to print a test receipt. Check your printer.");
-                this.notification.add(errorMessage, { type: "warning" });
-            } else {
-                this.notification.add(_t("Succesfully printed a test receipt"), { type: "info" });
+                this.notification.add(`${printer_name} (${printer_ip}): ${errorMessage}`, {
+                    type: "warning",
+                });
             }
         } catch {
             this.notification.add(
-                _t(
-                    "Failed to reach the printer. Check the configured url. Make sure that the printer is online and you are on the same network."
-                ),
+                `${printer_name} (${printer_ip}): ${_t("Cannot reach the printer.")}`,
                 { type: "danger" }
             );
+        }
+    }
+
+    async onClick() {
+        const model = this.props.record.resModel;
+        const id = this.props.record.resId;
+
+        if (model === "pos.printer") {
+            await this._testSinglePrinter(id);
+        } else if (model === "pos.config") {
+            await this._testAllPrinters();
         }
     }
 }

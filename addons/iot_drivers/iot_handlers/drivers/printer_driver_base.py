@@ -66,6 +66,7 @@ class PrinterDriverBase(Driver, ABC):
             'cashbox': self.open_cashbox,
             'print_receipt': self.print_receipt,
             'status': self.print_status,
+            'test': self.print_test,
             '': self._action_default,
         })
 
@@ -264,6 +265,11 @@ class PrinterDriverBase(Driver, ABC):
     @abstractmethod
     def print_status(self, data):
         """Method called to test a printer, printing a status page."""
+        pass
+
+    @abstractmethod
+    def print_test(self, data):
+        """Method called to test and identify a printer, printing a test page"""
         pass
 
     @abstractmethod
