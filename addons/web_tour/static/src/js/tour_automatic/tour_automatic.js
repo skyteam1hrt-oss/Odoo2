@@ -189,8 +189,6 @@ export class TourAutomatic {
     throwError(...args) {
         console.groupEnd();
         tourState.setCurrentTourOnError();
-        // console.error notifies the test runner that the tour failed.
-        browser.console.error([`FAILED: ${this.currentStep.describeMe}.`, ...args].join("\n"));
         // The logged text shows the relative position of the failed step.
         // Useful for finding the failed step.
         browser.console.dir(this.describeWhereIFailed);
@@ -198,6 +196,8 @@ export class TourAutomatic {
             // eslint-disable-next-line no-debugger
             debugger;
         }
+        // console.error notifies the test runner that the tour failed.
+        browser.console.error([`FAILED: ${this.currentStep.describeMe}.`, ...args].join("\n"));
     }
 
     async pause() {
