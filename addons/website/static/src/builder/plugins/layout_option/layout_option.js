@@ -2,6 +2,8 @@ import { SelectNumberColumn } from "@html_builder/core/select_number_column";
 import { BaseOptionComponent } from "@html_builder/core/utils";
 import { AddElementOption } from "./add_element_option";
 import { SpacingOption } from "./spacing_option";
+import { Plugin } from "@html_editor/plugin";
+import { registry } from "@web/core/registry";
 
 export class LayoutOption extends BaseOptionComponent {
     static template = "website.LayoutOption";
@@ -26,3 +28,31 @@ export class LayoutGridOption extends BaseOptionComponent {
         AddElementOption,
     };
 }
+
+class LayoutOptionPlugin extends Plugin {
+    static id = "layoutOption";
+    resources = {
+        builder_components: {
+            LayoutOption,
+            LayoutGridOption,
+        },
+    };
+
+    setup() {
+        super.setup();
+        this.upgradeContainers();
+    }
+
+    // TODO: Remove once data-vxml="number" snippet comparison is restored.
+    upgradeContainers() {
+        // Upgrade legacy snippet for visual consistency on new versions.
+        const snippetContainerEl = this.document.querySelector(
+            ".s_kickoff .container:not([data-vxml])"
+        );
+        if (snippetContainerEl) {
+            snippetContainerEl.classList.add("s_allow_columns");
+            snippetContainerEl.dataset.vxml = "001";
+        }
+    }
+}
+registry.category("builder-plugins").add(LayoutOptionPlugin.id, LayoutOptionPlugin);

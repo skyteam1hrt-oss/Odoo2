@@ -1,4 +1,4 @@
-import { expect, test } from "@odoo/hoot";
+import { expect, queryAll, test } from "@odoo/hoot";
 import {
     defineWebsiteModels,
     setupWebsiteBuilderWithSnippet,
@@ -23,4 +23,17 @@ test("snippet vertical alignment", async () => {
         await contains("[data-action-param='align-items-stretch']").click();
         expect(snippetRow).toHaveClass("align-items-stretch");
     }
+});
+
+test("snippet layout option visibility", async () => {
+    await setupWebsiteBuilderWithSnippet("s_kickoff");
+    await contains(":iframe .s_kickoff").click();
+    expect(queryOne(":iframe .s_kickoff .container")).toHaveClass("s_allow_columns");
+    await contains("[data-label='Layout'] .o-hb-select-toggle").click();
+    await contains(".o-hb-select-dropdown-item[data-action-value='2']").click();
+    expect(queryAll(":iframe .s_kickoff .s_allow_columns .row .col-lg-6")).toHaveCount(2);
+    await contains("[data-action-id='setGridLayout']").click();
+    // Check whether options are present
+    expect("[data-label='Add Elements']").toHaveCount(1);
+    expect("[data-label='Spacing (Y, X)']").toHaveCount(1);
 });
