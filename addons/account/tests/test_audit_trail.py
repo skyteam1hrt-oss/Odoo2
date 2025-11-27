@@ -87,7 +87,10 @@ class TestAuditTrail(AccountTestInvoicingCommon, MailCase):
         self.assertMessageFields(
             audit_trail, {
                 'body': '',
-                'tracking_values': [],
+                'message_type': 'notification',
+                'tracking_values': [
+                    ('name', 'char', 'MISC/2021/04/0001', 'track this!'),
+                ],
             }
         )
         with self.assertRaisesRegex(UserError, "remove parts of a restricted audit trail"):

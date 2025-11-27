@@ -1033,7 +1033,7 @@ class MockEmail(common.BaseCase, MockSmtplibCase):
         """
         tracking_values = message.sudo().tracking_value_ids
         tracking_info = '\n'.join(
-            f'{t.field_id.name} ({t.field_id.ttype}: char: {t.old_value_char} -> {t.new_value_char} / '
+            f'{t.field_id.name} of type {t.field_id.ttype}: char: {t.old_value_char} -> {t.new_value_char} / '
             f'int: {t.old_value_integer}->{t.new_value_integer} '
             f'dt: {t.old_value_datetime}->{t.new_value_datetime} '
             f'({t.field_info})'
