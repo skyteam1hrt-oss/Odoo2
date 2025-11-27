@@ -552,7 +552,10 @@ export class BuilderOptionsPlugin extends Plugin {
     }
 
     getBuilderOptionsFromTemplate() {
-        const template = renderToElement(this.config.builderOptionsTemplate);
+        const template = renderToElement(
+            this.config.builderOptionsTemplate,
+            this.getBuilderOptionsConstants()
+        );
         const options = [];
         for (const node of template.childNodes) {
             if (node.nodeType !== Node.ELEMENT_NODE) {
@@ -676,6 +679,17 @@ export class BuilderOptionsPlugin extends Plugin {
             return context;
         }
         return context;
+    }
+
+    getBuilderOptionsConstants() {
+        if (!this.builderOptionsConstants) {
+            const resourceResult = this.getResource("builder_options_context");
+            console.warn("resourceResult", resourceResult);
+            const constants = Object.assign({}, ...resourceResult);
+            console.warn("constants", constants);
+            this.builderOptionsConstants = Object.freeze(constants);
+        }
+        return this.builderOptionsConstants;
     }
 }
 
