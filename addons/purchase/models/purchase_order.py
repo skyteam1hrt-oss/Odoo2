@@ -1232,7 +1232,8 @@ class PurchaseOrder(models.Model):
                 if seller.currency_id != self.currency_id:
                     price = seller.currency_id._convert(seller.price_discounted, self.currency_id)
                 # Fix the PO line's price on the seller's one.
-                pol.price_unit = price
+                pol.price_unit = seller.price
+                pol.discount = seller.discount
         return pol.price_unit_discounted
 
     def _create_update_date_activity(self, updated_dates):
