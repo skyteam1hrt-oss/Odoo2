@@ -25,3 +25,8 @@ class DigestDigest(models.Model):
         res = super()._compute_kpis_actions(company, user)
         res['kpi_project_task_opened'] = 'project.open_view_project_all?menu_id=%s' % self.env.ref('project.menu_main_pm').id
         return res
+
+    def _get_kpi_custom_settings(self):
+        res = super()._get_kpi_custom_settings()
+        res['kpi_sequence']['kpi_project_task_opened'] = 7500
+        return res

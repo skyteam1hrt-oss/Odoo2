@@ -37,3 +37,8 @@ class DigestDigest(models.Model):
         res = super()._compute_kpis_actions(company, user)
         res['kpi_account_total_revenue'] = 'account.action_move_out_invoice_type?menu_id=%s' % self.env.ref('account.menu_finance').id
         return res
+
+    def _get_kpi_custom_settings(self):
+        res = super()._get_kpi_custom_settings()
+        res['kpi_sequence']['kpi_account_total_revenue'] = 5500
+        return res

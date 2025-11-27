@@ -26,3 +26,8 @@ class DigestDigest(models.Model):
         res = super()._compute_kpis_actions(company, user)
         res['kpi_website_sale_total'] = 'website.backend_dashboard?menu_id=%s' % self.env.ref('website.menu_website_configuration').id
         return res
+
+    def _get_kpi_custom_settings(self):
+        res = super()._get_kpi_custom_settings()
+        res['kpi_sequence']['kpi_website_sale_total'] = 2505
+        return res

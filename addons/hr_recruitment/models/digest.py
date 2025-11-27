@@ -24,3 +24,8 @@ class DigestDigest(models.Model):
         res = super()._compute_kpis_actions(company, user)
         res['kpi_hr_recruitment_new_colleagues'] = f"hr.open_view_employee_list_my?menu_id={self.env.ref('hr.menu_hr_root').id}"
         return res
+
+    def _get_kpi_custom_settings(self):
+        res = super()._get_kpi_custom_settings()
+        res['kpi_sequence']['kpi_hr_recruitment_new_colleagues'] = 12500
+        return res

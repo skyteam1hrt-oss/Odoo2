@@ -37,3 +37,9 @@ class DigestDigest(models.Model):
         if user.has_group('crm.group_use_lead'):
             res['kpi_crm_lead_created'] = 'crm.crm_lead_all_leads?menu_id=%s' % self.env.ref('crm.crm_menu_root').id
         return res
+
+    def _get_kpi_custom_settings(self):
+        res = super()._get_kpi_custom_settings()
+        res['kpi_sequence']['kpi_crm_lead_created'] = 4550
+        res['kpi_sequence']['kpi_crm_opportunities_won'] = 4555
+        return res
