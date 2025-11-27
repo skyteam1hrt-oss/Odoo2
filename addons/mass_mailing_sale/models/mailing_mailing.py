@@ -4,18 +4,25 @@
 from markupsafe import Markup
 from odoo import api, fields, models, _, tools
 from odoo.fields import Domain
+from odoo.tools import SQL
 
 
 class MailingMailing(models.Model):
     _inherit = 'mailing.mailing'
 
     sale_quotation_count = fields.Integer('Quotation Count', compute='_compute_sale_quotation_count')
-    sale_invoiced_amount = fields.Integer('Invoiced Amount', compute='_compute_sale_invoiced_amount')
+    sale_invoiced_amount = fields.Monetary('Invoiced Amount', compute='_compute_sale_invoiced_amount', currency_field='currency_id')
+    currency_id = fields.Many2one('res.currency', compute='_compute_currency_id')
+
+    @api.depends_context('company')
+    def _compute_currency_id(self):
+        for campaign in self:
+            campaign.currency_id = self.env.company.currency_id
 
     @api.depends('mailing_domain')
     def _compute_sale_quotation_count(self):
         quotation_data = self.env['sale.order'].sudo()._read_group(
-            [('source_id', 'in', self.source_id.ids), ('order_line', '!=', False)],
+            [('source_id', 'in', self.source_id.ids), ('order_line', '!=', False), ('state', '!=', 'cancel')],
             ['source_id'], ['__count'],
         )
         mapped_data = {source.id: count for source, count in quotation_data}
@@ -24,16 +31,37 @@ class MailingMailing(models.Model):
 
     @api.depends('mailing_domain')
     def _compute_sale_invoiced_amount(self):
-        domain = Domain.AND([
-            [('source_id', 'in', self.source_id.ids)],
-            [('state', 'not in', ['draft', 'cancel'])]
-        ])
-        moves_data = self.env['account.move'].sudo()._read_group(
-            domain, ['source_id'], ['amount_untaxed_signed:sum'],
-        )
-        mapped_data = {source.id: amount_untaxed_signed for source, amount_untaxed_signed in moves_data}
-        for mass_mailing in self:
-            mass_mailing.sale_invoiced_amount = mapped_data.get(mass_mailing.source_id.id, 0)
+        if self.source_id.ids:
+            query_res = self.env.execute_query_dict(SQL(
+                """SELECT mailing_id, SUM(amount_total_signed) AS amount_total_signed_sum
+                     FROM (
+                         SELECT mailing.id AS mailing_id, move.amount_total_in_currency_signed / currency.rate AS amount_total_signed
+                           FROM account_move move
+                           LEFT JOIN (
+                               %(rates_query)s
+                           ) AS currency
+                             ON move.currency_id = currency.id
+                           LEFT JOIN mailing_mailing AS mailing
+                             ON mailing.source_id = move.source_id
+                          WHERE move.state not in ('draft', 'cancel')
+                            AND move.company_id IN %(company_ids)s
+                            AND move.source_id IN %(source_ids)s
+                     )
+                    GROUP BY mailing_id""",
+                source_ids=tuple(self.source_id.ids),
+                company_ids=tuple(self.env.companies.ids),
+                rates_query=self.env['res.currency']._get_rates_query(self.env.company, fields.Datetime.today()),
+            ))
+        else:
+            query_res = []
+
+        MailingMailing = self.env['mailing.mailing'].with_prefetch(self.ids)
+        for datum in query_res:
+            mailing = MailingMailing.browse(datum['mailing_id'])
+            mailing.sale_invoiced_amount = datum['amount_total_signed_sum']
+            MailingMailing |= mailing
+        for mailing in (self - MailingMailing):
+            mailing.sale_invoiced_amount = 0
 
     def action_redirect_to_quotations(self):
         helper_header = _("No Quotations yet!")
@@ -42,6 +70,7 @@ class MailingMailing(models.Model):
         return {
             'context': {
                 'create': False,
+                'search_default_filter_not_cancelled': True,
                 'search_default_group_by_date_day': True,
                 'sale_report_view_hide_date': True,
             },
