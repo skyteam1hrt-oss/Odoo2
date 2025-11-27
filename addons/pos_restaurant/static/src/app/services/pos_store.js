@@ -5,7 +5,7 @@ import { _t } from "@web/core/l10n/translation";
 import { EditOrderNamePopup } from "@pos_restaurant/app/components/popup/edit_order_name_popup/edit_order_name_popup";
 import { NumberPopup } from "@point_of_sale/app/components/popups/number_popup/number_popup";
 import { SelectionPopup } from "@point_of_sale/app/components/popups/selection_popup/selection_popup";
-import { makeAwaitable, ask } from "@point_of_sale/app/utils/make_awaitable_dialog";
+import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { logPosMessage } from "@point_of_sale/app/utils/pretty_console_log";
 
 patch(PosStore.prototype, {
@@ -122,7 +122,13 @@ patch(PosStore.prototype, {
     },
     async ensureGuestCustomerCount(order) {
         const currentPreset = order.preset_id;
-        if (this.config.use_presets && currentPreset?.use_guest && !order.uiState.guestSetted) {
+        if (
+            this.config.module_pos_restaurant &&
+            !order.isRefund &&
+            this.config.use_presets &&
+            currentPreset?.use_guest &&
+            !order.uiState.guestSetted
+        ) {
             await this.setCustomerCount(order);
             if (order.getCustomerCount() === 0 && order.table_id) {
                 order.setCustomerCount(order.table_id.seats);
@@ -553,31 +559,10 @@ patch(PosStore.prototype, {
         this.addPendingOrder([order.id]);
         this.showDefault();
     },
-    async _askForPreparation() {
-        const order = this.getOrder();
-        if (this.config.module_pos_restaurant && order.hasChange && !order.isRefund) {
-            const confirmed = await ask(this.dialog, {
-                title: _t("Warning !"),
-                body: _t(
-                    "It seems that the order has not been sent. Would you like to send it to preparation?"
-                ),
-                confirmLabel: _t("Order"),
-                cancelLabel: _t("Discard"),
-            });
-            if (!confirmed) {
-                return;
-            }
-            try {
-                await this.ensureGuestCustomerCount(order);
-                this.env.services.ui.block();
-                await this.sendOrderInPreparationUpdateLastChange(order);
-            } finally {
-                this.env.services.ui.unblock();
-            }
-        }
-    },
+    // TODO: Remove in master
+    async _askForPreparation() {},
     async pay() {
-        await this._askForPreparation();
+        await this.ensureGuestCustomerCount(this.getOrder());
         return super.pay(...arguments);
     },
     async getServerOrders() {
@@ -1045,14 +1030,6 @@ patch(PosStore.prototype, {
         };
     },
 
-    async validateOrderFast(paymentMethod) {
-        const currentOrder = this.getOrder();
-        if (!currentOrder) {
-            return false;
-        }
-        await this._askForPreparation();
-        await super.validateOrderFast(...arguments);
-    },
     setPartnerToCurrentOrder(partner) {
         super.setPartnerToCurrentOrder(partner);
         if (this.config.module_pos_restaurant) {
