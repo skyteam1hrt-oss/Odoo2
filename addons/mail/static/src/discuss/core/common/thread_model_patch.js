@@ -72,7 +72,6 @@ const threadPatch = {
             },
             inverse: "threadAsFirstUnread",
         });
-        this.invited_member_ids = fields.Many("discuss.channel.member");
         this.lastMessageSeenByAllId = fields.Attr(undefined, {
             /** @this {import("models").Thread} */
             compute() {

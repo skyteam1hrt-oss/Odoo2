@@ -56,7 +56,6 @@ declare module "models" {
         group_ids: ResGroups[];
         hasSeenFeature: boolean;
         invitationLink: Readonly<unknown|string>;
-        invited_member_ids: ChannelMember[];
         lastMessageSeenByAllId: undefined|number;
         lastSelfMessageSeenByEveryone: Message;
         leaveChannel: () => Promise<void>;
