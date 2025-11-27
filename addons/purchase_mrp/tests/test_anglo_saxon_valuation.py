@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from odoo import Command
 from odoo.fields import Date, Datetime
 from odoo.tools import mute_logger
 from odoo.tests import Form, tagged
@@ -233,6 +234,83 @@ class TestAngloSaxonValuationPurchaseMRP(AccountTestInvoicingCommon):
         self.assertEqual(svl.value, 50)  # USD
         self.assertEqual(input_aml.amount_currency, 100)  # EUR
         self.assertEqual(input_aml.balance, 50)  # USD
+
+    def test_multicurrency_kit_different_uom_categories(self):
+        """
+            Create a kit with an UoM belonging to a different category than its component UoM.
+            Purchase that kit in a different currency than the company currency and validate the receipt.
+            Check the generated account entries.
+        """
+        company = self.env.company
+        usd = self.env.ref('base.USD')
+        eur = self.env.ref('base.EUR')
+        company.write({'anglo_saxon_accounting': True, 'currency_id': usd.id})
+
+        self.env['res.currency.rate'].search([]).unlink()
+        self.env['res.currency.rate'].create([
+            {'name': Datetime.today(), 'currency_id': usd.id, 'rate': 1},
+            {'name': Datetime.today(), 'currency_id': eur.id, 'rate': 2},
+        ])
+
+        uom_unit = self.env.ref('uom.product_uom_unit')
+        uom_meter = self.env.ref('uom.product_uom_meter')
+
+        kit, component = self.env['product.product'].create([
+            {
+                'name': 'Kit multi UoM',
+                'type': 'product',
+                'uom_id': uom_unit.id,
+                'uom_po_id': uom_unit.id,
+                'categ_id': self.avco_category.id,
+            },
+            {
+                'name': 'Component meter',
+                'type': 'product',
+                'uom_id': uom_meter.id,
+                'uom_po_id': uom_meter.id,
+                'categ_id': self.avco_category.id,
+            },
+        ])
+
+        kit.categ_id.property_valuation = 'real_time'
+        kit.categ_id.property_cost_method = 'average'
+
+        self.env['mrp.bom'].create({
+            'product_tmpl_id': kit.product_tmpl_id.id,
+            'product_uom_id': uom_unit.id,
+            'product_qty': 1.0,
+            'type': 'phantom',
+            'bom_line_ids': [Command.create({
+                'product_id': component.id,
+                'product_qty': 1.0,
+                'product_uom_id': uom_meter.id,
+            })],
+        })
+
+        po_form = Form(self.env['purchase.order'])
+        po_form.partner_id = self.vendor01
+        po_form.currency_id = eur
+        with po_form.order_line.new() as pol_form:
+            pol_form.product_id = kit
+            pol_form.product_qty = 1.0
+            pol_form.product_uom = kit.uom_po_id
+            pol_form.price_unit = 100.0
+        po = po_form.save()
+        po.button_confirm()
+
+        receipt = po.picking_ids
+        receipt.button_validate()
+
+        self.assertEqual(receipt.move_ids.state, 'done')
+
+        svl = po.order_line.move_ids.stock_valuation_layer_ids.ensure_one()
+        valuation_amls = self.env['account.move.line'].search([
+            ('account_id', '=', self.stock_valuation_account.id),
+        ])
+
+        self.assertEqual(svl.value, 50)
+        self.assertEqual(valuation_amls.amount_currency, 100)
+        self.assertEqual(valuation_amls.balance, 50)
 
     def test_fifo_cost_adjust_mo_quantity(self):
         """ An MO using a FIFO cost method product as a component should not zero-out the std cost
