@@ -138,6 +138,26 @@ test("Convert self closing t elements to opening/closing tags", async () => {
     );
 });
 
+test("Convert self closing elements to opening/closing tags", async () => {
+    const { el, editor } = await setupEditor(`
+        <div>
+            <center t-if="ctx">
+                <pre t-out="ctx"/>
+            </center>
+            <t t-else="">
+                <b t-out="name"/>
+            </t>
+            <i t-out="ctx"/>
+        </div>
+    `);
+    expect(el.innerHTML.trim().replace(/\s+/g, " ")).toBe(
+        `<div> <center t-if="ctx"> <pre t-out="ctx"></pre> </center> <t t-else=""> <b t-out="name"></b> </t> <i t-out="ctx"></i> </div>`
+    );
+    expect(editor.getContent().trim().replace(/\s+/g, " ")).toBe(
+        '<div> <center t-if="ctx"> <pre t-out="ctx"></pre> </center> <t t-else=""> <b t-out="name"></b> </t> <i t-out="ctx"></i> </div>'
+    );
+});
+
 test("Remove `width`, `height` attributes from image and apply them to style", async () => {
     const { el } = await setupEditor(`
         <div>
