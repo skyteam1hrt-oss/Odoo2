@@ -1,9 +1,10 @@
-# -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 __all__ = [
-    'convert_file', 'convert_sql_import',
-    'convert_csv_import', 'convert_xml_import'
+    'convert_csv_import',
+    'convert_file',
+    'convert_sql_import',
+    'convert_xml_import'
 ]
 import base64
 import csv
@@ -13,9 +14,9 @@ import os.path
 import pprint
 import re
 import subprocess
+import typing
 import warnings
 from datetime import datetime, timedelta
-from typing import Literal, Optional
 
 from dateutil.relativedelta import relativedelta
 from lxml import etree, builder
@@ -32,8 +33,9 @@ from .safe_eval import safe_eval, pytz, time
 
 _logger = logging.getLogger(__name__)
 
-ConvertMode = Literal['init', 'update']
-IdRef = dict[str, int | Literal[False]]
+ConvertMode = typing.Literal['init', 'update']
+IdRef = dict[str, int | typing.Literal[False]]
+
 
 class ParseError(Exception):
     ...
@@ -645,7 +647,7 @@ form: module.record_id""" % (xml_id,)
             value = self._sequences[-1] = value + 10
         return value
 
-    def __init__(self, env, module, idref: Optional[IdRef], mode: ConvertMode, noupdate: bool = False, xml_filename: str = ''):
+    def __init__(self, env, module, idref: IdRef | None, mode: ConvertMode, noupdate: bool = False, xml_filename: str = ''):
         self.mode = mode
         self.module = module
         self.envs = [env(context=dict(env.context, lang=None))]
@@ -674,7 +676,7 @@ def convert_file(
         env,
         module,
         filename,
-        idref: Optional[IdRef],
+        idref: IdRef | None,
         mode: ConvertMode = 'update',
         noupdate=False,
         kind=None,
@@ -712,7 +714,7 @@ def convert_csv_import(
         module,
         fname,
         csvcontent,
-        idref: Optional[IdRef] = None,
+        idref: IdRef | None = None,
         mode: ConvertMode = 'init',
         noupdate=False,
 ):
@@ -769,7 +771,7 @@ def convert_xml_import(
         env,
         module,
         xmlfile,
-        idref: Optional[IdRef] = None,
+        idref: IdRef | None = None,
         mode: ConvertMode = 'init',
         noupdate=False,
         report=None,
