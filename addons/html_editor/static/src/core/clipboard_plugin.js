@@ -207,6 +207,9 @@ export class ClipboardPlugin extends Plugin {
     handlePasteUnsupportedHtml(selection, clipboardData) {
         if (!isHtmlContentSupported(selection)) {
             const text = clipboardData.getData("text/plain");
+            if (this.delegateTo("paste_unsupported_html_overrides", selection, text)) {
+                return true;
+            }
             this.dependencies.dom.insert(text);
             return true;
         }
