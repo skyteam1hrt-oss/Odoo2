@@ -1,6 +1,10 @@
-from odoo import http
+from odoo import Command, http
+from odoo.http import request
+
 from odoo.addons.base.tests.common import HttpCaseWithUserPortal
 from odoo.addons.website_event_sale.tests.common import TestWebsiteEventSaleCommon
+from odoo.addons.website_sale.controllers.main import WebsiteSale
+from odoo.addons.website_sale.tests.common import MockRequest
 
 
 class TestWebsiteEventSale(HttpCaseWithUserPortal, TestWebsiteEventSaleCommon):
@@ -61,3 +65,36 @@ class TestWebsiteEventSale(HttpCaseWithUserPortal, TestWebsiteEventSaleCommon):
             ('order_line.event_ticket_id', '=', self.ticket.id),
             ('order_line.event_ticket_id', '=', free_ticket.id)
         ]), "Sale order should be created for the free/paid tickets mix")
+
+    def test_website_event_sale_anonymous_partner(self):
+        """
+        If an event does not have a 'name' question, the user sometimes only provides
+        a name once filling the delivery form. This could lead to an error when trying
+        to compare the (missing) name from the anonymous res.partner created from the
+        event's questions with the name given in the delivery form.
+        """
+        anonymous_partner = self.env["res.partner"].create({'type': 'invoice'})
+        ticket = self.env['event.event.ticket'].create({
+            'event_id': self.event.id,
+        })
+        sale_order = self.env['sale.order'].create({
+            'partner_id': anonymous_partner.id,
+            'order_line': [Command.create({
+                'product_id': self.product_event.id,
+                'event_id': self.event.id,
+                'event_ticket_id': ticket.id,
+            })],
+        })
+        WebsiteSaleController = WebsiteSale()
+        with MockRequest(self.env, website=self.website):
+            request.cart = sale_order
+            WebsiteSaleController.shop_address_submit(
+                partner_id=str(anonymous_partner.id),
+                name='Name',
+                email='anonymous-user@example.com',
+                phone='0',
+                street='Street name',
+                country_id='20',
+                city='City',
+                zip='12345',
+            )
