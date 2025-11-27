@@ -692,8 +692,17 @@ actual arch.
         :return: id of the default view of False if none found
         :rtype: int
         """
-        domain = [('model', '=', model), ('type', '=', view_type), ('mode', '=', 'primary')]
-        return self.search(domain, limit=1).id
+        return self.search(self._get_default_view_domain(model, view_type), limit=1).id
+
+    @api.model
+    def _get_default_view_domain(self, model, view_type):
+        """ Return a domain to search the default view for the provided (model, view_type) pair.
+        :param str model:
+        :param int view_type:
+        :return: domain to search the default view
+        :rtype: list
+        """
+        return [('model', '=', model), ('type', '=', view_type), ('mode', '=', 'primary')]
 
     #------------------------------------------------------
     # Inheritance mecanism
