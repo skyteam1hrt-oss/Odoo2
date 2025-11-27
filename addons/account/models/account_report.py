@@ -102,6 +102,7 @@ class AccountReport(models.Model):
         precompute=True,
         readonly=False, store=True, depends=['root_report_id', 'section_main_report_ids'],
     )
+    is_fiscal_report = fields.Boolean(string="Fiscal Report", default=True)
 
     currency_translation = fields.Selection(
         string="Currency Translation",
