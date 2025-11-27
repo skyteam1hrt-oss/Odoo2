@@ -984,7 +984,7 @@ class PropertiesDefinition(Field):
     ALLOWED_KEYS = (
         'name', 'string', 'type', 'comodel', 'default', 'suffix',
         'selection', 'tags', 'domain', 'view_in_cards', 'fold_by_default',
-        'currency_field'
+        'currency_field', 'hidden',
     )
     # those keys will be removed if the types does not match
     PROPERTY_PARAMETERS_MAP = {
@@ -994,6 +994,112 @@ class PropertiesDefinition(Field):
         'selection': {'selection'},
         'tags': {'tags'},
     }
+
+    def hide_properties(self, definition, property_names):
+        """
+        Hide properties in the definition by setting their 'hidden' flag to True.
+        :param definition: List of property definitions
+        :param property_names: List of property names to hide (or single string)
+        :return: Updated definition with hidden properties
+        """
+        if not definition:
+            return definition
+        if isinstance(property_names, str):
+            property_names = [property_names]
+        property_names_set = set(property_names)
+        new_def = []
+        for prop in definition:
+            prop_copy = prop.copy()
+            if prop_copy.get('name') in property_names_set:
+                prop_copy['hidden'] = True
+            new_def.append(prop_copy)
+
+        final_def = []
+        current_sep = None
+        current_group = []
+
+        def flush_group():
+            if not current_sep:
+                return
+
+            # Only check non-separator properties
+            props_in_group = [p for p in current_group if p.get("type") != "separator"]
+
+            if props_in_group and all(p.get("hidden") for p in props_in_group):
+                # Entire section is hidden → mark separator hidden
+                sep_copy = current_sep.copy()
+                sep_copy["hidden"] = True
+                final_def.append(sep_copy)
+                final_def.extend(current_group)
+            else:
+                final_def.append(current_sep)
+                final_def.extend(current_group)
+
+        for prop in new_def:
+            if prop.get("type") == "separator":
+                flush_group()
+                current_sep = prop
+                current_group = []
+            else:
+                current_group.append(prop)
+
+        flush_group()
+
+        return final_def
+
+    def show_properties(self, definition, property_names):
+        """
+        Show (unhide) properties in the definition by removing their 'hidden' flag.
+        :param definition: List of property definitions
+        :param property_names: List of property names to show (or single string)
+        :return: Updated definition with shown properties
+        """
+        if not definition:
+            return definition
+        if isinstance(property_names, str):
+            property_names = [property_names]
+        property_names_set = set(property_names)
+        new_def = []
+
+        for prop in definition:
+            prop_copy = prop.copy()
+            if prop_copy.get('name') in property_names_set:
+                prop_copy.pop('hidden', None)
+            new_def.append(prop_copy)
+
+        final_def = []
+        current_sep = None
+        current_group = []
+
+        def flush_group():
+            if not current_sep:
+                return
+
+            # Only consider property fields (skip separators)
+            props_in_group = [p for p in current_group if p.get("type") != "separator"]
+
+            # If ANY visible property exists → separator should be visible
+            if any(not p.get("hidden") for p in props_in_group):
+                sep_copy = current_sep.copy()
+                sep_copy.pop("hidden", None)  # unhide section
+                final_def.append(sep_copy)
+                final_def.extend(current_group)
+            else:
+                # Keep separator as-is (might still be hidden)
+                final_def.append(current_sep)
+                final_def.extend(current_group)
+
+        for prop in new_def:
+            if prop.get("type") == "separator":
+                flush_group()
+                current_sep = prop
+                current_group = []
+            else:
+                current_group.append(prop)
+
+        flush_group()
+
+        return final_def
 
     def convert_to_column(self, value, record, values=None, validate=True):
         """Convert the value before inserting it in database.
