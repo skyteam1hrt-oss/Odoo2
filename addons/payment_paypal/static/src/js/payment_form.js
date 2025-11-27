@@ -133,6 +133,14 @@ paymentForm.include({
         document.getElementById('o_paypal_button')?.classList.remove('d-none'); // TODO Compatibility layer; to remove in master.
         document.getElementById('o_paypal_button_container')?.classList.remove('d-none');  // TODO Compatibility layer; remove the ? in master.
         this.selectedOptionId = paymentOptionId;
+
+        // Set an Odoo identifier on the PayPal SDK.
+        const paypalSDKs = document.querySelectorAll(
+            `script[src="${this.paypalData[paymentOptionId]['sdkURL']}"]`
+        );
+        [...paypalSDKs].forEach(sdk => {
+            sdk.setAttribute('data-partner-attribution-id', 'OdooInc_SP_EC');
+        });
     },
 
     // #=== PAYMENT FLOW ===#
