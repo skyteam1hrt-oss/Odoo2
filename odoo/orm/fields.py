@@ -1372,7 +1372,7 @@ class Field(typing.Generic[T]):
         if operator in ('>', '<', '>=', '<='):
             accept_null_value = False
             if (null_value := self.falsy_value) is not None:
-                value = self.convert_to_cache(value, model, validate=False) or null_value
+                value = self.convert_to_cache(value, model) or null_value
                 accept_null_value = can_be_null and (
                     null_value < value if operator == '<' else
                     null_value > value if operator == '>' else
