@@ -333,6 +333,7 @@ class TestUsers2(UsersCommonCase):
         f = Form(self.env['res.users'], view='base.view_users_form')
         f.name = "bob"
         f.login = "bob"
+        f.tz = "Europe/Brussels"
         user = f.save()
 
         group_user = self.env.ref('base.group_user')
@@ -402,6 +403,7 @@ class TestUsers2(UsersCommonCase):
         user_form = Form(self.env['res.users'], view='base.view_users_form')
         user_form.name = "Test"
         user_form.login = "Test"
+        user_form.tz = "Europe/Brussels"
         self.assertFalse(user_form.share)
 
         user_form['group_ids'] = group_portal
@@ -431,6 +433,7 @@ class TestUsers2(UsersCommonCase):
             user_form = Form(self.env['res.users'], view='base.view_users_form')
             user_form.name = "Test-2"
             user_form.login = "Test-2"
+            user_form.tz = "Europe/Brussels"
 
             user_form['group_ids'] = group_portal
             self.assertTrue(user_form.share)
