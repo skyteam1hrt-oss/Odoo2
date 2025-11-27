@@ -360,6 +360,7 @@ export class SnippetModel extends Reactive {
         }
 
         const context = this.getContext(snippetEl);
+        const technicalUsage = this.getTechnicalUsage();
 
         const savedName = await this.orm.call("ir.ui.view", "save_snippet", [], {
             name: defaultSnippetName,
@@ -367,12 +368,17 @@ export class SnippetModel extends Reactive {
             template_key: this.snippetsName,
             snippet_key: snippetKey,
             thumbnail_url: thumbnailURL,
+            technical_usage: technicalUsage,
             context,
         });
 
         // Reload the snippets so the sidebar is up to date.
         await this.reload();
         return savedName;
+    }
+
+    getTechnicalUsage() {
+        return false;
     }
 
     setSnippetName(snippetsDocument) {
