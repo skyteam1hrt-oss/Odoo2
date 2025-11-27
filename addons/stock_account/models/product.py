@@ -142,33 +142,53 @@ class ProductProduct(models.Model):
         company_id = self.env.company
         self.company_currency_id = company_id.currency_id
 
+        at_date = fields.Datetime.to_datetime(self.env.context.get('to_date'))
+        if at_date:
+            all_standard_price_at_date = self._get_standard_price_at_date_batched(at_date)
+        else:
+            all_standard_price_at_date = self._get_standard_price_at_date_batched()
+
+        valuated_products = self.sudo(False)._with_valuation_context_batched()
+        total_value_batched = defaultdict(set)
         for product in self:
-            at_date = fields.Datetime.to_datetime(product.env.context.get('to_date'))
             if at_date:
                 at_date = at_date.replace(hour=23, minute=59, second=59)
                 product = product.with_context(at_date=at_date)
-            valuated_product = product.sudo(False)._with_valuation_context()
+            valuated_product = valuated_products[product.id]
             qty_available = valuated_product.qty_available
             total_qty_available = valuated_product.with_context(warehouse_id=False).qty_available if self.env.context.get('warehouse_id') else qty_available
-            if product.lot_valuated:
-                product.total_value = product._get_value_from_lots()
-            elif product.uom_id.is_zero(qty_available):
-                product.total_value = 0
+            retrieved_standard_price = all_standard_price_at_date[product.id]
+            if product.uom_id.is_zero(qty_available):
+                total_value_batched[0].add(product.id)
             elif product.uom_id.is_zero(total_qty_available):
-                product.total_value = product._get_standard_price_at_date() * qty_available
+                total_value_batched[retrieved_standard_price * qty_available].add(product.id)
             elif product.cost_method == 'standard':
                 standard_price = product.standard_price
                 if at_date:
-                    standard_price = product._get_standard_price_at_date(at_date)
-                product.total_value = standard_price * qty_available
+                    standard_price = retrieved_standard_price
+                total_value_batched[standard_price * qty_available].add(product.id)
             elif product.cost_method == 'average':
-                product.total_value = product._run_avco(at_date=at_date)[1] * qty_available / total_qty_available
+                new_value = product._run_avco(at_date=at_date)[1] * qty_available / total_qty_available
+                total_value_batched[new_value].add(product.id)
+            elif product.lot_valuated:
+                total_value_batched[product._get_value_from_lots()].add(product.id)
             else:
-                product.total_value = product.with_context(warehouse_id=False)._run_fifo(total_qty_available, at_date=at_date) * qty_available / total_qty_available
+                new_value = product.with_context(warehouse_id=False)._run_fifo(total_qty_available, at_date=at_date) * qty_available / total_qty_available
+                total_value_batched[new_value].add(product.id)
+
+        for value, product_ids in total_value_batched.items():
+            self.env['product.product'].browse(product_ids).total_value = value
+
+        avg_cost_batched = defaultdict(set)
+        for product in self:
             if product.company_currency_id.is_zero(product.total_value):
-                product.avg_cost = product._get_standard_price_at_date()
+                avg_cost_batched[retrieved_standard_price].add(product.id)
             else:
-                product.avg_cost = product.total_value / qty_available if not product.uom_id.is_zero(qty_available) else product._get_standard_price_at_date()
+                new_avg_cost = product.total_value / qty_available if not product.uom_id.is_zero(qty_available) else retrieved_standard_price
+                avg_cost_batched[new_avg_cost].add(product.id)
+
+        for value, product_ids in avg_cost_batched.items():
+            self.env['product.product'].browse(product_ids).avg_cost = value
 
     def write(self, vals):
         old_price = False
@@ -229,6 +249,56 @@ class ProductProduct(models.Model):
             return product_value.value
         return last_in._get_value(at_date=date) / last_in._get_valued_qty()
 
+    def _get_standard_price_at_date_batched(self, date=None):
+        product_value_domain = Domain([
+            ('product_id', 'in', self.ids),
+            ('move_id', '=', False),
+            ('lot_id', '=', False),
+        ])
+        if date:
+            product_value_domain &= Domain([('date', '<=', date)])
+
+        product_values_grouped = defaultdict()
+        product_values_grouped_unprocessed = self.env['product.value']._read_group(domain=product_value_domain, groupby=['product_id'], aggregates=['id:recordset'])
+        for product, product_values_for_product in product_values_grouped_unprocessed:
+            if product_values_for_product:
+                product_values_grouped[product.id] = product_values_for_product.sorted("date DESC, id DESC")[0]
+            else:
+                # If there is no history then get the first value
+                product_values_grouped[product.id] = self.env['product.value'].search([
+                    ('product_id', '=', self.id),
+                    ('move_id', '=', False),
+                    ('lot_id', '=', False),
+                ], limit=1, order="date, id")
+
+        last_in_domain = Domain([('is_in', '=', True), ('product_id', 'in', self.ids)])
+        if date:
+            last_in_domain &= Domain([('date', '<=', date)])
+        last_ins_grouped = dict(self.env['stock.move']._read_group(
+            domain=last_in_domain,
+            groupby=['product_id'],
+            aggregates=['id:recordset'],
+        ))
+        for product in self:
+            product_value = None
+            if product.id in product_values_grouped:
+                product_value = product_values_grouped[product.id]
+
+            last_in = None
+            if product_value and product_value.id in last_ins_grouped:
+                last_in = last_ins_grouped[product_value.id].sorted("date DESC, id DESC")[0]
+
+            if product.cost_method != 'fifo':
+                result = product_value.value if product_value else product.standard_price
+            elif not product_value and not last_in:
+                result = product.standard_price
+            elif (product_value and last_in and product_value.date > last_in.date) or not last_in:
+                result = product_value.value
+            else:
+                result = last_in._get_value(at_date=date) / last_in._get_valued_qty()
+            product_values_grouped[product.id] = result
+        return product_values_grouped
+
     def _get_value_from_lots(self):
         lots = self.env['stock.lot'].search([
             ('product_id', 'in', self.ids),
@@ -246,6 +316,19 @@ class ProductProduct(models.Model):
                 owners=[False, self.env.company.partner_id.id]
             )
         return self_with_context
+
+    def _with_valuation_context_batched(self):
+        grouped_context = defaultdict()
+        valued_locations = self.env['stock.location'].search([('is_valued_internal', '=', True)])
+        for product in self:
+            self_with_context = product.with_context(location=valued_locations.ids) if valued_locations else product
+            # In FIFO, the stack in on stock.move and their value is already computed base on the owner
+            if product.cost_method != 'fifo':
+                self_with_context = self_with_context.with_context(
+                    owners=[False, self.env.company.partner_id.id],
+                )
+            grouped_context[product.id] = self_with_context
+        return grouped_context
 
     def _get_remaining_moves(self):
         moves_qty_by_product = {}
