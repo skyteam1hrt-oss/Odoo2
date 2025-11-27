@@ -17,6 +17,7 @@ export class MailAttachments extends Component {
         this.action = useService("action");
         this.notification = useService("notification");
         this.attachmentIdsToUnlink = new Set();
+        this.supportedMimetypes = this.getSendingMethodSupportedMimetypes();
 
         onWillUnmount(this.onWillUnmount);
     }
@@ -31,6 +32,32 @@ export class MailAttachments extends Component {
 
     getExtension(file) {
         return file.name.replace(/^.*\./, "");
+    }
+
+    get iconsSupported() {
+        // Technical getter to display icons in view
+        let sending_methods_supporting_icons = Object.keys(this.supportedMimetypes);
+        return (this.props.record.data["sending_methods"] || []).some(sm => sending_methods_supporting_icons.includes(sm));
+    }
+
+    getSendingMethodSupportedMimetypes() {
+        /*
+        To extends to add supported mimetypes for sending method in this.supportedMimetypes
+        if a sending method has to restrict supported mimetypes
+        Format: { 'sending method': ['supported', 'mimetypes'], }
+        */
+        return {};
+    }
+
+    fileExtensionNotSupported(file) {
+        return !!(file?.manual && this.getMethodsNotSupporting(file));
+    }
+
+    getMethodsNotSupporting(file) {
+        let methods_not_supporting = Object.entries(this.supportedMimetypes).filter(
+            ([sending_method, mimetypes]) => !mimetypes.includes(file.mimetype)
+        ).map(([sm, mt]) => sm);
+        return methods_not_supporting.join(", ");
     }
 
     onFileUploaded(files) {

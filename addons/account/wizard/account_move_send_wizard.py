@@ -21,6 +21,10 @@ class AccountMoveSendWizard(models.TransientModel):
         readonly=False,
         store=True,
     )
+    # Technical field to display the attachments widget
+    sending_method_support_attachments = fields.Boolean(
+        compute='_compute_sending_method_support_attachments',
+    )
     extra_edis = fields.Json(
         compute='_compute_extra_edis',
         inverse='_inverse_extra_edis',
@@ -140,6 +144,12 @@ class AccountMoveSendWizard(models.TransientModel):
                 for method_key, method_label in methods if self._is_applicable_to_company(method_key, wizard.company_id)
             }
 
+    @api.depends('sending_methods')
+    def _compute_sending_method_support_attachments(self):
+        supporting_methods = self._get_sending_methods_supporting_attachments()
+        for wizard in self:
+            wizard.sending_method_support_attachments = any(method in supporting_methods for method in wizard.sending_methods or [])
+
     @api.depends('extra_edi_checkboxes')
     def _compute_extra_edis(self):
         for wizard in self:
@@ -235,6 +245,11 @@ class AccountMoveSendWizard(models.TransientModel):
             return []
         return [checkbox_key for checkbox_key, checkbox_vals in json_checkboxes.items() if checkbox_vals['checked']]
 
+    @api.model
+    def _get_sending_methods_supporting_attachments(self):
+        # To extend in modules adding sending methods
+        return ['email']
+
     # -------------------------------------------------------------------------
     # BUSINESS METHODS
     # -------------------------------------------------------------------------
@@ -256,8 +271,9 @@ class AccountMoveSendWizard(models.TransientModel):
                 'mail_body': self.mail_body,
                 'mail_subject': self.mail_subject,
                 'mail_partner_ids': self.mail_partner_ids.ids,
-                'mail_attachments_widget': self.mail_attachments_widget,
             })
+        if self.sending_methods and [sending_method for sending_method in self.sending_methods if sending_method in self._get_sending_methods_supporting_attachments()]:
+            send_settings['mail_attachments_widget'] = self.mail_attachments_widget
         return send_settings
 
     def _update_preferred_settings(self):
