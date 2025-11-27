@@ -1,6 +1,7 @@
 import { ScheduledMessage } from "@mail/chatter/web/scheduled_message";
 import { Activity } from "@mail/core/web/activity";
 import { AttachmentList } from "@mail/core/common/attachment_list";
+import { MessageCardList } from "@mail/core/common/message_card_list";
 import { Chatter } from "@mail/chatter/web_portal/chatter";
 import { FollowerList } from "@mail/core/web/follower_list";
 import { assignGetter, isDragSourceExternalFile } from "@mail/utils/common/misc";
@@ -34,6 +35,7 @@ Object.assign(Chatter.components, {
     Dropdown,
     FileUploader,
     FollowerList,
+    MessageCardList,
     RecipientsInput,
     ScheduledMessage,
     SearchMessageInput,
@@ -86,6 +88,7 @@ patch(Chatter.prototype, {
         Object.assign(this.state, {
             composerType: false,
             isAttachmentBoxOpened: this.props.isAttachmentBoxVisibleInitially,
+            isPinnedMessagesActive: false,
             isSearchOpen: false,
             showActivities: true,
             showAttachmentLoading: false,
@@ -172,6 +175,14 @@ patch(Chatter.prototype, {
             },
             () => [this.props.isChatterAside]
         );
+    },
+
+    onClickPinnedMessages() {
+        this.state.ispinnedMessagesActive = !this.state.ispinnedMessagesActive;
+    },
+
+    get hasPinnedMessages() {
+        return this.state.thread?.pinnedMessages?.length > 0;
     },
 
     async updateRecipients(record, mode = this.state.composerType) {
@@ -302,6 +313,10 @@ patch(Chatter.prototype, {
         }
     },
 
+    closePinnedMessages() {
+        this.state.ispinnedMessagesActive = false;
+    },
+
     closeSearch() {
         this.messageSearch.clear();
         this.state.isSearchOpen = false;
@@ -331,6 +346,7 @@ patch(Chatter.prototype, {
     },
 
     onClickAddAttachments() {
+        this.closePinnedMessages();
         if (this.attachments.length === 0) {
             return;
         }
@@ -352,6 +368,7 @@ patch(Chatter.prototype, {
     },
 
     onClickSearch() {
+        this.closePinnedMessages();
         this.state.composerType = false;
         this.state.isSearchOpen = !this.state.isSearchOpen;
     },
@@ -437,6 +454,7 @@ patch(Chatter.prototype, {
 
     toggleComposer(mode = false, { force = false } = {}) {
         this.closeSearch();
+        this.closePinnedMessages();
         const toggle = async () => {
             if (!force && this.state.composerType === mode) {
                 this.state.composerType = false;

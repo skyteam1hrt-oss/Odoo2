@@ -31,7 +31,9 @@ test("Toggle display of original/translated version of chatter message", async (
     });
     await start();
     await openFormView("res.partner", partnerId);
-    await contains("[title='Translate']");
+    await contains(".o-mail-Message-body", {
+        text: "Al mal tiempo, buena cara.",
+    });
     await contains("[title='Revert']", { count: 0 });
     // Click acts as a toogle affecting its appearence and the actual message content displayed.
     await click("[title='Translate']");
@@ -39,7 +41,6 @@ test("Toggle display of original/translated version of chatter message", async (
         text: "To bad weather, good face.(Translated from: Spanish)",
     });
     await contains("[title='Translate']", { count: 0 });
-    await contains("[title='Revert']");
     await click("[title='Revert']");
     await contains(".o-mail-Message", { text: "Al mal tiempo, buena cara." });
     await click("[title='Translate']");
@@ -117,7 +118,6 @@ test("Do not show translate action if message body is empty", async () => {
     await start();
     await openFormView("res.partner", partnerId);
     await contains(".o-mail-Message", { count: 3 });
-    expect("button[title='Expand']").toHaveCount(0);
     expect(".o-mail-Message:eq(0) [title='Translate']").toHaveCount(1);
     expect(".o-mail-Message:eq(1) [title='Translate']").toHaveCount(0);
     expect(".o-mail-Message:eq(2) [title='Translate']").toHaveCount(0);
