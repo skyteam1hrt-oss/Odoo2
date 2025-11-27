@@ -1,8 +1,10 @@
-import { session } from "@web/session";
 import { jsToPyLocale } from "@web/core/l10n/utils";
 import { user } from "@web/core/user";
+import { session } from "@web/session";
 import { browser } from "../browser/browser";
 import { registry } from "../registry";
+import { IndexedDB } from "../utils/indexed_db";
+import { objectToUrlEncodedString } from "../utils/urls";
 import { strftimeToLuxonFormat } from "./dates";
 import { localization } from "./localization";
 import {
@@ -11,8 +13,6 @@ import {
     translationLoaded,
     translationResolvers,
 } from "./translation";
-import { objectToUrlEncodedString } from "../utils/urls";
-import { IndexedDB } from "../utils/indexed_db";
 
 const { Settings } = luxon;
 

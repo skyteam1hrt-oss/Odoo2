@@ -3,14 +3,60 @@ import { htmlEscape, markup } from "@odoo/owl";
 import { formatList, normalizedMatches } from "@web/core/l10n/utils";
 import { unique } from "@web/core/utils/arrays";
 import { escapeRegExp, sprintf } from "@web/core/utils/strings";
+import { isObject } from "./objects";
+
+/**
+ * @typedef {ReturnType<markup>} Markup
+ */
 
 const Markup = markup().constructor;
+
+const ODOO_MARK_REPLACEMENTS = [
+    [/\n/g, () => markup`<br/>`],
+    [/\t/g, () => markup`<span style="margin-left: 2em"></span>`],
+    [
+        /\*\*(.+?)\*\*/g,
+        (_, bold) => {
+            /**
+             * markup: text is a Markup object (either escaped inside htmlReplace or
+             * flagged safe), `bold` is directly coming from this value,
+             * and the regex doesn't do anything crazy to unescape it.
+             */
+            markup(bold);
+            return markup`<b>${bold}</b>`;
+        },
+    ],
+    [
+        /--(.+?)--/g,
+        (_, muted) => {
+            /**
+             * markup: text is a Markup object (either escaped inside htmlReplace or
+             * flagged safe), `muted` is directly coming from this value,
+             * and the regex doesn't do anything crazy to unescape it.
+             */
+            muted = markup(muted);
+            return markup`<span class='text-muted'>${muted}</span>`;
+        },
+    ],
+    [
+        /&#x60;(.+?)&#x60;/g,
+        (_, tag) => {
+            /**
+             * markup: text is a Markup object (either escaped inside htmlReplace or
+             * flagged safe), `tag` is directly coming from this value,
+             * and the regex doesn't do anything crazy to unescape it.
+             */
+            tag = markup(tag);
+            return markup`<span class="o_tag position-relative d-inline-flex align-items-center align-baseline mw-100 o_badge badge rounded-pill lh-1 o_tag_color_0">${tag}</span>`;
+        },
+    ],
+];
 
 /**
  * Safely creates a Document fragment from content. If content was flagged as safe HTML using
  * `markup` it is parsed as HTML. Otherwise it is escaped and parsed as text.
  *
- * @param {string|ReturnType<markup>} content
+ * @param {string | Markup} content
  */
 export function createDocumentFragmentFromContent(content) {
     return new document.defaultView.DOMParser().parseFromString(htmlEscape(content), "text/html");
@@ -21,7 +67,7 @@ export function createDocumentFragmentFromContent(content) {
  * `markup` it is set as innerHTML. Otherwise it is set as text.
  *
  * @param {string} elementName
- * @param {string|ReturnType<markup>} content
+ * @param {string | Markup} content
  * @returns {Element}
  */
 export function createElementWithContent(elementName, content) {
@@ -36,23 +82,34 @@ export function createElementWithContent(elementName, content) {
  * if it is part of the text. Will normalize the query
  * for advanced symbols matching
  *
- * @param {string | ReturnType<markup>} query
- * @param {string | ReturnType<markup>} text
- * @param {string | ReturnType<markup>} classes
- * @returns {string | ReturnType<markup>}
+ * @param {string | Markup} query
+ * @param {string | Markup} text
+ * @param {string | Markup} classes
+ * @returns {string | Markup}
  */
 export function highlightText(query, text, classes) {
-    if (!query) {
+    if (!query || !text) {
         return text;
     }
+    let result;
+    if (text instanceof String) {
+        if ("translation" in text) {
+            text.toString();
+            result = text.translation;
+        } else {
+            result = text.toString();
+        }
+    } else {
+        result = text;
+    }
+    const isMarkup = query instanceof Markup;
     const matches = unique(
-        normalizedMatches(text, query).map((m) =>
+        normalizedMatches(result, query).map((m) =>
             // normalizedMatch will remove Markup and return string matches
             // so it is necessary to restore the removed Markup when needed
-            query instanceof Markup ? markup(m.match.toLowerCase()) : m.match.toLowerCase()
+            isMarkup ? markup(m.match.toLowerCase()) : m.match.toLowerCase()
         )
     );
-    let result = text;
     for (const match of matches) {
         const regex = new RegExp(
             `(${escapeRegExp(htmlEscape(match))})(?=(?:[^>]*<[^<]*>)*[^<>]*$)`,
@@ -75,17 +132,15 @@ export function highlightText(query, text, classes) {
  * Same behavior as formatList, but produces safe HTML. If the values are flagged as safe HTML using
  * `markup()` they are set as it is. Otherwise they are escaped.
  *
- * @param {Array<string|ReturnType<markup>>} list The array of values to format into a list.
- * @param {Object} [param0]
- * @param {string} [param0.localeCode] The locale to use (e.g. en-US).
- * @param {"standard"|"standard-short"|"or"|"or-short"|"unit"|"unit-short"|"unit-narrow"} [param0.style="standard"] The style to format the list with.
- * @returns {ReturnType<markup>} The formatted list.
+ * @param {Parameters<formatList>[0]} list The array of values to format into a list.
+ * @param {Parameters<formatList>[1]} [params]
+ * @returns {Markup} The formatted list.
  */
-export function htmlFormatList(list, ...args) {
+export function htmlFormatList(list, params) {
     return markup(
         formatList(
-            Array.from(list, (val) => htmlEscape(val).toString()),
-            ...args
+            list.map((val) => htmlEscape(val).toString()),
+            params
         )
     );
 }
@@ -93,23 +148,23 @@ export function htmlFormatList(list, ...args) {
 /**
  * Applies string replace on content and returns a markup result built for HTML.
  *
- * @param {string|ReturnType<markup>} content
+ * @param {string | Markup} content
  * @param {string | RegExp} search
- * @param {string} replacement
- * @returns {ReturnType<markup>}
+ * @param {string | (substring: string, ...args: any[]) => string | Markup} replacer
+ * @returns {Markup}
  */
-export function htmlReplace(content, search, replacement) {
-    if (search instanceof RegExp && !(replacement instanceof Function)) {
-        throw new Error("htmlReplace: replacement must be a function when search is a RegExp.");
+export function htmlReplace(content, search, replacer) {
+    if (search instanceof RegExp && typeof replacer !== "function") {
+        throw new Error("htmlReplace: replacer must be a function when search is a RegExp.");
     }
     content = htmlEscape(content);
     if (typeof search === "string" || search instanceof String) {
         search = htmlEscape(search);
     }
     const safeReplacement =
-        replacement instanceof Function
-            ? (...args) => htmlEscape(replacement(...args))
-            : htmlEscape(replacement);
+        typeof replacer === "function"
+            ? (...args) => htmlEscape(replacer(...args))
+            : htmlEscape(replacer);
     // markup: content and replacement are escaped (or markup), replace is considered safe
     return markup(content.replace(search, safeReplacement));
 }
@@ -117,13 +172,13 @@ export function htmlReplace(content, search, replacement) {
 /**
  * Applies string replaceAll on content and returns a markup result built for HTML.
  *
- * @param {string|ReturnType<markup>} content
+ * @param {string | Markup} content
  * @param {string | RegExp} search
- * @param {string|(match: string) => string|ReturnType<markup>} replacement
- * @returns {ReturnType<markup>}
+ * @param {string | (substring: string, ...args: any[]) => string | Markup} replacer
+ * @returns {Markup}
  */
 export function htmlReplaceAll(content, search, replacement) {
-    if (search instanceof RegExp && !(replacement instanceof Function)) {
+    if (search instanceof RegExp && typeof replacement !== "function") {
         throw new Error("htmlReplaceAll: replacement must be a function when search is a RegExp.");
     }
     content = htmlEscape(content);
@@ -131,7 +186,7 @@ export function htmlReplaceAll(content, search, replacement) {
         search = htmlEscape(search);
     }
     const safeReplacement =
-        replacement instanceof Function
+        typeof replacement === "function"
             ? (...args) => htmlEscape(replacement(...args))
             : htmlEscape(replacement);
     // markup: content and replacement are escaped (or markup), replaceAll is considered safe
@@ -141,8 +196,8 @@ export function htmlReplaceAll(content, search, replacement) {
 /**
  * Applies list join on content and returns a markup result built for HTML.
  *
- * @param {Array<string|ReturnType<markup>>} args
- * @returns {ReturnType<markup>}
+ * @param {(string | Markup)[]} args
+ * @returns {Markup}
  */
 export function htmlJoin(list, separator = "") {
     // markup: args and separator are escaped (or markup), join is considered safe
@@ -155,15 +210,11 @@ export function htmlJoin(list, separator = "") {
  *
  * @param {string} str The string with placeholders (%s) to insert values into.
  * @param  {...any} values Primitive values to insert in place of placeholders.
- * @returns {string|Markup}
+ * @returns {string | Markup}
  */
 export function htmlSprintf(str, ...values) {
     const valuesDict = values[0];
-    if (
-        valuesDict &&
-        Object.prototype.toString.call(valuesDict) === "[object Object]" &&
-        !(valuesDict instanceof Markup)
-    ) {
+    if (valuesDict && isObject(valuesDict) && !(valuesDict instanceof Markup)) {
         // markup: escaped base string and values (assuming sprintf itself is safe)
         return markup(
             sprintf(
@@ -189,8 +240,8 @@ export function htmlSprintf(str, ...values) {
 /**
  * Applies string trim on content and returns a markup result built for HTML.
  *
- * @param {string|ReturnType<markup>} content
- * @returns {string|ReturnType<markup>}
+ * @param {string | Markup} content
+ * @returns {string | Markup}
  */
 export function htmlTrim(content) {
     content = htmlEscape(content);
@@ -206,7 +257,7 @@ export function htmlTrim(content) {
  * like there's one <img> tag in the content. In such case, even if it's the
  * actual content, we consider it empty.
  *
- * @param {string|ReturnType<markup>} content
+ * @param {string | Markup} content
  * @returns {boolean} true if no content found or if containing only formatting tags
  */
 export function isHtmlEmpty(content = "") {
@@ -221,51 +272,11 @@ export function isHtmlEmpty(content = "") {
  *      \n => Insert a breakline.
  *      \t => Insert 4 spaces.
  *
- * @param {string|ReturnType<markup>} text
- * @returns {string|ReturnType<markup>} the formatted text
+ * @param {string | Markup} text
+ * @returns {string | Markup} the formatted text
  */
 export function odoomark(text) {
-    const replacements = [
-        [/\n/g, () => markup`<br/>`],
-        [/\t/g, () => markup`<span style="margin-left: 2em"></span>`],
-        [
-            /\*\*(.+?)\*\*/g,
-            (_, bold) => {
-                /**
-                 * markup: text is a Markup object (either escaped inside htmlReplace or
-                 * flagged safe), `bold` is directly coming from this value,
-                 * and the regex doesn't do anything crazy to unescape it.
-                 */
-                markup(bold);
-                return markup`<b>${bold}</b>`;
-            },
-        ],
-        [
-            /--(.+?)--/g,
-            (_, muted) => {
-                /**
-                 * markup: text is a Markup object (either escaped inside htmlReplace or
-                 * flagged safe), `muted` is directly coming from this value,
-                 * and the regex doesn't do anything crazy to unescape it.
-                 */
-                muted = markup(muted);
-                return markup`<span class='text-muted'>${muted}</span>`;
-            },
-        ],
-        [
-            /&#x60;(.+?)&#x60;/g,
-            (_, tag) => {
-                /**
-                 * markup: text is a Markup object (either escaped inside htmlReplace or
-                 * flagged safe), `tag` is directly coming from this value,
-                 * and the regex doesn't do anything crazy to unescape it.
-                 */
-                tag = markup(tag);
-                return markup`<span class="o_tag position-relative d-inline-flex align-items-center align-baseline mw-100 o_badge badge rounded-pill lh-1 o_tag_color_0">${tag}</span>`;
-            },
-        ],
-    ];
-    for (const replacement of replacements) {
+    for (const replacement of ODOO_MARK_REPLACEMENTS) {
         text = htmlReplaceAll(text, replacement[0], replacement[1]);
     }
     return text;
@@ -276,7 +287,7 @@ export function odoomark(text) {
  * innerHTML. Otherwise it is set as text.
  *
  * @param {Element} element
- * @param {string|ReturnType<markup>} content
+ * @param {string | Markup} content
  */
 export function setElementContent(element, content) {
     if (content instanceof Markup) {
@@ -287,6 +298,9 @@ export function setElementContent(element, content) {
     }
 }
 
+/**
+ * @param {unknown} content
+ */
 export function isMarkup(content) {
     return content instanceof Markup;
 }

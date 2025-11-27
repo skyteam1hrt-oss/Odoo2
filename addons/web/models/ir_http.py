@@ -13,6 +13,7 @@ It can be activated with an URL query string `debug=<mode>` where mode
 is either:
 - 'tests' to load tests assets
 - 'assets' to load assets non minified
+- 'translate': activate interactive translatation mode
 - any other truthy value to enable simple debug mode (to show some
   technical feature, to show complete traceback in frontend error..)
 - any falsy value to disable debug mode
@@ -21,7 +22,7 @@ You can use any truthy/falsy value from `str2bool` (eg: 'on', 'f'..)
 Multiple debug modes can be activated simultaneously, separated with a
 comma (eg: 'tests, assets').
 """
-ALLOWED_DEBUG_MODES = ['', '1', 'assets', 'tests']
+ALLOWED_DEBUG_MODES = ['', '1', 'assets', 'tests', 'translate']
 
 
 class IrHttp(models.AbstractModel):
