@@ -122,7 +122,7 @@ var QuestionFormWidget = publicWidget.Widget.extend({
     },
 
     /**
-     * Handler when user click on the 'Cancel' button.
+     * Handler when user click on the 'Discard' button.
      * Calls a method from slides_course_quiz.js widget
      * which will handle the reset of the question display.
      * @private

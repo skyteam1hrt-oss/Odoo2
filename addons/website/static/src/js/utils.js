@@ -154,7 +154,7 @@ function prompt(options, _qweb) {
             default: "", // dict notation for IE<9
             init: function () {},
             btn_primary_title: _t("Create"),
-            btn_secondary_title: _t("Cancel"),
+            btn_secondary_title: _t("Discard"),
         },
         options || {}
     );
