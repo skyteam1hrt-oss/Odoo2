@@ -1,5 +1,6 @@
 import { RecipientTag, useRecipientChecker } from "@mail/core/web/recipient_tag";
 import { parseEmail } from "@mail/utils/common/format";
+import { toRaw } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import {
@@ -56,7 +57,7 @@ export class FieldMany2ManyTagsEmail extends Many2ManyTagsField {
     get tags() {
         // Add email to our tags
         const tags = super.tags;
-        const emailByResId = this.props.record.data[this.props.name].records.reduce(
+        const emailByResId = toRaw(this.props.record).data[this.props.name].records.reduce(
             (acc, record) => {
                 acc[record.resId] = record.data.email;
                 return acc;
@@ -75,18 +76,22 @@ export class FieldMany2ManyTagsEmail extends Many2ManyTagsField {
      * @returns {Object}
      */
     getTagProps(record) {
-        const p = super.getTagProps(record);
+        const rawRecord = toRaw(record);
+        const p = super.getTagProps(rawRecord);
         return {
             ...p,
             text:
-                record.data.name || record.data.email || record.data.display_name || _t("Unnamed"),
+                rawRecord.data.name ||
+                rawRecord.data.email ||
+                rawRecord.data.display_name ||
+                _t("Unnamed"),
             bus: this.recipientCheckerBus,
             updateRecipient: this.updateRecipient.bind(this),
             name: p.text,
-            email: record.data.email,
-            tooltip: record.data.email || p.text,
-            id: record.id,
-            resId: record.resId,
+            email: rawRecord.data.email,
+            tooltip: rawRecord.data.email || p.text,
+            id: rawRecord.id,
+            resId: rawRecord.resId,
         };
     }
 
