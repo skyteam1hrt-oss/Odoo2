@@ -30,6 +30,12 @@ class ReportMrpReport_Bom_Structure(models.AbstractModel):
                 res['subcontracting'] = self._get_subcontracting_line(bom, seller, level + 1, res['quantity'])
                 if not self.env.context.get('minimized', False):
                     res['bom_cost'] += res['subcontracting']['bom_cost']
+                    if bom.product_uom_id != product.uom_id:
+                        price = bom.product_uom_id._compute_price(res['subcontracting']['bom_cost'], product.uom_id)
+                        res['bom_unit_cost'] += price
+                    else:
+                        res['bom_unit_cost'] += res['subcontracting']['bom_cost']
+
         return res
 
     def _get_bom_array_lines(self, data, level, unfolded_ids, unfolded, parent_unfolded=True):

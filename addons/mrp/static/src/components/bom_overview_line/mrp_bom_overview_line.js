@@ -39,6 +39,9 @@ export class BomOverviewLine extends Component {
         if (routeType == "manufacture") {
             return this.goToAction(this.data.bom_id, "mrp.bom");
         }
+        if (routeType == "buy") {
+            return this.goToAction(this.data.link_id, this.data.link_model);
+        }
     }
 
     async goToAction(id, model) {
@@ -55,6 +58,8 @@ export class BomOverviewLine extends Component {
     }
 
     async goToForecast() {
+        if(this.data.type === 'operation')
+            return;
         const action = await this.ormService.call(
             this.data.link_model,
             this.forecastAction,
@@ -170,9 +175,19 @@ export class BomOverviewLine extends Component {
     }
 
     get statusBackgroundClass() {
-        if(this.data.index == "0") {
-            return "text-bg-info";
+        if(this.data.availability_state == "available" || !this.data.level && this.data.availability_state == "estimated" && this.data.producible_qty
+                                                           && this.data.components_available){
+            return "text-bg-success";
         }
-        return "text-bg-danger";
+        if(this.data.availability_state == "estimated" && !this.data.missing_qty) {
+            return "text-bg-dark";
+        }
+        if(this.data.availability_state == "unavailable" || this.data.stock_avail_state =="unavailable" || this.data.missing_qty) {
+            return "text-bg-danger";
+        }
+        if(this.data.availability_state == "expected") {
+            return "text-bg-warning";
+        }
+        return "";
     }
 }
