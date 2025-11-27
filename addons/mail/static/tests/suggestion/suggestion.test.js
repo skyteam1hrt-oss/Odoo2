@@ -22,7 +22,7 @@ import {
     serverState,
 } from "@web/../tests/web_test_helpers";
 
-import { Composer } from "@mail/core/common/composer";
+import { Composer, MENTION_AMOUNT_WARNING } from "@mail/core/common/composer";
 import { press } from "@odoo/hoot-dom";
 
 describe.current.tags("desktop");
@@ -1339,4 +1339,44 @@ test("Mention with @-role trigger one RPC only", async () => {
     await expect.waitForSteps([
         "/web/dataset/call_kw/res.partner/get_mention_suggestions_from_channel",
     ]);
+});
+
+test("Mentioning @everyone with more than 50 members shows warning dialog", async () => {
+    const pyEnv = await startServer();
+    const partnerIds = pyEnv["res.partner"].create(
+        Array(MENTION_AMOUNT_WARNING + 1).fill({ name: "" })
+    );
+    const channelId = pyEnv["discuss.channel"].create({
+        name: "General",
+        channel_type: "channel",
+        channel_member_ids: partnerIds.map((id) => Command.create({ partner_id: id })),
+    });
+    await start();
+    await openDiscuss(channelId);
+    await insertText(".o-mail-Composer-input", "@everyone");
+    await click(".o-mail-Composer-suggestion:contains(Everyone)");
+    await click(".o-mail-ActionList-button[title='Send']");
+    await contains(".modal-body", {
+        text: "You're about to notify 51 users with @everyone. Do you want to continue?",
+    });
+    await click(".modal-footer button", { text: "Yeah, send it!" });
+    await contains(".o-mail-Message", { values: "@everyone" });
+});
+
+test("Mentioning @-role with more than 50 users shows warning dialog", async () => {
+    const pyEnv = await startServer();
+    const roleId = pyEnv["res.role"].create({ name: "VIPs" });
+    pyEnv["res.users"].create(Array(MENTION_AMOUNT_WARNING + 1).fill({ role_ids: [roleId] }));
+    const channelId = pyEnv["discuss.channel"].create({ name: "General", channel_type: "channel" });
+    pyEnv["res.role"]._applyComputesAndValidate();
+    await start();
+    await openDiscuss(channelId);
+    await insertText(".o-mail-Composer-input", "@VIPs");
+    await click(".o-mail-Composer-suggestion:contains(VIPs)");
+    await click(".o-mail-ActionList-button[title='Send']");
+    await contains(".modal-body", {
+        text: "You're about to notify 51 users with @VIPs. Do you want to continue?",
+    });
+    await click(".modal-footer button", { text: "Yeah, send it!" });
+    await contains(".o-mail-Message", { values: "@VIPs" });
 });
