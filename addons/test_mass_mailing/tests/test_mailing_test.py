@@ -153,12 +153,17 @@ class TestMailingTest(TestMassMailCommon):
             body_content=expected_body,
         )
 
+    def test_mailing_test_last_email(self):
+        mailing = self.test_mailing_bl.with_env(self.env)
+        self.env["mailing.mailing.test"].create({
+            "email_to": "test@test.com",
+            "mass_mailing_id": mailing.id,
+        })
+
         self.assertEqual(
-            self.env['mailing.mailing.test'].create({
-                'mass_mailing_id': mailing.id,
-            }).email_to,
+            self.env['mailing.mailing.test'].get_last_used_test_email(),
             'test@test.com',
-            "Should use the value of the previous record's email_to as default",
+            "Should use the value of the previous record's email_to as last used test email",
         )
 
 
