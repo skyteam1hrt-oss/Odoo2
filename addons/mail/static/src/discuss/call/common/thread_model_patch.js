@@ -160,12 +160,21 @@ const ThreadPatch = {
         return !this.store.rtc.state.isFullscreen && this.rtc_session_ids.length > 0;
     },
     focusAvailableVideo() {
-        if (this.isDisplayedInDiscussAppDesktop || !this.store.settings.useCallAutoFocus) {
+        if (
+            !this.store.settings.useCallAutoFocus ||
+            !(
+                this.store.env.services.ui.isSmall ||
+                this.store.rtc.state.isPipMode ||
+                (this.chat_window?.isOpen &&
+                    !this.store.meetingViewOpened &&
+                    !this.store.discuss.isActive)
+            )
+        ) {
             return;
         }
-        const otherStreamingSession = this.rtc_session_ids.find((session) => {
-            session.notEq(this.store.rtc.selfSession) && session.hasVideo;
-        });
+        const otherStreamingSession = this.rtc_session_ids.find(
+            (session) => session.notEq(this.store.rtc.selfSession) && session.hasVideo
+        );
         if (!otherStreamingSession) {
             return;
         }
