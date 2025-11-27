@@ -1,9 +1,8 @@
 import { BaseOptionComponent, useDomState } from "@html_builder/core/utils";
-import { basicHeaderOptionSettings } from "./basicHeaderOptionSettings";
-
+import { registry } from "@web/core/registry";
 export class HeaderBoxOption extends BaseOptionComponent {
+    static id = "header_box_option";
     static template = "website.HeaderBoxOption";
-    static applyTo = ".navbar:not(.d-none)";
 
     setup() {
         super.setup();
@@ -13,4 +12,4 @@ export class HeaderBoxOption extends BaseOptionComponent {
     }
 }
 
-Object.assign(HeaderBoxOption, basicHeaderOptionSettings);
+registry.category("builder-options").add(HeaderBoxOption.id, HeaderBoxOption);

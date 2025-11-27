@@ -8,9 +8,6 @@ import {
 import { StyleAction } from "@html_builder/core/core_builder_action_plugin";
 import { registry } from "@web/core/registry";
 import { Plugin } from "@html_editor/plugin";
-import { withSequence } from "@html_editor/utils/resource";
-import { HeaderBoxOption } from "./header_box_option";
-import { HEADER_BOX } from "./header_option_plugin";
 
 export class HeaderBoxOptionPlugin extends Plugin {
     static id = "HeaderBoxOptionPlugin";
@@ -18,7 +15,6 @@ export class HeaderBoxOptionPlugin extends Plugin {
 
     /** @type {import("plugins").WebsiteResources} */
     resources = {
-        builder_options: [withSequence(HEADER_BOX, HeaderBoxOption)],
         builder_actions: {
             StyleActionHeaderAction,
             SetShadowModeHeaderAction,

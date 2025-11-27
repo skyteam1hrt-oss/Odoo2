@@ -221,6 +221,11 @@
                 selector="#wrapwrap > footer"
                 editableOnly="false"
                 groups='["website.group_website_designer"]'/>
+            <!-- 126 -->
+            <header_template_option
+                selector="#wrapwrap > header"
+                editableOnly="false"
+                groups='["website.group_website_designer"]'/>
             <!-- 127 -->
             <top_menu_visibility_option
                 selector="[data-main-object]:has(input.o_page_option_data[name='header_visible']) #wrapwrap > header"
@@ -232,11 +237,23 @@
                 selector="#wrapwrap > footer"
                 editableOnly="false"
                 groups='["website.group_website_designer"]'/>
+            <!-- 131 -->
+            <header_font_option
+                template="website.HeaderFontOption"
+                selector="#wrapwrap > header"
+                editableOnly="false"
+                groups='["website.group_website_designer"]'/>
             <!-- 132 -->
             <footer_width_option
                 template="website.FooterWidthOption"
                 selector="#wrapwrap > footer"
                 applyTo=":is(:scope > #footer > section, .o_footer_copyright) > :is(.container, .container-fluid, .o_container_small)"
+                editableOnly="false"
+                groups='["website.group_website_designer"]'/>
+            <!-- 133 -->
+            <header_box_option
+                selector="#wrapwrap > header"
+                applyTo=".navbar:not(.d-none)"
                 editableOnly="false"
                 groups='["website.group_website_designer"]'/>
             <!-- 134 -->
@@ -256,16 +273,32 @@
                 selector="#wrapwrap > footer"
                 editableOnly="false"
                 groups='["website.group_website_designer"]'/>
+            <!-- 137 -->
+            <header_navigation_option
+                selector="#wrapwrap > header"
+                editableOnly="false"
+                groups='["website.group_website_designer"]'/>
             <!-- 139 -->
             <footer_scroll_to_top_option
                 template="website.FooterScrollToTopOption"
                 selector="#wrapwrap > footer"
                 editableOnly="false"
                 groups='["website.group_website_designer"]'/>
+            <!-- 140 -->
+            <header_elements_option
+                selector="#wrapwrap > header"
+                editableOnly="false"
+                groups='["website.group_website_designer"]'/>
             <!-- 142 -->
             <toggle_footer_copyright_option
                 template="website.ToggleFooterCopyrightOption"
                 selector="#wrapwrap > footer"
+                editableOnly="false"
+                groups='["website.group_website_designer"]'/>
+            <!-- 143 -->
+            <header_icon_background_option
+                template="website.HeaderIconBackgroundOption"
+                selector="#wrapwrap > header"
                 editableOnly="false"
                 groups='["website.group_website_designer"]'/>
             <!-- 144 -->
