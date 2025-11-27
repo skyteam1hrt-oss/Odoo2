@@ -3,8 +3,13 @@
 
     <t t-name="discuss.CallPermissionDialog">
         <Dialog title="''" size="'md'">
-            <h5 class="fw-medium fs-2 mb-2" t-out="permissionPrompt"/>
-            <small class="text-muted" t-out="permissionNote"/>
+            <div class="d-flex flex-row align-items-center gap-3">
+                <img class="d-none d-md-block" src="/mail/static/src/img/Permissions.svg" alt="Animated illustration showing a microphone and camera to represent media permissions"/>
+                <div>
+                    <h5 class="fw-medium fs-2 mb-2" t-out="permissionPrompt"/>
+                    <small class="text-muted" t-out="permissionNote"/>
+                </div>
+            </div>
             <t t-set-slot="footer">
                 <button class="btn btn-primary px-4" t-on-click="props.media === 'microphone' ? onClickUseMicrophone : onClickUseCamera" t-out="primaryActionText"/>
                 <button class="btn btn-outline-primary px-4" t-if="rtc.cameraPermission !== 'denied'" t-on-click="onClickUseMicAndCamera">Use microphone and camera</button>
