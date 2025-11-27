@@ -3,6 +3,9 @@ from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.tests import tagged
 from odoo.tools import misc
 
+from contextlib import contextmanager
+from unittest import mock
+
 
 @tagged('post_install_l10n', 'post_install', '-at_install')
 class TestUblBis3(AccountTestInvoicingCommon):
@@ -23,6 +26,16 @@ class TestUblBis3(AccountTestInvoicingCommon):
             'line_ids': [Command.create({'value': 'percent', 'value_amount': 100.0, 'nb_days': 30})],
         })
 
+        self_billing_journal_vals = {
+            'name': 'Self-Billing',
+            'code': 'SB',
+            'type': 'purchase',
+        }
+        if 'is_self_billing' in cls.env['account.journal']._fields:
+            self_billing_journal_vals['is_self_billing'] = True
+
+        cls.self_billing_journal = cls.env['account.journal'].create(self_billing_journal_vals)
+
     @classmethod
     def _create_company(cls, **create_values):
         # EXTENDS 'account'
@@ -40,6 +53,16 @@ class TestUblBis3(AccountTestInvoicingCommon):
             'bank_ids': [Command.create({'acc_number': 'BE15001559627230'})],
         })
 
+    def setup_partner_as_fr1(self, partner):
+        partner.write({
+            'street': "Rue de la Paix 1",
+            'zip': "75000",
+            'city': "Paris",
+            'vat': 'FR23334175221',
+            'country_id': self.env.ref('base.fr').id,
+            'bank_ids': [Command.create({'acc_number': 'FR15001559627230'})],
+        })
+
     def setup_partner_as_be2(self, partner):
         partner.write({
             'street': "Rue des Bourlottes 9",
@@ -50,6 +73,19 @@ class TestUblBis3(AccountTestInvoicingCommon):
             'country_id': self.env.ref('base.be').id,
             'bank_ids': [Command.create({'acc_number': 'BE90735788866632'})],
         })
+
+    @contextmanager
+    def allow_sending_vendor_bills(self):
+        old_get_move_constraints = self.env['account.move.send'].__class__._get_move_constraints
+
+        def patched_get_move_constraints(self, move):
+            constraints = old_get_move_constraints(self, move)
+            if move.is_purchase_document():
+                constraints.pop('not_sale_document', None)
+            return constraints
+
+        with mock.patch.object(self.env['account.move.send'].__class__, '_get_move_constraints', patched_get_move_constraints):
+            yield
 
     def _assert_invoice_ubl_file(self, invoice, filename):
         file_path = f'addons/{self.test_module}/tests/test_files/{filename}.xml'
@@ -514,3 +550,93 @@ class TestUblBis3(AccountTestInvoicingCommon):
         invoice.action_post()
         self.env['account.move.send']._generate_and_send_invoices(invoice, sending_methods=['manual'])
         self._assert_invoice_ubl_file(invoice, 'bis3/test_unit_price_precision')
+
+    # -------------------------------------------------------------------------
+    # SELF-BILLED INVOICE
+    # -------------------------------------------------------------------------
+
+    def test_export_vendor_bill(self):
+        self.setup_partner_as_be1(self.env.company.partner_id)
+        self.setup_partner_as_be2(self.partner_a)
+        tax_21 = self.percent_tax(21.0)
+
+        invoice = self.env['account.move'].create({
+            'move_type': 'in_invoice',
+            'journal_id': self.self_billing_journal.id,
+            'partner_id': self.partner_a.id,
+            'invoice_date': '2017-01-01',
+            'invoice_line_ids': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'quantity': 1,
+                    'price_unit': 100.0,
+                    'tax_ids': [Command.set([tax_21.id])],
+                }),
+            ],
+        })
+
+        invoice.action_post()
+        with self.allow_sending_vendor_bills():
+            self.env['account.move.send']._generate_and_send_invoices(invoice, sending_methods=['manual'])
+        self._assert_invoice_ubl_file(invoice, 'bis3/test_vendor_bill')
+
+    def test_export_vendor_bill_reverse_charge(self):
+        self.setup_partner_as_fr1(self.env.company.partner_id)
+        self.setup_partner_as_be2(self.partner_a)
+        tax_21_reverse_charge = self.percent_tax(
+            21.0,
+            invoice_repartition_line_ids=[
+                Command.create({'repartition_type': 'base', 'factor_percent': 100.0}),
+                Command.create({'repartition_type': 'tax', 'factor_percent': 100.0}),
+                Command.create({'repartition_type': 'tax', 'factor_percent': -100.0}),
+            ],
+            refund_repartition_line_ids=[
+                Command.create({'repartition_type': 'base', 'factor_percent': 100.0}),
+                Command.create({'repartition_type': 'tax', 'factor_percent': 100.0}),
+                Command.create({'repartition_type': 'tax', 'factor_percent': -100.0}),
+            ],
+        )
+
+        invoice = self.env['account.move'].create({
+            'move_type': 'in_invoice',
+            'journal_id': self.self_billing_journal.id,
+            'partner_id': self.partner_a.id,
+            'invoice_date': '2017-01-01',
+            'invoice_line_ids': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'quantity': 1,
+                    'price_unit': 100.0,
+                    'tax_ids': [Command.set([tax_21_reverse_charge.id])],
+                }),
+            ],
+        })
+        invoice.action_post()
+        with self.allow_sending_vendor_bills():
+            self.env['account.move.send']._generate_and_send_invoices(invoice, sending_methods=['manual'])
+        self._assert_invoice_ubl_file(invoice, 'bis3/test_vendor_bill_reverse_charge')
+
+    def test_export_vendor_credit_note(self):
+        self.setup_partner_as_be1(self.env.company.partner_id)
+        self.setup_partner_as_be2(self.partner_a)
+        tax_21 = self.percent_tax(21.0)
+
+        invoice = self.env['account.move'].create({
+            'move_type': 'in_refund',
+            'journal_id': self.self_billing_journal.id,
+            'partner_id': self.partner_a.id,
+            'invoice_date': '2017-01-01',
+            'invoice_line_ids': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'quantity': 1,
+                    'price_unit': 100.0,
+                    'tax_ids': [Command.set([tax_21.id])],
+                }),
+            ],
+        })
+
+        invoice.action_post()
+        with self.allow_sending_vendor_bills():
+            self.env['account.move.send']._generate_and_send_invoices(invoice, sending_methods=['manual'])
+        self._assert_invoice_ubl_file(invoice, 'bis3/test_vendor_credit_note')
