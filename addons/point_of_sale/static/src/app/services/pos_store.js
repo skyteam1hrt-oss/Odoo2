@@ -19,7 +19,6 @@ import {
     makeActionAwaitable,
 } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { PartnerList } from "../screens/partner_list/partner_list";
-import { ScaleScreen } from "../screens/scale_screen/scale_screen";
 import { computeComboItems } from "../models/utils/compute_combo_items";
 import {
     changesToOrder,
@@ -64,7 +63,6 @@ export class PosStore extends WithLazyGetterTrap {
         "hardware_proxy",
         "ui",
         "pos_data",
-        "pos_scale",
         "dialog",
         "notification",
         "printer",
@@ -92,7 +90,6 @@ export class PosStore extends WithLazyGetterTrap {
             printer,
             bus_service,
             pos_data,
-            pos_scale,
             action,
             pos_router,
             alert,
@@ -148,19 +145,12 @@ export class PosStore extends WithLazyGetterTrap {
         this.ready = new Promise((resolve) => {
             this.markReady = resolve;
         });
-        this.scale = pos_scale;
 
         this.orderCounter = new Counter(0);
 
-        // FIXME POSREF: the hardwareProxy needs the pos and the pos needs the hardwareProxy. Maybe
-        // the hardware proxy should just be part of the pos service?
-        this.hardwareProxy.pos = this;
         this.syncingOrders = new Set();
         await this.initServerData();
 
-        if (this.config.useProxy) {
-            await this.connectToProxy();
-        }
         this.closeOtherTabs();
         this.syncAllOrdersDebounced = debounce(this.syncAllOrders, 100);
         this._searchTriggered = false;
@@ -434,8 +424,16 @@ export class PosStore extends WithLazyGetterTrap {
         await this.processProductAttributes();
         await this.config.cacheReceiptLogo();
     }
+    openCashbox(action = false) {
+        if (this.config.iface_cashdrawer) {
+            this.ePosPrinter?.openCashbox(...arguments);
+            if (action) {
+                this.logEmployeeMessage(action, "CASH_DRAWER_ACTION");
+            }
+        }
+    }
     cashMove() {
-        this.hardwareProxy.openCashbox(_t("Cash in / out"));
+        this.openCashbox(_t("Cash in / out"));
         return makeAwaitable(this.dialog, CashMovePopup);
     }
     async closeSession() {
@@ -652,15 +650,16 @@ export class PosStore extends WithLazyGetterTrap {
 
         // Epson ePoS printer
         if (this.config.other_devices && this.config.epson_printer_ip) {
-            this.hardwareProxy.printer = new EpsonPrinter({ ip: this.config.epson_printer_ip });
+            this.ePosPrinter = new EpsonPrinter({ ip: this.config.epson_printer_ip });
         } else if (this.config.use_epson_server_direct_print) {
             // Epson Server Direct Print printer
-            this.hardwareProxy.printer = new EpsonServerDirectPrinter({
+            this.ePosPrinter = new EpsonServerDirectPrinter({
                 posConfigId: this.config.id,
                 posData: this.data,
                 busService: this.env.services.bus_service,
             });
         }
+        this.printer.setPrinter(this.ePosPrinter); // allows `this.printer.print()` as it sets the printer in "printer" service
     }
 
     get productViewMode() {
@@ -827,66 +826,14 @@ export class PosStore extends WithLazyGetterTrap {
             return;
         }
 
-        // In the case of a product with tracking enabled, we need to ask the user for the lot/serial number.
-        // It will return an instance of pos.pack.operation.lot
-        // ---
-        // This actions cannot be handled inside pos_order.js or pos_order_line.js
-        const code = opts.code;
-        let pack_lot_ids = {};
-        if (values.product_tmpl_id.isTracked() && (configure || code)) {
-            const packLotLinesToEdit =
-                (!values.product_tmpl_id.isAllowOnlyOneLot() &&
-                    this.getOrder()
-                        .getOrderlines()
-                        .filter((line) => !line.getDiscount())
-                        .find((line) => line.product_id.id === values.product_id.id)
-                        ?.getPackLotLinesToEdit()) ||
-                [];
-
-            // if the lot information exists in the barcode, we don't need to ask it from the user.
-            if (code && code.type === "lot") {
-                // consider the old and new packlot lines
-                const modifiedPackLotLines = Object.fromEntries(
-                    packLotLinesToEdit.filter((item) => item.id).map((item) => [item.id, item.text])
-                );
-                const newPackLotLines = [{ lot_name: code.code }];
-                pack_lot_ids = { modifiedPackLotLines, newPackLotLines };
-            } else {
-                pack_lot_ids = await this.editLots(values.product_id, packLotLinesToEdit);
-            }
-
-            if (!pack_lot_ids) {
-                return;
-            } else {
-                const packLotLine = pack_lot_ids.newPackLotLines;
-                values.pack_lot_ids = packLotLine.map((lot) => ["create", lot]);
-            }
-        }
-
-        // In case of clicking a product with tracking weight enabled a popup will be shown to the user
-        // It will return the weight of the product as quantity
-        // ---
-        // This actions cannot be handled inside pos_order.js or pos_order_line.js
-        if (values.product_tmpl_id.to_weight && this.config.iface_electronic_scale && configure) {
-            if (values.product_tmpl_id.isScaleAvailable) {
-                const decimalAccuracy = this.models["decimal.precision"].find(
-                    (dp) => dp.name === "Product Unit"
-                ).digits;
-                this.scale.setProduct(
-                    values.product_id,
-                    decimalAccuracy,
-                    values.product_id.getTaxDetails().total_included
-                );
-                const weight = await this.weighProduct();
-                if (weight) {
-                    values.qty = weight;
-                } else if (weight !== null) {
-                    return;
-                }
-            } else {
-                await values.product_tmpl_id._onScaleNotAvailable();
-            }
-        }
+        const pack_lot_ids = await this.configureNewOrderLine(
+            productTemplate,
+            vals,
+            values,
+            order,
+            options,
+            configure
+        );
 
         // Handle price unit
         this.handlePriceUnit(values, order, vals.price_unit);
@@ -946,6 +893,45 @@ export class PosStore extends WithLazyGetterTrap {
         }, 3000);
 
         return order.getSelectedOrderline();
+    }
+
+    async configureNewOrderLine(productTemplate, vals, values, order, opts = {}, configure = true) {
+        // In the case of a product with tracking enabled, we need to ask the user for the lot/serial number.
+        // It will return an instance of pos.pack.operation.lot
+        // ---
+        // This actions cannot be handled inside pos_order.js or pos_order_line.js
+        const code = opts.code;
+        let pack_lot_ids = {};
+        if (values.product_tmpl_id.isTracked() && (configure || code)) {
+            const packLotLinesToEdit =
+                (!values.product_tmpl_id.isAllowOnlyOneLot() &&
+                    this.getOrder()
+                        .getOrderlines()
+                        .filter((line) => !line.getDiscount())
+                        .find((line) => line.product_id.id === values.product_id.id)
+                        ?.getPackLotLinesToEdit()) ||
+                [];
+
+            // if the lot information exists in the barcode, we don't need to ask it from the user.
+            if (code && code.type === "lot") {
+                // consider the old and new packlot lines
+                const modifiedPackLotLines = Object.fromEntries(
+                    packLotLinesToEdit.filter((item) => item.id).map((item) => [item.id, item.text])
+                );
+                const newPackLotLines = [{ lot_name: code.code }];
+                pack_lot_ids = { modifiedPackLotLines, newPackLotLines };
+            } else {
+                pack_lot_ids = await this.editLots(values.product_id, packLotLinesToEdit);
+            }
+
+            if (!pack_lot_ids) {
+                return;
+            } else {
+                const packLotLine = pack_lot_ids.newPackLotLines;
+                values.pack_lot_ids = packLotLine.map((lot) => ["create", lot]);
+            }
+        }
+        return pack_lot_ids;
     }
 
     /**
@@ -1137,10 +1123,10 @@ export class PosStore extends WithLazyGetterTrap {
         }
     };
 
-    createPrinter(printerConfig) {
-        const printerType = printerConfig.printer_type;
+    createPrinter(config) {
+        const printerType = config.printer_type;
         if (printerType === "epson_epos") {
-            return new EpsonPrinter({ ip: printerConfig.epson_printer_ip });
+            return new EpsonPrinter(config);
         } else if (printerType === "epson_server_direct_print") {
             return new EpsonServerDirectPrinter({
                 posConfigId: this.config.id,
@@ -1987,38 +1973,6 @@ export class PosStore extends WithLazyGetterTrap {
         return await printer.printReceipt(receipt);
     }
 
-    connectToProxy() {
-        return new Promise((resolve, reject) => {
-            this.barcodeReader?.disconnectFromProxy();
-            this.loadingSkipButtonIsShown = true;
-            this.hardwareProxy.autoConnect({ force_ip: this.config.proxy_ip }).then(
-                () => {
-                    if (this.config.iface_scan_via_proxy) {
-                        this.barcodeReader?.connectToProxy();
-                    }
-                    resolve();
-                },
-                (statusText, url) => {
-                    // this should reject so that it can be captured when we wait for pos.ready
-                    // in the chrome component.
-                    // then, if it got really rejected, we can show the error.
-                    if (statusText == "error" && window.location.protocol == "https:") {
-                        // FIXME POSREF this looks like it's dead code.
-                        reject({
-                            title: _t("HTTPS connection to IoT Box failed"),
-                            body: _t(
-                                "Make sure you are using IoT Box v18.12 or higher. Navigate to %s to accept the certificate of your IoT Box.",
-                                url
-                            ),
-                            popup: "alert",
-                        });
-                    } else {
-                        resolve();
-                    }
-                }
-            );
-        });
-    }
     editPartnerContext(partner) {
         return {};
     }
@@ -2670,10 +2624,6 @@ export class PosStore extends WithLazyGetterTrap {
         return (
             (await this.data.orm.searchCount("pos.session", [["id", "=", this.session.id]])) === 0
         );
-    }
-
-    weighProduct() {
-        return makeAwaitable(this.env.services.dialog, ScaleScreen);
     }
 
     async validateOrderFast(paymentMethod) {
