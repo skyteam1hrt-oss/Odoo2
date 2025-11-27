@@ -39,34 +39,29 @@ class MailMessage(models.Model):
             return domain | Domain("rating_ids", "=", False)
         return domain
 
-    def _to_store_defaults(self, target):
+    def _store_defaults(self, res: Store.FieldList, **kwargs):
+        super()._store_defaults(res, **kwargs)
         # sudo: mail.message - guest and portal user can receive rating of accessible message
-        return super()._to_store_defaults(target) + [
-            Store.One("rating_id", sudo=True),
-            "record_rating",
-        ]
+        res.one("rating_id", self.env["rating.rating"]._store_defaults, sudo=True)
+        records_by_model_name = res.records._records_by_model_name()
 
-    def _to_store(self, store: Store, fields, **kwargs):
-        super()._to_store(store, [f for f in fields if f != "record_rating"], **kwargs)
-        if "record_rating" in fields:
-            for records in self._records_by_model_name().values():
-                if (
-                    issubclass(self.pool[records._name], self.pool["rating.mixin"])
-                    and records._has_field_access(records._fields["rating_avg"], 'read')
-                ):
-                    all_stats = {}
-                    if records._allow_publish_rating_stats():
-                        all_stats = records._rating_get_stats_per_record()
-                    record_fields = [
-                        "rating_avg",
-                        "rating_count",
-                        Store.Attr(
-                            "rating_stats",
-                            lambda record, all_stats=all_stats: all_stats.get(record.id),
-                            predicate=lambda record: record._allow_publish_rating_stats(),
-                        ),
-                    ]
-                    store.add(records, record_fields, as_thread=True)
+        def record_fields(res: Store.FieldList):
+            res.extend(["rating_avg", "rating_count"])
+            if res.records._allow_publish_rating_stats():
+                res.attr("rating_stats", res.records._rating_get_stats_per_record().get)
+
+        res.many(
+            "records",
+            record_fields,
+            as_thread=True,
+            only_data=True,
+            value=lambda m: records_by_model_name.get(m.model),
+            predicate=lambda m: (
+                (record := records_by_model_name.get(m.model))
+                and issubclass(self.pool[record._name], self.pool["rating.mixin"])
+                and record._has_field_access(record._fields["rating_avg"], "read")
+            ),
+        )
 
     def _is_empty(self):
         return super()._is_empty() and not self.rating_id

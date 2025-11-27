@@ -88,10 +88,11 @@ class DiscussChannelMember(models.Model):
         )
         members = self.env["discuss.channel.member"].search(domain)
         members.unpin_dt = fields.Datetime.now()
+        stores = lazymapping(lambda member: Store(bus_channel=member._bus_channel()))
         for member in members:
-            Store(bus_channel=member._bus_channel()).add(
-                member.channel_id, {"close_chat_window": True}
-            ).bus_send()
+            stores[member].add(member.channel_id, {"close_chat_window": True})
+        for store in stores.values():
+            store.bus_send()
 
     @api.constrains('partner_id')
     def _contrains_no_public_member(self):
@@ -245,7 +246,11 @@ class DiscussChannelMember(models.Model):
             if channel.channel_name_member_ids != members:
                 Store(bus_channel=channel).add(
                     channel,
-                    Store.Many("channel_name_member_ids", sort="id"),
+                    lambda res: res.many(
+                        "channel_name_member_ids",
+                        self.env["discuss.channel.member"]._store_defaults,
+                        sort="id",
+                    ),
                 ).bus_send()
         return res
 
@@ -256,44 +261,24 @@ class DiscussChannelMember(models.Model):
                     raise AccessError(_('You can not write on %(field_name)s.', field_name=field_name))
         return super().write(vals)
 
-    def _sync_field_names(self):
-        res = super()._sync_field_names()
-        res["channel_id", None] = [
-            # sudo: discuss.channel.member - reading channel ownership related to a member is considered acceptable
-            Store.Attr("channel_role", sudo=True),
-        ]
-        res[None] += [
-            "custom_channel_name",
-            "custom_notifications",
-            "is_favorite",
-            "last_interest_dt",
-            "message_unread_counter",
-            "mute_until_dt",
-            "new_message_separator",
-            # sudo: discuss.channel.rtc.session - each member can see who is inviting them
-            Store.One(
-                "rtc_inviting_session_id",
-                extra_fields=self.rtc_inviting_session_id._get_store_extra_fields(),
-                sudo=True,
-            ),
-            "unpin_dt",
-        ]
-        return res
+    def _sync_field_names(self, res):
+        super()._sync_field_names(res)
+        # sudo: discuss.channel.member - reading channel ownership related to a member is considered acceptable
+        res["channel_id", None].attr("channel_role", sudo=True)
+        res[None].extend(["custom_channel_name", "custom_notifications", "is_favorite"])
+        res[None].extend(["last_interest_dt", "message_unread_counter", "mute_until_dt"])
+        res[None].attr("new_message_separator")
+        rtc_session_fields = self.env["discuss.channel.rtc.session"]._store_extra_fields
+        # sudo: discuss.channel.rtc.session - each member can see who is inviting them
+        res[None].one("rtc_inviting_session_id", rtc_session_fields, sudo=True)
+        res[None].attr("unpin_dt")
 
-    def _sync_extra_field_names(self, target: Store.Target, fields):
-        res = super()._sync_extra_field_names(target, fields)
-        res += [
-            Store.One("channel_id", [], as_thread=True),
-            *self.env["discuss.channel.member"]._to_store_persona(target, []),
-        ]
-        if "message_unread_counter" in fields:
-            res += [
-                Store.Attr(
-                    "message_unread_counter_bus_id",
-                    value=lambda m: self.env["bus.bus"].sudo()._bus_last_id(),
-                )
-            ]
-        return res
+    def _sync_extra_field_names(self, res: Store.FieldList):
+        super()._sync_extra_field_names(res)
+        res.one("channel_id", [], as_thread=True)
+        self.env["discuss.channel.member"]._store_persona_only_relation(res)
+        if "message_unread_counter" in res:
+            res.attr("message_unread_counter_bus_id", self.env["bus.bus"].sudo()._bus_last_id())
 
     def unlink(self):
         # sudo: discuss.channel.rtc.session - cascade unlink of sessions for self member
@@ -326,7 +311,11 @@ class DiscussChannelMember(models.Model):
             if channel_sudo.channel_name_member_ids != members:
                 stores[channel].add(
                     channel_sudo,
-                    Store.Many("channel_name_member_ids", sort="id"),
+                    lambda res: res.many(
+                        "channel_name_member_ids",
+                        self.env["discuss.channel.member"]._store_defaults,
+                        sort="id",
+                    ),
                 )
         for channel, members in members_by_channel.items():
             stores[channel].delete(members).add(channel, ["member_count"])
@@ -341,11 +330,14 @@ class DiscussChannelMember(models.Model):
         """ Broadcast the typing notification to channel members
             :param is_typing: (boolean) tells whether the members are typing or not
         """
+
+        def member_fields(res: Store.FieldList):
+            self.env["discuss.channel.member"]._store_defaults(res)
+            res.attr("isTyping", is_typing)
+            res.attr("is_typing_dt", fields.Datetime.now())
+
         for member in self:
-            Store(bus_channel=member.channel_id).add(
-                member,
-                extra_fields={"isTyping": is_typing, "is_typing_dt": fields.Datetime.now()},
-            ).bus_send()
+            Store(bus_channel=member.channel_id).add(member, member_fields).bus_send()
 
     def _notify_mute(self):
         for member in self:
@@ -361,62 +353,63 @@ class DiscussChannelMember(models.Model):
         members.write({"mute_until_dt": False})
         members._notify_mute()
 
-    def _to_store_persona(self, target: Store.Target, fields=None):
-        return [
-            # sudo: res.partner - reading partner related to a member is considered acceptable
-            Store.One(
-                "partner_id",
-                [],
-                dynamic_fields=lambda m: m._get_store_partner_fields(target, fields),
-                extra_fields=self.env["res.partner"]._get_store_mention_fields() if fields != [] else [],
-                predicate=lambda m: m.partner_id,
-                sudo=True,
-            ),
-            # sudo: mail.guest - reading guest related to a member is considered acceptable
-            Store.One(
-                "guest_id",
-                [],
-                dynamic_fields=lambda m: m._get_store_guest_fields(target, fields),
-                predicate=lambda m: m.guest_id,
-                sudo=True,
-            ),
-        ]
+    def _store_avatar_card_fields(self, res: Store.FieldList):
+        res.one("channel_id", [], as_thread=True)
 
-    def _to_store_defaults(self, target):
-        return [
-            # sudo: discuss.channel.member - reading channel ownership related to a member is considered acceptable
-            Store.Attr("channel_role", sudo=True),
-            Store.One("channel_id", [], as_thread=True),
-            "create_date",
-            "fetched_message_id",
-            "last_seen_dt",
-            "seen_message_id",
-            *self.env["discuss.channel.member"]._to_store_persona(target),
-        ]
+        def partner_fields(res: Store.FieldList):
+            res.attr("name")
+            self.env["res.partner"]._store_avatar_fields(res)
+            self.env["res.partner"]._store_im_status_fields(res)
+            self.env["res.partner"]._store_mention_fields(res)
 
-    def _get_store_partner_fields(self, target: Store.Target, fields):
-        self.ensure_one()
-        if fields == "avatar_card":
-            return [
-                "name",
-                *self.partner_id._get_store_avatar_fields(),
-                *self.partner_id._get_store_im_status_fields(),
-            ]
-        if fields is None:
-            return self.partner_id._to_store_defaults(target)
-        return fields
+        guest_fields = self.env["mail.guest"]._store_defaults
+        self.env["discuss.channel.member"]._store_persona(res, partner_fields, guest_fields)
 
-    def _get_store_guest_fields(self, target: Store.Target, fields):
-        self.ensure_one()
-        if fields == "avatar_card":
-            return [
-                "name",
-                *self.guest_id._get_store_avatar_fields(),
-                *self.guest_id._get_store_im_status_fields(),
-            ]
-        if fields is None:
-            return self.guest_id._to_store_defaults(target)
-        return fields
+    def _store_guest_dynamic_fields(self, res: Store.FieldList, member):
+        pass
+
+    def _store_partner_dynamic_fields(self, res: Store.FieldList, member):
+        pass
+
+    def _store_persona_defaults(self, res: Store.FieldList):
+        def partner_fields(res: Store.FieldList):
+            self.env["res.partner"]._store_defaults(res)
+            self.env["res.partner"]._store_mention_fields(res)
+
+        guest_fields = self.env["mail.guest"]._store_defaults
+        self.env["discuss.channel.member"]._store_persona(res, partner_fields, guest_fields)
+
+    def _store_persona_only_relation(self, res: Store.FieldList):
+        self.env["discuss.channel.member"]._store_persona(res, [], [])
+
+    def _store_persona(self, res: Store.FieldList, partner_fields, guest_fields):
+        # sudo: res.partner - reading partner related to a member is considered acceptable
+        res.one(
+            "partner_id",
+            partner_fields,
+            dynamic_fields=self.env["discuss.channel.member"]._store_partner_dynamic_fields,
+            predicate=lambda m: m.partner_id,
+            sudo=True,
+        )
+        # sudo: mail.guest - reading guest related to a member is considered acceptable
+        res.one(
+            "guest_id",
+            guest_fields,
+            dynamic_fields=self.env["discuss.channel.member"]._store_guest_dynamic_fields,
+            predicate=lambda m: m.guest_id,
+            sudo=True,
+        )
+
+    def _store_seen_fields(self, res: Store.FieldList):
+        res.attr("seen_message_id")
+        self.env["discuss.channel.member"]._store_avatar_card_fields(res)
+
+    def _store_defaults(self, res: Store.FieldList):
+        # sudo: discuss.channel.member - reading channel ownership related to a member is considered acceptable
+        res.attr("channel_role", sudo=True)
+        res.one("channel_id", [], as_thread=True)
+        res.extend(["create_date", "fetched_message_id", "last_seen_dt", "seen_message_id"])
+        self.env["discuss.channel.member"]._store_persona_defaults(res)
 
     # --------------------------------------------------------------------------
     # RTC (voice/video)
@@ -434,25 +427,25 @@ class DiscussChannelMember(models.Model):
         self.channel_id._rtc_cancel_invitations(member_ids=self.ids)
         user_sessions.unlink()
         rtc_session = self.env['discuss.channel.rtc.session'].create({'channel_member_id': self.id, 'is_camera_on': camera})
-        current_rtc_sessions, outdated_rtc_sessions = self._rtc_sync_sessions(check_rtc_session_ids=check_rtc_session_ids)
+        rtc_updates = self._rtc_sync_sessions(check_rtc_session_ids=check_rtc_session_ids)
         ice_servers = self.env["mail.ice.server"]._get_ice_servers()
         self._join_sfu(ice_servers)
         if store:
             store.add(
-                self.channel_id, {"rtc_session_ids": Store.Many(current_rtc_sessions, mode="ADD")}
-            )
-            store.add(
                 self.channel_id,
-                {"rtc_session_ids": Store.Many(outdated_rtc_sessions, [], mode="DELETE")},
+                lambda res: self.env["discuss.channel"]._store_rtc_update_fields(res, *rtc_updates),
             )
-            store.add_singleton_values(
-                "Rtc",
-                {
-                    "iceServers": ice_servers or False,
-                    "localSession": Store.One(rtc_session),
-                    "serverInfo": self._get_rtc_server_info(rtc_session, ice_servers),
-                },
-            )
+
+            def rtc_fields(res: Store.FieldList):
+                res.attr("iceServers", ice_servers or False)
+                res.one(
+                    "localSession",
+                    self.env["discuss.channel.rtc.session"]._store_defaults,
+                    value=rtc_session,
+                )
+                res.attr("serverInfo", self._get_rtc_server_info(rtc_session, ice_servers))
+
+            store.add_singleton_values("Rtc", rtc_fields)
         if self.channel_id._should_invite_members_to_join_call():
             self._rtc_invite_members()
 
@@ -569,19 +562,14 @@ class DiscussChannelMember(models.Model):
         )
         if members:
             members.rtc_inviting_session_id = self.rtc_session_ids.id
-            store = Store(bus_channel=self.channel_id)
-            store.add(
+            Store(bus_channel=self.channel_id).add(
                 self.channel_id,
-                {
-                    "invited_member_ids": Store.Many(
-                        members,
-                        [
-                            Store.One("channel_id", [], as_thread=True),
-                            *self.env["discuss.channel.member"]._to_store_persona(store.target, "avatar_card"),
-                        ],
-                        mode="ADD",
-                    ),
-                },
+                lambda res: res.many(
+                    "invited_member_ids",
+                    self.env["discuss.channel.member"]._store_avatar_card_fields,
+                    value=members,
+                    mode="ADD",
+                ),
             ).bus_send()
             devices, private_key, public_key = self.channel_id._web_push_get_partners_parameters(members.partner_id.ids)
             if devices:
@@ -666,14 +654,7 @@ class DiscussChannelMember(models.Model):
         if not notify:
             return
         store = Store(bus_channel=bus_channel)
-        store.add(
-            self,
-            [
-                Store.One("channel_id", [], as_thread=True),
-                *self.env["discuss.channel.member"]._to_store_persona(store.target, "avatar_card"),
-                "seen_message_id",
-            ],
-        ).bus_send()
+        store.add(self, self.env["discuss.channel.member"]._store_seen_fields).bus_send()
 
     def _set_new_message_separator(self, message_id):
         """
@@ -683,17 +664,15 @@ class DiscussChannelMember(models.Model):
         self.ensure_one()
         if message_id == self.new_message_separator:
             bus_last_id = self.env["bus.bus"].sudo()._bus_last_id()
-            store = Store(bus_channel=self._bus_channel())
-            store.add(
-                self,
-                [
-                    Store.One("channel_id", [], as_thread=True),
-                    "message_unread_counter",
-                    {"message_unread_counter_bus_id": bus_last_id},
-                    "new_message_separator",
-                    *self.env["discuss.channel.member"]._to_store_persona(store.target, []),
-                ],
-            ).bus_send()
+
+            def member_fields(res: Store.FieldList):
+                res.one("channel_id", [], as_thread=True)
+                res.attr("message_unread_counter")
+                res.attr("message_unread_counter_bus_id", bus_last_id)
+                res.attr("new_message_separator")
+                self.env["discuss.channel.member"]._store_persona_only_relation(res)
+
+            Store(bus_channel=self._bus_channel()).add(self, member_fields).bus_send()
             return
         self.new_message_separator = message_id
 

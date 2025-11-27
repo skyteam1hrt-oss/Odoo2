@@ -203,7 +203,7 @@ class RatingMixin(models.AbstractModel):
             lambda: {"total": 0, "weighted_sum": 0.0, "counts": defaultdict(int), "percent": {}}
         )
         for res_id, rating, count in rg_data:
-            stats = stats_per_record[res_id]
+            stats = stats_per_record[self.browse(res_id)]
             stats["total"] += count
             stats["weighted_sum"] += rating * count
             stats["counts"][int(rating)] = count

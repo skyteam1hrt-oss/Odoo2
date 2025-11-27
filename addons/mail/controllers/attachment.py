@@ -71,16 +71,13 @@ class AttachmentController(ThreadController):
             # sudo: ir.attachment - posting a new attachment on an accessible thread
             attachment = request.env["ir.attachment"].sudo().create(vals)
             attachment._post_add_create(**kwargs)
-            res = {
-                "data": {
 
-                    "store_data": Store().add(
-                        attachment,
-                        extra_fields=request.env["ir.attachment"]._get_store_ownership_fields(),
-                    ).get_result(),
-                    "attachment_id": attachment.id,
-                }
-            }
+            def attachment_fields(res: Store.FieldList):
+                self.env["ir.attachment"]._store_defaults(res)
+                self.env["ir.attachment"]._store_ownership_fields(res)
+
+            store = Store().add(attachment, attachment_fields)
+            res = {"data": {"store_data": store.get_result(), "attachment_id": attachment.id}}
         except AccessError:
             res = {"error": _("You are not allowed to upload an attachment here.")}
         return request.make_json_response(res)

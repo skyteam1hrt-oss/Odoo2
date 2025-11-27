@@ -24,23 +24,28 @@ class MailMessageReaction(models.Model):
         'A message reaction must be from a partner or from a guest.',
     )
 
-    def _to_store(self, store: Store, fields):
-        if fields:
+    def _to_store(self, store: Store, res: Store.FieldList):
+        if res:
             raise NotImplementedError("Fields are not supported for reactions.")
+        guest_fields = self.env["mail.guest"]._store_avatar_fields
         for (message, content), reactions in groupby(self, lambda r: (r.message_id, r.content)):
             reactions = self.env["mail.message.reaction"].union(*reactions)
-            data = {
-                "content": content,
-                "count": len(reactions),
-                "guests": Store.Many(reactions.guest_id, [*self.env["mail.guest"]._get_store_avatar_fields(), "name"]),
-                "message": message.id,
-                "partners": Store.Many(
-                    reactions.partner_id,
-                    [
-                        *self.env["res.partner"]._get_store_avatar_fields(),
-                        *message._get_store_partner_name_fields()
-                    ],
-                ),
-                "sequence": min(reactions.ids),
-            }
-            store.add_model_values("MessageReactions", data)
+
+            def message_reactions_fields(
+                res: Store.FieldList,
+                content=content,
+                message=message,
+                reactions=reactions,
+            ):
+                def partner_fields(res: Store.FieldList, message=message):
+                    self.env["res.partner"]._store_avatar_fields(res)
+                    self.env["mail.message"]._store_author_dynamic_fields(res, message)
+
+                res.attr("content", content)
+                res.attr("count", len(reactions))
+                res.many("guests", guest_fields, value=reactions.guest_id)
+                res.attr("message", message.id)
+                res.many("partners", partner_fields, value=reactions.partner_id)
+                res.attr("sequence", min(reactions.ids))
+
+            store.add_model_values("MessageReactions", message_reactions_fields)

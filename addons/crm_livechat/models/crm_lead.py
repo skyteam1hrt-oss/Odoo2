@@ -37,7 +37,5 @@ class CrmLead(models.Model):
         return super().write(vals)
 
     def action_open_livechat(self):
-        Store(bus_channel=self.env.user).add(
-            self.origin_channel_id,
-            extra_fields={"open_chat_window": True},
-        ).bus_send()
+        channel_fields = self.env["discuss.channel"]._store_open_chat_window_fields
+        Store(bus_channel=self.env.user).add(self.origin_channel_id, channel_fields).bus_send()

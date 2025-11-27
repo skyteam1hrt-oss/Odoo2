@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import os
-from collections import defaultdict
+from collections import defaultdict, UserList
 from datetime import date, datetime
 from functools import wraps
 from markupsafe import Markup
@@ -90,39 +90,32 @@ class Store:
         self.data_id = None
         self.target = Store.Target(bus_channel, bus_subchannel)
 
-    def add(self, records, fields=None, extra_fields=None, as_thread=False, **kwargs):
+    def add(self, records, fields, as_thread=False):
         """Add records to the store. Data is coming from _to_store() method of the model if it is
         defined, and fallbacks to _read_format() otherwise.
-        Relations are defined with Store.One() or Store.Many() instead of a field name as string.
+        Relations are defined with StoreField.one() or StoreField.many() instead of a field name as
+        string. Non-relation fields can also be defined with StoreField.attr() rather than simple
+        string to provide extra parameters.
 
         Use case: to add records and their fields to store. This is the preferred method.
         """
         if not records:
             return self
         assert isinstance(records, models.Model)
-        if fields is None:
-            if as_thread:
-                fields = []
-            else:
-                fields = (
-                    records._to_store_defaults(self.target)
-                    if hasattr(records, "_to_store_defaults")
-                    else []
-                )
-        fields = Store._format_fields(fields) + Store._format_fields(extra_fields)
+        field_list = Store._format_fields(fields, self.target, records)
         if not as_thread and hasattr(records, "_to_store"):
-            records._to_store(self, fields, **kwargs)
+            records._to_store(self, field_list)
         else:
-            assert not kwargs
-            self.add_records_fields(records, fields, as_thread=as_thread)
+            self.add_records_fields(field_list, as_thread=as_thread)
         return self
 
-    def add_global_values(self, **values):
+    def add_global_values(self, field_fn=None, /, **values):
         """Add global values to the store. Global values are stored in the Store singleton
         (mail.store service) in the client side.
 
         Use case: to add global values."""
-        self.add_singleton_values("Store", values)
+        assert not field_fn or not values
+        self.add_singleton_values("Store", field_fn or values)
         return self
 
     def add_model_values(self, model_name, values):
@@ -133,26 +126,25 @@ class Store:
         """
         if not values:
             return self
-        index = self._get_record_index(model_name, values)
+        data_list = []
+        self._add_abstract_fields_value(Store._format_fields(values, self.target), data_list)
+        index = self._get_record_index(model_name, data_list)
         self._ensure_record_at_index(model_name, index)
-        self._add_values(values, model_name, index)
+        for data in data_list:
+            self._add_values(data, model_name, index)
         if "_DELETE" in self.data[model_name][index]:
             del self.data[model_name][index]["_DELETE"]
         return self
 
-    def add_records_fields(self, records, fields, as_thread=False):
+    def add_records_fields(self, field_list, as_thread=False):
         """Same as Store.add() but without calling _to_store().
 
         Use case: to add fields from inside _to_store() methods to avoid recursive code.
         Note: in all other cases, Store.add() should be called instead.
         """
-        if not records:
+        if not field_list or not field_list.records:
             return self
-        assert isinstance(records, models.Model)
-        if not fields:
-            return self
-        fields = Store._format_fields(fields)
-        for record, record_data_list in zip(records, self._get_records_data_list(records, fields)):
+        for record, record_data_list in self._get_records_data_list(field_list).items():
             for record_data in record_data_list:
                 if as_thread:
                     self.add_model_values(
@@ -166,12 +158,14 @@ class Store:
         """Add values to the store for a singleton model."""
         if not values:
             return self
+        data_list = []
+        self._add_abstract_fields_value(Store._format_fields(values, self.target), data_list)
         ids = ids_by_model[model_name]
         assert not ids
-        assert isinstance(values, dict)
         if model_name not in self.data:
             self.data[model_name] = {}
-        self._add_values(values, model_name)
+        for data in data_list:
+            self._add_values(data, model_name)
         return self
 
     def delete(self, records, as_thread=False):
@@ -184,7 +178,7 @@ class Store:
             values = (
                 {"id": record.id} if not as_thread else {"id": record.id, "model": record._name}
             )
-            index = self._get_record_index(model_name, values)
+            index = self._get_record_index(model_name, [values])
             self._ensure_record_at_index(model_name, index)
             self._add_values(values, model_name, index)
             self.data[model_name][index]["_DELETE"] = True
@@ -207,13 +201,16 @@ class Store:
         if res := self.get_result():
             self.target.channel._bus_send(notification_type, res, subchannel=self.target.subchannel)
 
-    def resolve_data_request(self, **values):
+    def resolve_data_request(self, values=None):
         """Add values to the store for the current data request.
 
         Use case: resolve a specific data request from a client."""
         if not self.data_id:
             return self
-        self.add_model_values("DataResponse", {"id": self.data_id, "_resolve": True, **values})
+        data_list = []
+        self._add_abstract_fields_value(Store._format_fields(values, self.target), data_list)
+        for data in data_list:
+            self.add_model_values("DataResponse", {"id": self.data_id, "_resolve": True, **data})
         return self
 
     def _add_values(self, values, model_name, index=None):
@@ -239,39 +236,72 @@ class Store:
             self.data[model_name][index] = {}
 
     @staticmethod
-    def _format_fields(fields):
-        if fields is None:
-            return []
-        if isinstance(fields, dict):
-            return [Store.Attr(key, value) for key, value in fields.items()]
-        if not isinstance(fields, list):
-            return [fields]
-        return list(fields)  # prevent mutation of original list
+    def _format_fields(fields, target, records=None):
+        field_list = Store.FieldList()
+        field_list.target = target
+        field_list.records = records
+        if callable(fields):
+            fields(field_list)
+        elif isinstance(fields, dict):
+            field_list.extend(Store.Attr(key, value) for key, value in fields.items())
+        elif isinstance(fields, (list, Store.FieldList)):
+            field_list.extend(fields)  # prevent mutation of original list
+        else:
+            raise TypeError(f"unexpected fields format: {fields}")
+        return field_list
 
-    def _get_records_data_list(self, records, fields):
-        abstract_fields = [field for field in fields if isinstance(field, (dict, Store.Attr))]
-        records_data_list = [
-            [data_dict]
-            for data_dict in records._read_format(
-                [f for f in fields if f not in abstract_fields], load=False,
+    def _get_records_data_list(self, field_list):
+        abstract_fields = [field for field in field_list if isinstance(field, (dict, Store.Attr))]
+        records_data_list = {
+            record: [data]
+            for record, data in zip(
+                field_list.records,
+                field_list.records._read_format(
+                    [f for f in field_list if f not in abstract_fields],
+                    load=False,
+                ),
             )
-        ]
-        for record, record_data_list in zip(records, records_data_list):
-            for field in abstract_fields:
-                if isinstance(field, dict):
-                    record_data_list.append(field)
-                elif not field.predicate or field.predicate(record):
-                    try:
-                        record_data_list.append({field.field_name: field._get_value(record)})
-                    except MissingError:
-                        break
+        }
+        for record, record_data_list in records_data_list.items():
+            self._add_abstract_fields_value(abstract_fields, record_data_list, record)
         return records_data_list
 
-    def _get_record_index(self, model_name, values):
+    def _add_abstract_fields_value(self, abstract_fields, data_list, record=None):
+        for field in abstract_fields:
+            if isinstance(field, dict):
+                data_list.append(field)
+            elif not field.predicate or field.predicate(record):
+                try:
+                    data_list.append(
+                        {field.field_name: field._get_value(record, target=self.target)},
+                    )
+                except MissingError:
+                    break
+
+    def _get_record_index(self, model_name, data_list):
+        # regroup indentifying fields into values as they might be spread accross data_list entries
+        values = {k: v for data in data_list if isinstance(data, dict) for k, v in data.items()}
         ids = ids_by_model[model_name]
         for i in ids:
             assert values.get(i), f"missing id {i} in {model_name}: {values}"
         return tuple(values[i] for i in ids)
+
+    @staticmethod
+    def _get_one_id(record, as_thread):
+        if not record:
+            return False
+        if as_thread:
+            return {"id": record.id, "model": record._name}
+        if record._name == "discuss.channel":
+            return {"id": record.id, "model": "discuss.channel"}
+        return record.id
+
+    @staticmethod
+    def get_field_name(field_description):
+        """Get the field name from a field description."""
+        if isinstance(field_description, Store.Attr):
+            return field_description.field_name
+        return field_description
 
     class Target:
         """Target of the current store. Useful when information have to be added contextually
@@ -354,10 +384,12 @@ class Store:
             self.sudo = sudo
             self.value = value
 
-        def _get_value(self, record):
-            if self.value is None and self.field_name in record._fields:
+        def _get_value(self, record, *, target=None):
+            if self.value is None and record is not None and self.field_name in record._fields:
                 return (record.sudo() if self.sudo else record)[self.field_name]
             if callable(self.value):
+                if record is None:
+                    return self.value()
                 return self.value(record)
             return self.value
 
@@ -367,7 +399,8 @@ class Store:
         def __init__(
             self,
             records_or_field_name,
-            fields=None,
+            fields,
+            /,
             *,
             as_thread=False,
             dynamic_fields=None,
@@ -375,7 +408,6 @@ class Store:
             predicate=None,
             sudo=False,
             value=None,
-            **kwargs,
         ):
             field_name = records_or_field_name if isinstance(records_or_field_name, str) else None
             super().__init__(field_name, predicate=predicate, sudo=sudo, value=value)
@@ -394,36 +426,33 @@ class Store:
             self.dynamic_fields = dynamic_fields
             self.fields = fields
             self.only_data = only_data
-            self.kwargs = kwargs
 
-        def _get_value(self, record):
-            target = super()._get_value(record)
-            if target is None:
+        def _get_value(self, record, *, target=None):
+            records = super()._get_value(record, target=target)
+            if records is None:
                 res_model_field = "res_model" if "res_model" in record._fields else "model"
                 if self.field_name == "thread" and "thread" not in record._fields:
                     if (res_model := record[res_model_field]) and (res_id := record["res_id"]):
-                        target = record.env[res_model].browse(res_id)
-            return self._copy_with_records(target, calling_record=record)
+                        records = record.env[res_model].browse(res_id)
+            return self._copy_with_records(records, calling_record=record, target=target)
 
-        def _copy_with_records(self, records, calling_record):
+        def _copy_with_records(self, records, calling_record, target):
             """Returns a new relation with the given records instead of the field name."""
             assert self.field_name and self.records is None
             assert not self.dynamic_fields or calling_record
-            extra_fields = Store._format_fields(self.kwargs.get("extra_fields"))
+            field_list = Store._format_fields(self.fields, target, records)
             if self.dynamic_fields:
-                extra_fields += self.dynamic_fields(calling_record)
-            params = {
-                "as_thread": self.as_thread,
-                "extra_fields": extra_fields,
-                "fields": self.fields,
-                "only_data": self.only_data,
-                **{key: val for key, val in self.kwargs.items() if key != "extra_fields"},
-            }
-            return self.__class__(records, **params)
+                self.dynamic_fields(field_list, calling_record)
+            return self.__class__(
+                records,
+                field_list,
+                as_thread=self.as_thread,
+                only_data=self.only_data,
+            )
 
         def _add_to_store(self, store: "Store", target, key):
             """Add the current relation to the given store at target[key]."""
-            store.add(self.records, self.fields, as_thread=self.as_thread, **self.kwargs)
+            store.add(self.records, self.fields, as_thread=self.as_thread)
 
     class One(Relation):
         """Flags a record or field name to be added to the store in a One relation."""
@@ -431,7 +460,8 @@ class Store:
         def __init__(
             self,
             record_or_field_name,
-            fields=None,
+            fields,
+            /,
             *,
             as_thread=False,
             dynamic_fields=None,
@@ -439,7 +469,6 @@ class Store:
             predicate=None,
             sudo=False,
             value=None,
-            **kwargs,
         ):
             super().__init__(
                 record_or_field_name,
@@ -450,24 +479,13 @@ class Store:
                 predicate=predicate,
                 sudo=sudo,
                 value=value,
-                **kwargs,
             )
-            assert not self.records or len(self.records) == 1
+            assert not self.records or len(self.records) == 1, f"One received {self.records}"
 
         def _add_to_store(self, store: "Store", target, key):
             super()._add_to_store(store, target, key)
             if not self.only_data:
-                target[key] = self._get_id()
-
-        def _get_id(self):
-            """Return the id that can be used to insert the current relation in the store."""
-            if not self.records:
-                return False
-            if self.as_thread:
-                return {"id": self.records.id, "model": self.records._name}
-            if self.records._name == "discuss.channel":
-                return {"id": self.records.id, "model": "discuss.channel"}
-            return self.records.id
+                target[key] = Store._get_one_id(self.records, self.as_thread)
 
     class Many(Relation):
         """Flags records or field name to be added to the store in a Many relation.
@@ -476,7 +494,8 @@ class Store:
         def __init__(
             self,
             records_or_field_name,
-            fields=None,
+            fields,
+            /,
             *,
             mode="REPLACE",
             as_thread=False,
@@ -486,7 +505,6 @@ class Store:
             sort=None,
             sudo=False,
             value=None,
-            **kwargs,
         ):
             super().__init__(
                 records_or_field_name,
@@ -497,13 +515,12 @@ class Store:
                 predicate=predicate,
                 sudo=sudo,
                 value=value,
-                **kwargs,
             )
             self.mode = mode
             self.sort = sort
 
-        def _copy_with_records(self, *args, **kwargs):
-            res = super()._copy_with_records(*args, **kwargs)
+        def _copy_with_records(self, records, calling_record, target):
+            res = super()._copy_with_records(records, calling_record, target)
             res.mode = self.mode
             res.sort = self.sort
             return res
@@ -528,9 +545,7 @@ class Store:
                     )
                 ]
             else:
-                res = [
-                    Store.One(record, as_thread=self.as_thread)._get_id() for record in self.records
-                ]
+                res = [Store._get_one_id(record, self.as_thread) for record in self.records]
             if self.mode == "ADD":
                 res = [("ADD", res)]
             elif self.mode == "DELETE":
@@ -541,3 +556,26 @@ class Store:
             if self.sort:
                 self.records = self.records.sorted(self.sort)
                 self.sort = None
+
+    class FieldList(UserList):
+        """Helper to provide short syntax for building a list of field definitions for a specific
+        store.add call (with given records and target)."""
+        # records for which the field list will apply. Useful to pre-compute values in batch.
+        records = None
+        # Store.Target of the field list. Useful to adapt fields depending on the receivers.
+        target = None
+
+        def attr(self, field_name, value=None, *, predicate=None, sudo=False):
+            """Add an attribute to the field list."""
+            if self.records is not None and value is None and predicate is None and not sudo:
+                self.append(field_name)
+            else:
+                self.append(Store.Attr(field_name, value=value, predicate=predicate, sudo=sudo))
+
+        def one(self, record_or_field_name, fields, /, *args, **kwargs):
+            """Add a x2one relation to the field list."""
+            self.append(Store.One(record_or_field_name, fields, *args, **kwargs))
+
+        def many(self, records_or_field_name, fields, /, *args, **kwargs):
+            """Add a x2many relation to the field list."""
+            self.append(Store.Many(records_or_field_name, fields, *args, **kwargs))

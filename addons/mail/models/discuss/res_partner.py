@@ -99,14 +99,14 @@ class ResPartner(models.Model):
         # bypass lack of support for case insensitive order in search()
         query.order = SQL('LOWER(%s), "res_partner"."id"', self._field_to_sql(self._table, "name"))
         selectable_partners = self.env["res.partner"].browse(query)
-        selectable_partners._search_for_channel_invite_to_store(store, channel)
+        store.add(selectable_partners, lambda res: self._store_channel_invite_fields(res, channel))
         return {
             "count": self.env["res.partner"].search_count(domain),
             "partner_ids": selectable_partners.ids,
         }
 
-    def _search_for_channel_invite_to_store(self, store: Store, channel):
-        store.add(self)
+    def _store_channel_invite_fields(self, res, channel):
+        self._store_defaults(res)
 
     @api.readonly
     @api.model
@@ -114,7 +114,6 @@ class ResPartner(models.Model):
         """Return 'limit'-first partners' such that the name or email matches a 'search' string.
         Prioritize partners that are also (internal) users, and then extend the research to all partners.
         Only members of the given channel are returned.
-        The return format is a list of partner data (as per returned by `_to_store()`).
         """
         channel = self.env["discuss.channel"].search([("id", "=", channel_id)])
         if not channel:
@@ -137,20 +136,23 @@ class ResPartner(models.Model):
             ("partner_id", "in", partners.ids)
         ]
         members = self.env["discuss.channel.member"].search(members_domain)
-        store = Store()
-        member_fields = [
-            Store.One("channel_id", [], as_thread=True),
-            *self.env["discuss.channel.member"]._to_store_persona(store.target, []),
-        ]
-        store.add(members, member_fields)
-        store.add(partners, extra_fields=partners._get_store_mention_fields())
-        store.add(channel, "group_public_id")
+
+        def member_fields(res: Store.FieldList):
+            res.one("channel_id", [], as_thread=True)
+            self.env["discuss.channel.member"]._store_persona_only_relation(res)
+
+        def partner_fields(res: Store.FieldList):
+            self.env["res.partner"]._store_defaults(res)
+            self.env["res.partner"]._store_mention_fields(res)
+
+        store = Store().add(members, member_fields).add(partners, partner_fields)
+        store.add(channel, ["group_public_id"])
         if allowed_group:
             for p in partners:
                 store.add(p, {"group_ids": [("ADD", (allowed_group & p.user_ids.all_group_ids).ids)]})
         try:
             roles = self.env["res.role"].search([("name", "ilike", search)], limit=8)
-            store.add(roles, "name")
+            store.add(roles, ["name"])
         except AccessError:
             pass
         return store.get_result()

@@ -97,9 +97,8 @@ class MailLinkPreview(models.Model):
             ]
         )
         (message.sudo().message_link_preview_ids - message_link_previews_ok)._unlink_and_notify()
-        Store(
-            bus_channel=message._bus_channel(),
-        ).add(message, message._get_store_message_link_previews_fields()).bus_send()
+        message_fields = self.env["mail.message"]._store_message_link_previews_fields
+        Store(bus_channel=message._bus_channel()).add(message, message_fields).bus_send()
 
     @api.model
     def _is_link_preview_enabled(self):
@@ -128,8 +127,8 @@ class MailLinkPreview(models.Model):
             preview = self.env['mail.link.preview'].create(preview_values)
         return preview
 
-    def _to_store_defaults(self, target):
-        return [
+    def _store_defaults(self, res: Store.FieldList):
+        res += [
             "image_mimetype",
             "og_description",
             "og_image",

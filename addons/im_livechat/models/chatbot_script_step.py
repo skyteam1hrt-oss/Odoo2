@@ -355,10 +355,8 @@ class ChatbotScriptStep(models.Model):
             return discuss_channel._forward_human_operator(chatbot_script_step=self)
         return discuss_channel._chatbot_post_message(self.chatbot_script_id, self.message)
 
-    def _to_store_defaults(self, target):
-        return [
-            Store.Many("answer_ids"),
-            Store.Attr("is_last", lambda step: step._is_last_step()),
-            "message",
-            "step_type",
-        ]
+    def _store_defaults(self, res: Store.FieldList):
+        res.many("answer_ids", self.env["chatbot.script.answer"]._store_defaults)
+        res.attr("is_last", lambda step: step._is_last_step())
+        res.attr("message")
+        res.attr("step_type")

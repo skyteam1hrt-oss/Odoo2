@@ -138,11 +138,9 @@ class RtcController(http.Controller):
                 ("channel_member_id", "=", member.id),
             ]
             channel_member_sudo.channel_id.rtc_session_ids.filtered_domain(domain).write({})  # update write_date
-        current_rtc_sessions, outdated_rtc_sessions = channel_member_sudo._rtc_sync_sessions(check_rtc_session_ids)
-        return Store().add(
+        rtc_updates = channel_member_sudo._rtc_sync_sessions(check_rtc_session_ids)
+        store = Store().add(
             member.channel_id,
-            [
-                {"rtc_session_ids": Store.Many(current_rtc_sessions, mode="ADD")},
-                {"rtc_session_ids": Store.Many(outdated_rtc_sessions, [], mode="DELETE")},
-            ],
-        ).get_result()
+            lambda res: self.env["discuss.channel"]._store_rtc_update_fields(res, *rtc_updates),
+        )
+        return store.get_result()
