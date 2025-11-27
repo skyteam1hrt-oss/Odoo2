@@ -12,71 +12,41 @@ import { BuilderAction } from "@html_builder/core/builder_action";
 import { AnimateOption } from "./animate_option";
 import { BaseOptionComponent } from "@html_builder/core/utils";
 
-/**
- * @typedef { Object } SocialMediaOptionShared
- * @property { SocialMediaOptionPlugin['newLinkElement'] } newLinkElement
- * @property { SocialMediaOptionPlugin['getRecordedSocialMedia'] } getRecordedSocialMedia
- * @property { SocialMediaOptionPlugin['setRecordedSocialMedia'] } setRecordedSocialMedia
- * @property { SocialMediaOptionPlugin['setRecordedSocialMediaAreEdited'] } setRecordedSocialMediaAreEdited
- * @property { SocialMediaOptionPlugin['getAssociatedSocialMedia'] } getAssociatedSocialMedia
- * @property { SocialMediaOptionPlugin['removeSocialMediaClasses'] } removeSocialMediaClasses
- * @property { SocialMediaOptionPlugin['removeIconClasses'] } removeIconClasses
- * @property { SocialMediaOptionPlugin['getRecordedSocialMediaNames'] } getRecordedSocialMediaNames
- * @property { SocialMediaOptionPlugin['reorderSocialMediaLink'] } reorderSocialMediaLink
- */
-
-/**
- * @typedef { Object } SocialMediaInfo
- * @property { boolean } [recorded] whether the social media is one from the orm
- * @property { string|Markup|LazyTranslatedString } label
- * @property { string } iconClass the icon class to use for the social media
- * @property { RegExp } [extraHostnameRegex] a regex for host names that belongs to this social media, but are not catch by the default mechanism
- */
-
-/** @type { Map<string, SocialMediaInfo> } */
 const socialMediaInfo = new Map(
     Object.entries({
         facebook: {
-            recorded: true,
             label: _t("Facebook"),
             iconClass: "fa-facebook",
             extraHostnameRegex: /(^|\.)fb\.(com|me)$/,
         },
         twitter: {
-            recorded: true,
             label: _t("X"),
             iconClass: "fa-twitter",
             extraHostnameRegex: /(^|\.)x\.com$/,
         },
         linkedin: {
-            recorded: true,
             label: _t("LinkedIn"),
             iconClass: "fa-linkedin",
         },
         youtube: {
-            recorded: true,
             label: _t("YouTube"),
             iconClass: "fa-youtube-play",
             extraHostnameRegex: /(^|\.)youtu\.be$/,
         },
         instagram: {
-            recorded: true,
             label: _t("Instagram"),
             iconClass: "fa-instagram",
             extraHostnameRegex: /(^|\.)instagr\.(am|com)$/,
         },
         github: {
-            recorded: true,
             label: _t("GitHub"),
             iconClass: "fa-github",
         },
         tiktok: {
-            recorded: true,
             label: _t("TikTok"),
             iconClass: "fa-tiktok",
         },
         discord: {
-            recorded: true,
             label: _t("Discord"),
             iconClass: "fa-discord",
         },
@@ -136,13 +106,9 @@ class SocialMediaOptionPlugin extends Plugin {
     static dependencies = ["history", "animateOption"];
     static shared = [
         "newLinkElement",
-        "getRecordedSocialMedia",
-        "setRecordedSocialMedia",
-        "setRecordedSocialMediaAreEdited",
         "getAssociatedSocialMedia",
         "removeSocialMediaClasses",
         "removeIconClasses",
-        "getRecordedSocialMediaNames",
         "reorderSocialMediaLink",
     ];
     /** @type {import("plugins").WebsiteResources} */
@@ -155,13 +121,10 @@ class SocialMediaOptionPlugin extends Plugin {
         so_content_addition_selector: [".s_share", ".s_social_media"],
         builder_actions: {
             DeleteSocialMediaLinkAction,
-            ToggleRecordedSocialMediaLinkAction,
-            EditRecordedSocialMediaLinkAction,
             EditSocialMediaLinkAction,
             AddSocialMediaLinkAction,
         },
         normalize_handlers: this.normalize.bind(this),
-        save_handlers: this.saveRecordedSocialMedia.bind(this),
         content_not_editable_selectors: [".s_share"],
         content_editable_selectors: [
             ".s_share a > i",
@@ -171,86 +134,70 @@ class SocialMediaOptionPlugin extends Plugin {
         ],
     };
 
-    /** The social media's name for which there is an entry in the orm */
-    async getRecordedSocialMediaNames() {
-        await this.fetchRecordedSocialMedia();
-        return this.recordedSocialMedia.keys();
-    }
 
-    // TODO: a method to give access to the `recordedSocialMedia` for facebook page and instagram page
-
-    setup() {
-        this.recordedSocialMedia = new Map();
-    }
-
-    getRecordedSocialMedia(key) {
-        return this.recordedSocialMedia.get(key);
-    }
-    setRecordedSocialMedia(key, value) {
-        this.recordedSocialMedia.set(key, value);
-    }
-    setRecordedSocialMediaAreEdited(value) {
-        this.recordedSocialMediaAreEdited = value;
-    }
-    async fetchRecordedSocialMedia() {
-        if (this.hasStartedLoadingRecordedSocialMedia) {
-            return;
-        }
-        this.hasStartedLoadingRecordedSocialMedia = true;
-
-        const res = await this.services.orm.read(
-            "website",
-            [this.services.website.currentWebsite.id],
-            [
-                ...socialMediaInfo
-                    .entries()
-                    .filter(([name, info]) => info.recorded)
-                    .map(([name, info]) => `social_${name}`),
-            ]
-        );
-        for (const name of socialMediaInfo.keys()) {
-            const key = `social_${name}`;
-            if (key in res[0]) {
-                this.recordedSocialMedia.set(name, res[0][key] || "");
+    /**
+     * Normalize runs often; we detect placeholder hrefs (`/website/social/<name>`)
+     * and, if any present, do a one-time read of company social fields and fill them.
+     *
+     * @param {HTMLElement} root
+     */
+    async normalize(root) {
+        const placeholderMap = new Map();
+        for (const element of selectElements(root, ".s_social_media > a[href]")) {
+            const rawHref = element.getAttribute("href") || "";
+            const match = rawHref.match(/(?:https?:\/\/[^/]+)?\/?website\/social\/([a-zA-Z0-9-_]+)/);
+            if (match) {
+                const name = match[1];
+                if (!placeholderMap.has(name)) {
+                    placeholderMap.set(name, []);
+                }
+                placeholderMap.get(name).push(element);
             }
         }
-        this.config.onChange({ isPreviewing: false });
-    }
-
-    async saveRecordedSocialMedia() {
-        if (!this.recordedSocialMediaAreEdited) {
-            return;
-        }
-        await this.services.orm.write(
-            "website",
-            [this.services.website.currentWebsite.id],
-            Object.fromEntries(
-                this.recordedSocialMedia.entries().map(([name, value]) => [`social_${name}`, value])
-            )
-        );
-
-        this.recordedSocialMediaAreEdited = false;
-    }
-
-    normalize(root) {
-        // Add https:// if needed, to the links from db, and the links from dom
-        if (this.recordedSocialMediaAreEdited) {
-            for (const [name, value] of this.recordedSocialMedia.entries()) {
-                const newValue = this.addHttpsIfNeeded(value);
-                if (value !== newValue) {
-                    this.recordedSocialMedia.set(name, newValue);
+        if (placeholderMap.size > 0) {
+            try {
+                const websiteId = this.services.website?.currentWebsite?.id;
+                if (websiteId) {
+                    const websiteRes = await this.services.orm.read("website", [websiteId], ["company_id"]);
+                    const companyId = websiteRes?.[0]?.company_id?.[0];
+                    if (companyId) {
+                        const companyFields = [...placeholderMap.keys()].map((n) => `social_${n}`);
+                        const uniqueFields = Array.from(new Set(companyFields));
+                        const compRes = await this.services.orm.read("res.company", [companyId], uniqueFields);
+                        const companyData = compRes?.[0] || {};
+                        for (const [name, elements] of placeholderMap.entries()) {
+                            const fieldKey = `social_${name}`;
+                            const companyVal = companyData[fieldKey] || "";
+                            if (companyVal) {
+                                const newHref = this.addHttpsIfNeeded(companyVal);
+                                for (const el of elements) {
+                                    el.setAttribute("href", newHref);
+                                }
+                            } else {
+                                // Set demo link if no company value
+                                const demoHref = this.addHttpsIfNeeded(`www.${name}.com/your-page`);
+                                for (const el of elements) {
+                                    el.setAttribute("href", demoHref);
+                                }
+                            }
+                        }
+                    }
                 }
+            } catch (e) {
+                console.warn("SocialMediaOptionPlugin: company prefill failed", e);
             }
         }
         for (const element of selectElements(root, ".s_social_media > a[href]")) {
-            const value = element.attributes.href.value;
-            const newHref = this.addHttpsIfNeeded(value);
-            if (value !== newHref) {
-                element.href = newHref;
+            const rawAttr = element.getAttribute("href") || "";
+            const newHref = this.addHttpsIfNeeded(rawAttr);
+            if (rawAttr !== newHref) {
+                element.setAttribute("href", newHref);
             }
+            // detect and set icon/class/aria
+            this._assignSocialForElement(element);
         }
 
-        // ensure one '\n' between each element + before and after
+        // 4) Ensure spacing/newline formatting as before
         for (const element of selectElements(root, ".s_social_media > *")) {
             if (element.nextSibling?.nodeType === Node.TEXT_NODE) {
                 while (element.nextSibling.nextSibling?.nodeType === Node.TEXT_NODE) {
@@ -269,45 +216,38 @@ class SocialMediaOptionPlugin extends Plugin {
     }
 
     /**
-     * @param { HTMLElement } editingElement The element edited
-     * @param { HTMLElement } element The element that is moved (a child of `editingElement`)
-     * @param { HTMLElement } [elementAfter] The element that should be after the moved element (not present if moved to the end)
+     * Detect social network for an <a> and update icon + aria + classes.
+     * Works for both prefills and user-entered custom URLs.
+     * @param {HTMLElement} anchor
      */
-    reorderSocialMediaLink({ editingElement, element, elementAfter }) {
-        element.remove();
-        if (elementAfter) {
-            elementAfter.before(element);
-        } else {
-            editingElement.append(element);
-        }
-    }
+    _assignSocialForElement(anchor) {
+        const href = anchor.getAttribute("href") || "";
+        const info = this.getAssociatedSocialMedia(href);
+        const ariaLabel = info.media?.label || info.name || defaultAriaLabel;
+        anchor.setAttribute("aria-label", ariaLabel);
 
-    /**
-     * @param { HTMLElement } [other] a link element to clone to use as base (use the template if none)
-     * @param { String } [socialMediaName] the name of the social media to use if any
-     * @returns { HTMLElement } a new link element
-     */
-    newLinkElement(other, socialMediaName) {
-        const el =
-            other?.cloneNode(true) ||
-            renderToFragment("website.example_social_media_link").children[0];
-        this.removeSocialMediaClasses(el);
-        this.removeIconClasses(el);
-        el.querySelector(ICON_SELECTOR)?.classList.add(
-            socialMediaInfo.get(socialMediaName)?.iconClass || "fa-pencil"
-        );
-        if (socialMediaName) {
-            el.href = `/website/social/${encodeURIComponent(socialMediaName)}`;
-            el.classList.add(`s_social_media_${socialMediaName}`);
-            el.setAttribute(
-                "aria-label",
-                socialMediaInfo.get(socialMediaName)?.label || defaultAriaLabel
-            );
-        } else {
-            el.href = "https://www.example.com";
-            el.setAttribute("aria-label", "example");
+        // remove previous social classes
+        this.removeSocialMediaClasses(anchor);
+
+        let iconClass;
+        if (info.media) {
+            anchor.classList.add(`s_social_media_${info.name}`);
+            iconClass = info.media.iconClass;
+        } else if (info.name) {
+            // fallback to font icons search
+            fonts.computeFonts();
+            iconClass = fonts.fontIcons[0].alias
+                .filter((el) => el.replace(/^fa-/, "").includes(info.name))
+                .reduce((a, b) => (a.length && a.length <= b.length ? a : b), "");
         }
-        return el;
+
+        if (iconClass) {
+            this.removeIconClasses(anchor);
+            const iconEl = anchor.querySelector(ICON_SELECTOR);
+            if (iconEl) {
+                iconEl.classList.add(iconClass);
+            }
+        }
     }
 
     /**
@@ -315,7 +255,7 @@ class SocialMediaOptionPlugin extends Plugin {
      * @param { HTMLElement } el
      */
     removeSocialMediaClasses(el) {
-        for (const c of el.classList) {
+        for (const c of Array.from(el.classList)) {
             if (c.startsWith("s_social_media_")) {
                 el.classList.remove(c);
             }
@@ -328,8 +268,7 @@ class SocialMediaOptionPlugin extends Plugin {
     removeIconClasses(el) {
         const iconEl = el.querySelector(ICON_SELECTOR);
         if (iconEl) {
-            // Remove every fa classes except fa-x sizes.
-            for (const c of iconEl.classList) {
+            for (const c of Array.from(iconEl.classList)) {
                 if (/^fa-[^0-9]/.test(c)) {
                     iconEl.classList.remove(c);
                 }
@@ -340,9 +279,11 @@ class SocialMediaOptionPlugin extends Plugin {
     /**
      * @typedef { Object } AssociatedSocialMediaReturn
      * @property { String } [name] the name of the social media
-     * @property { SocialMediaInfo } [media] the info about the social media (an entry of `socialMediaInfo`) @see socialMediaInfo
+     * @property { SocialMediaInfo } [media] the info about the social media (an entry of `socialMediaInfo`)
      */
     /**
+     * Use URL parsing + extraHostnameRegex to associate a link to a social media name.
+     * Works with or without protocol. On parse error returns {}.
      * @param { String } link
      * @returns { AssociatedSocialMediaReturn }
      */
@@ -382,6 +323,45 @@ class SocialMediaOptionPlugin extends Plugin {
             return link;
         }
     }
+
+    /**
+     * Reordering: identical to previous behavior
+     * @param {Object} param0
+     */
+    reorderSocialMediaLink({ editingElement, element, elementAfter }) {
+        element.remove();
+        if (elementAfter) {
+            elementAfter.before(element);
+        } else {
+            editingElement.append(element);
+        }
+    }
+
+    /**
+     * Create a new link element, optionally cloning an existing one.
+     */
+    newLinkElement(other, socialMediaName) {
+        const el =
+            other?.cloneNode(true) ||
+            renderToFragment("website.example_social_media_link").children[0];
+        this.removeSocialMediaClasses(el);
+        this.removeIconClasses(el);
+        el.querySelector(ICON_SELECTOR)?.classList.add(
+            socialMediaInfo.get(socialMediaName)?.iconClass || "fa-pencil"
+        );
+        if (socialMediaName) {
+            el.href = `https://www.${encodeURIComponent(socialMediaName)}.com/your-page`;
+            el.classList.add(`s_social_media_${socialMediaName}`);
+            el.setAttribute(
+                "aria-label",
+                socialMediaInfo.get(socialMediaName)?.label || defaultAriaLabel
+            );
+        } else {
+            el.href = "https://www.example.com";
+            el.setAttribute("aria-label", "example");
+        }
+        return el;
+    }
 }
 
 export class DeleteSocialMediaLinkAction extends BuilderAction {
@@ -390,54 +370,13 @@ export class DeleteSocialMediaLinkAction extends BuilderAction {
         editingElement.remove();
     }
 }
-export class ToggleRecordedSocialMediaLinkAction extends BuilderAction {
-    static id = "toggleRecordedSocialMediaLink";
-    static dependencies = ["socialMediaOptionPlugin"];
-    isApplied({ editingElement, params: { domPosition } }) {
-        return !!domPosition;
-    }
-    apply({ editingElement, params: { media, elementAfter } }) {
-        const el = this.dependencies.socialMediaOptionPlugin.newLinkElement(
-            editingElement.querySelector(":scope > a"),
-            media
-        );
-        if (elementAfter) {
-            elementAfter.before(el);
-        } else {
-            editingElement.append(el);
-        }
-    }
-    clean({ editingElement, params: { domPosition } }) {
-        editingElement.querySelector(`a:nth-of-type(${domPosition})`).remove();
-    }
-}
-export class EditRecordedSocialMediaLinkAction extends BuilderAction {
-    static id = "editRecordedSocialMediaLink";
-    static dependencies = ["socialMediaOptionPlugin", "history"];
-    getValue({ params: { mainParam } }) {
-        return this.dependencies.socialMediaOptionPlugin.getRecordedSocialMedia(mainParam);
-    }
-    apply({ params: { mainParam }, value }) {
-        this.dependencies.socialMediaOptionPlugin.setRecordedSocialMediaAreEdited(true);
-        const oldValue =
-            this.dependencies.socialMediaOptionPlugin.getRecordedSocialMedia(mainParam);
-        this.dependencies.history.applyCustomMutation({
-            apply: () =>
-                this.dependencies.socialMediaOptionPlugin.setRecordedSocialMedia(mainParam, value),
-            revert: () =>
-                this.dependencies.socialMediaOptionPlugin.setRecordedSocialMedia(
-                    mainParam,
-                    oldValue
-                ),
-        });
-    }
-}
 export class EditSocialMediaLinkAction extends BuilderAction {
     static id = "editSocialMediaLink";
     static dependencies = ["socialMediaOptionPlugin"];
     apply({ editingElement, params: { mainParam }, value }) {
         if (!value) {
             editingElement.remove();
+            return;
         }
         const info = this.dependencies.socialMediaOptionPlugin.getAssociatedSocialMedia(value);
         const ariaLabel = info.media?.label || info.name || defaultAriaLabel;
@@ -457,8 +396,12 @@ export class EditSocialMediaLinkAction extends BuilderAction {
 
         if (iconClass) {
             this.dependencies.socialMediaOptionPlugin.removeIconClasses(editingElement);
-            editingElement.querySelector(ICON_SELECTOR)?.classList.add(iconClass);
+            const icon = editingElement.querySelector(ICON_SELECTOR);
+            if (icon) {
+                icon.classList.add(iconClass);
+            }
         }
+        editingElement.setAttribute("href", value);
     }
 }
 export class AddSocialMediaLinkAction extends BuilderAction {
