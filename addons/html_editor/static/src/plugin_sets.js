@@ -78,6 +78,7 @@ import { DoubleClickImagePreviewPlugin } from "./main/media/dblclick_image_previ
 import { StylePlugin } from "./core/style_plugin";
 import { ContentEditablePlugin } from "./core/content_editable_plugin";
 import { SelectionPlaceholderPlugin } from "./main/selection_placeholder_plugin";
+import { SignaturePlugin } from "./main/signature_plugin";
 
 export const CORE_PLUGINS = [
     BaseContainerPlugin,
@@ -142,6 +143,7 @@ export const MAIN_PLUGINS = [
     MoveNodePlugin,
     LocalOverlayPlugin,
     PositionPlugin,
+    SignaturePlugin,
     TextDirectionPlugin,
     InlineCodePlugin,
     TableResizePlugin,
