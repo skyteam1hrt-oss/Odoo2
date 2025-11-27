@@ -1,7 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template" xml:space="preserve">
 
-<!-- Search Bar autocomplete item -->
+<t t-name="website.search_image_item">
+    <div class="d-flex align-items-center justify-content-baseline flex-column">
+        <img t-if="result['image_url']" t-att-src="result['image_url']"
+            class="flex-shrink-0 o_image_64_contain"/>
+        <i t-else="" t-attf-class="o_image_64_contain text-center pt16 fa #{result['_fa']}"
+            style="font-size: 34px;"/>
+    </div>
+</t>
+
+<t t-name="website.search_description_item">
+    <t t-set="description" t-value="result['description']"/>
+    <p t-if="description" class="mb-0 w-100 text-truncate" t-out="description"/>
+</t>
+
+<t t-name="website.search_items">
+    <div class="o_before_search_result_item_detail d-flex align-items-center justify-content-baseline flex-column flex-shrink-0"/>
+    <div class="o_search_result_item_detail px-3" style="max-width: 100%; width: 60%;">
+        <div t-attf-class="h6 fw-bold #{description ? '' : 'mb-0'}" t-out="result['name']"/>
+            <!-- There is no separate module for website.page  -->
+        <t t-if="result['module_model'] == 'website.page'" t-call="website.search_description_item"/>
+    </div>
+    <div class="o_after_search_result_item_detail flex-shrink-0 ms-auto" style="font-size: 13px;"/>
+</t>
+
+    <!-- Search Bar autocomplete item -->
 <div t-name="website.s_searchbar.autocomplete"
     class="o_dropdown_menu show position-absolute w-100">
     <t t-if="fuzzySearch and results.length">
@@ -14,41 +38,35 @@
             <span class="text-muted">No results found. Please try another search.</span>
         </span>
     </t>
-    <a t-foreach="results" t-as="result" t-key="result_index"
-        t-att-href="result['website_url']" class="dropdown-item p-2 text-wrap">
-        <div class="d-flex align-items-center flex-wrap o_search_result_item">
-            <t t-if="widget.displayImage">
-                <img t-if="result['image_url']" t-att-src="result['image_url']" class="flex-shrink-0 o_image_64_contain"/>
-                <i t-else="" t-attf-class="o_image_64_contain text-center pt16 fa #{result['_fa']}" style="font-size: 34px;"/>
-            </t>
-            <div class="o_search_result_item_detail px-3">
-                <t t-set="description" t-value="parts['description'] and widget.displayDescription and result['description']"/>
-                <t t-set="extra_link" t-value="parts['extra_link'] and widget.displayExtraLink and result['extra_link_url'] and result['extra_link']"/>
-                <t t-set="extra_link_html" t-value="parts['extra_link'] and widget.displayExtraLink and !result['extra_link_url'] and result['extra_link']"/>
-                <div t-attf-class="h6 fw-bold #{description ? '' : 'mb-0'}" t-out="result['name']"/>
-                <p t-if="description" class="mb-0" t-out="description"/>
-                <button t-if="extra_link" class="extra_link btn btn-link btn-sm" t-att-data-target="result['extra_link_url']" t-out="extra_link"/>
-                <t t-if="extra_link_html" t-out="extra_link_html"/>
+    <t t-foreach="results" t-as="grp" t-key="grp.group">
+        <div class="d-flex align-items-center justify-content-between">
+                <!-- Group Heading -->
+            <div class="px-3 py-2 fw-bold">
+                <t t-out="grp.group"/>
             </div>
-            <div t-if="parts['detail'] and widget.displayDetail" class="flex-shrink-0 ms-auto">
-                <t t-if="result['detail_strike']">
-                    <span class="text-muted text-nowrap" style="text-decoration: line-through;">
-                        <t t-out="result['detail_strike']"/>
-                    </span>
-                    <br/>
-                </t>
-                <b t-if="result['detail']" class="text-nowrap">
-                    <t t-out="result['detail']"/>
-                </b>
-                <t t-if="result['detail_extra']">
-                    <br/>
-                    <span class="text-nowrap" t-out="result['detail_extra']"/>
-                </t>
+                <!-- View More -->
+            <div t-if="grp.items.length > perGroupLimit" class="text-center my-1">
+                <button type="button" class="dropdown-item text-primary-emphasis fw-semibold" t-att-data-group-name="grp.group">
+                    View More
+                </button>
             </div>
         </div>
-    </a>
-    <t t-if="hasMoreResults">
-        <button type="submit" class="dropdown-item text-center text-primary-emphasis">All results</button>
+
+            <!-- 3 Column Layout -->
+        <div class="row g-0 px-2 py-2">
+            <div t-foreach="grp.items" t-as="result" t-key="result['website_url']"
+                class="col-12 col-md-4">
+                    <a t-att-href="result['website_url']"
+                        class="dropdown-item o_search_result_item p-2 text-wrap w-100 h-100 d-flex align-items-center justify-content-baseline flex-nowrap text-truncate">
+                        <t t-call="website.search_items"/>
+                    </a>
+            </div>
+        </div>
+
+        <t t-if="hasMoreResults">
+            <button type="submit" class="dropdown-item text-center text-primary-emphasis">All
+                results</button>
+        </t>
     </t>
 </div>
 
