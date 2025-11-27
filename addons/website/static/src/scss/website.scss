@@ -1217,8 +1217,10 @@ $-o-carousel-controllers-size: map-get($spacers, 5);
 
     // Style - Indicators outside
     &.s_carousel_controllers_indicators_outside {
-        .carousel-control-prev, .carousel-control-next {
-            margin-bottom: $-o-carousel-controllers-size;
+        &:not(:has(.s_carousel_indicators_hidden)) {
+            .carousel-control-prev, .carousel-control-next {
+                margin-bottom: $-o-carousel-controllers-size;
+            }
         }
 
         .carousel-indicators {
@@ -1228,6 +1230,18 @@ $-o-carousel-controllers-size: map-get($spacers, 5);
             button {
                 background-color: currentColor;
                 color: inherit;
+            }
+        }
+
+        .carousel-indicators.s_carousel_indicators_numbers {
+            height: $-o-carousel-controllers-size;
+
+            button {
+                color: currentColor;
+                background-color: inherit;
+                &:after {
+                    border-top-color: currentColor;
+                }
             }
         }
     }
