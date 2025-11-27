@@ -236,10 +236,14 @@ class Website(Home):
         # Don't use `request.website.domain` here, the template is in charge of
         # detecting if the current URL is the domain one and add a `Disallow: /`
         # if it's not the case to prevent the crawler to continue.
-        return request.render('website.robots', {
-            'allowed_routes': self._get_allowed_robots_routes(),
-            'url_root': request.httprequest.url_root,
-        }, mimetype='text/plain')
+        Attachment = request.env["ir.attachment"].sudo()
+        website_id = request.website.id
+        attachment = Attachment.search(
+            [("name", "=", "robots.txt"), ("website_id", "=", website_id)], limit=1
+        )
+        return request.make_response(
+            attachment.index_content, [("Content-Type", "text/plain")]
+        )
 
     @http.route('/sitemap.xml', type='http', auth="public", website=True, multilang=False, sitemap=False)
     def sitemap_xml_index(self, **kwargs):
