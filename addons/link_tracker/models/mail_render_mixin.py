@@ -86,6 +86,6 @@ class MailRenderMixin(models.AbstractModel):
             link = self.env['link.tracker'].search_or_create([create_vals])
             if link.short_url:
                 # Ensures we only replace the same link and not a subpart of a longer one, multiple times if applicable
-                content = re.sub(re.escape(original_url) + r'(?![\w@:%.+&~#=/-])', link.short_url, content)
+                content = re.sub(re.escape(original_url) + r'(?![\w@:%+&~#=/-])', link.short_url, content)
 
         return content
