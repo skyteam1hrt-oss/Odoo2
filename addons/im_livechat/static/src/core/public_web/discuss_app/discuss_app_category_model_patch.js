@@ -12,4 +12,8 @@ patch(DiscussAppCategory.prototype, {
             },
         });
     },
+
+    get isVisible() {
+        return super.isVisible || this.threads.some((thread) => thread.livechat_ended_is_invited);
+    },
 });

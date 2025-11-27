@@ -54,8 +54,9 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #       - search bus_bus (_bus_last_id)
     #       - _get_needaction_count (inbox counter)
     #       - search mail_message (starred counter)
-    #   23: _process_request_for_all (discuss):
+    #   24: _process_request_for_all (discuss):
     #       - search discuss_channel (channels_domain)
+    #       - search discuss_channel (livechat_ended_is_invited)
     #       22: channel add:
     #           - read group member (prefetch _compute_self_member_id from _compute_is_member)
     #           - read group member (_compute_invited_member_ids)
@@ -81,7 +82,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #           - _compute_message_needaction
     #           - search discuss_channel_res_groups_rel (group_ids)
     #           - fetch res_groups (group_public_id)
-    _query_count_init_messaging = 35
+    _query_count_init_messaging = 36
     # Queries for _query_count_discuss_channels (in order):
     #   1: insert res_device_log
     #   3: _search_is_member (for current user, first occurence _get_channels_as_member)
@@ -91,7 +92,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #   2: _get_channels_as_member
     #       - search discuss_channel (member_domain)
     #       - search discuss_channel (pinned_member_domain)
-    #   34: channel _to_store_defaults:
+    #   35: channel _to_store_defaults:
     #       - read group member (prefetch _compute_self_member_id from _compute_is_member)
     #       - read group member (_compute_invited_member_ids)
     #       - search discuss_channel_rtc_session
@@ -130,6 +131,9 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #       - _compute_message_unread
     #       - fetch im_livechat_channel
     #       2: fetch livechat_expertise_ids
+    #       - fetch livechat_ended_invited_partner_ids / livechat_ended_invited_guest_ids
+    #   1: _search_livechat_ended_is_invited
+    #   - search livechat_ended_invited_partner_ids / livechat_ended_invited_guest_ids
     #   1: _get_last_messages
     #   20: message _to_store:
     #       - search mail_message_schedule
@@ -153,7 +157,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #       - fetch discuss_call_history
     #       - search mail_tracking_value
     #       - _compute_rating_stats
-    _query_count_discuss_channels = 63
+    _query_count_discuss_channels = 65
 
     def setUp(self):
         super().setUp()
@@ -859,6 +863,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "livechat_end_dt": False,
                 "livechat_channel_id": self.im_livechat_channel.id,
                 "livechat_channel_member_history_ids": self.channel_livechat_1.livechat_channel_member_history_ids.ids,
+                "livechat_ended_is_invited": False,
                 "livechat_note": False,
                 "livechat_outcome": "no_answer",
                 "livechat_status": "in_progress",
@@ -888,6 +893,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "livechat_end_dt": False,
                 "livechat_channel_id": self.im_livechat_channel.id,
                 "livechat_channel_member_history_ids": self.channel_livechat_2.livechat_channel_member_history_ids.ids,
+                "livechat_ended_is_invited": False,
                 "livechat_note": False,
                 "livechat_outcome": "no_answer",
                 "livechat_status": "in_progress",

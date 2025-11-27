@@ -45,13 +45,13 @@ export class ChannelInvitation extends Component {
             250
         );
         onWillStart(() => {
-            if (this.store.self_user) {
+            if (this.store.self_user && !this.props.channel.livechat_end_dt) {
                 this.fetchPartnersToInvite();
             }
         });
         onMounted(() => {
             if (this.store.self_user && this.props.channel) {
-                this.inputRef.el.focus();
+                this.inputRef.el?.focus();
             }
         });
         useEffect(
