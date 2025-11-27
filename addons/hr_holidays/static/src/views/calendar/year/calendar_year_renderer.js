@@ -11,7 +11,7 @@ export class TimeOffCalendarYearRenderer extends CalendarYearRenderer {
         this.orm = useService("orm");
         this.mandatoryDays = useMandatoryDays(this.props);
         this.mandatoryDaysList = [];
-        this.mandatoryDayPopover = useCalendarPopover(TimeOffCalendarYearPopover);
+        this.mandatoryDayPopover = useCalendarPopover(TimeOffCalendarYearPopover, "year");
     }
 
     get options() {

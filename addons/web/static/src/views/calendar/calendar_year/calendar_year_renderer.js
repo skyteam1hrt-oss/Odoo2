@@ -33,7 +33,7 @@ export class CalendarYearRenderer extends Component {
                 this.getOptionsForMonth(month)
             );
         }
-        this.popover = useCalendarPopover(this.constructor.components.Popover);
+        this.popover = useCalendarPopover(this.constructor.components.Popover, "year");
         this.rootRef = useRef("root");
 
         useEffect(() => {

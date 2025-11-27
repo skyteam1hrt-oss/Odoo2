@@ -23,7 +23,11 @@ export class Many2ManyAttendeeExpandable extends Many2ManyAttendee {
                     const target = document.querySelector(
                         `.fc-event[data-event-id="${this.props.record.resId}"]`
                     );
-                    reposition(popover, target, { position: "right", margin: 0 });
+                    const isDayView = document.querySelector(".fc-timeGridDay-view");
+                    reposition(popover, target, {
+                        position: isDayView ? "center" : "right",
+                        margin: 0,
+                    });
                 },
                 () => [this.state.expanded]
             );
