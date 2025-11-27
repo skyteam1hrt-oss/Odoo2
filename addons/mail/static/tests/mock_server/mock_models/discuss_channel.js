@@ -14,6 +14,7 @@ import {
 import { serializeDateTime, today } from "@web/core/l10n/dates";
 import { ensureArray } from "@web/core/utils/arrays";
 import { uniqueId } from "@web/core/utils/functions";
+import { createDocumentFragmentFromContent } from "@web/core/utils/html";
 
 const { DateTime } = luxon;
 
@@ -1112,5 +1113,124 @@ export class DiscussChannel extends models.ServerModel {
             channel_member_ids: [Command.create({ guest_id: guestId })],
         });
         MailGuest._set_auth_cookie(guestId);
+    }
+
+    /**
+     * @param {number[]} ids
+     * @param {number} original_message_id
+     * @param {string} [optional_msg]
+     * @param {boolean} [optional_msg_has_link]
+     * @param {boolean} [forwarded_has_link]
+     */
+    _forward_message(
+        ids,
+        original_message_id,
+        optional_msg,
+        optional_msg_has_link,
+        forwarded_has_link
+    ) {
+        const kwargs = getKwArgs(
+            arguments,
+            "ids",
+            "original_message_id",
+            "optional_msg",
+            "optional_msg_has_link",
+            "forwarded_has_link"
+        );
+        ids = kwargs.ids;
+        delete kwargs.ids;
+        optional_msg = kwargs.optional_msg || false;
+        optional_msg_has_link = kwargs.optional_msg_has_link || false;
+        forwarded_has_link = kwargs.forwarded_has_link || false;
+
+        /** @type {import("mock_models").IrAttachment} */
+        const IrAttachment = this.env["ir.attachment"];
+        /** @type {import("mock_models").MailMessage} */
+        const MailMessage = this.env["mail.message"];
+
+        const [originalMessage] = MailMessage.browse(kwargs.original_message_id);
+
+        const previewMessageIds = [];
+
+        for (const channel of this.browse(ids)) {
+            const newAttachmentIds = [];
+            if (originalMessage.attachment_ids?.length) {
+                const attachments = IrAttachment.browse(originalMessage.attachment_ids);
+                for (const attachment of attachments) {
+                    const newAttachmentId = IrAttachment.create({
+                        name: attachment.name,
+                        mimetype: attachment.mimetype,
+                        res_model: "discuss.channel",
+                        res_id: channel.id,
+                    });
+                    newAttachmentIds.push(newAttachmentId);
+                }
+            }
+
+            const [forwardedMessageId] = this.message_post(
+                channel.id,
+                makeKwArgs({
+                    body: originalMessage.body,
+                    message_type: "comment",
+                    forwarded_from_id: originalMessage.id,
+                    subtype_xmlid: "mail.mt_comment",
+                    attachment_ids: newAttachmentIds,
+                })
+            );
+            if (forwarded_has_link) {
+                previewMessageIds.push(forwardedMessageId);
+            }
+
+            if (optional_msg) {
+                const [optionalMessageId] = this.message_post(
+                    channel.id,
+                    makeKwArgs({
+                        body: optional_msg,
+                        message_type: "comment",
+                        subtype_xmlid: "mail.mt_comment",
+                    })
+                );
+                if (optional_msg_has_link) {
+                    previewMessageIds.push(optionalMessageId);
+                }
+            }
+        }
+
+        if (previewMessageIds.length) {
+            /** @type {import("mock_models").BusBus} */
+            const BusBus = this.env["bus.bus"];
+            /** @type {import("mock_models").MailLinkPreview} */
+            const MailLinkPreview = this.env["mail.link.preview"];
+            /** @type {import("mock_models").MailMessageLinkPreview} */
+            const MailMessageLinkPreview = this.env["mail.message.link.preview"];
+
+            const previewMessages = MailMessage.browse(previewMessageIds);
+            for (const message of previewMessages) {
+                const link = createDocumentFragmentFromContent(markup(message.body)).querySelector(
+                    "a[href^='https://tenor.com'], a[href='https://make-link-preview.com']"
+                );
+                if (!link) {
+                    continue;
+                }
+                const isGifPreview = link.href.startsWith("https://tenor.com");
+                const linkPreviewId = MailLinkPreview.create({
+                    og_description: isGifPreview ? "Click to view the GIF" : "test description",
+                    og_image: isGifPreview ? link.href : undefined,
+                    og_mimetype: isGifPreview ? "image/gif" : undefined,
+                    og_title: isGifPreview ? "Gif title" : "Article title",
+                    og_type: isGifPreview ? "video.other" : "article",
+                    source_url: isGifPreview ? link.href : "https://make-link-preview.com",
+                });
+                MailMessageLinkPreview.create({
+                    link_preview_id: linkPreviewId,
+                    message_id: message.id,
+                });
+                BusBus._sendone(
+                    MailMessage._bus_notification_target(message.id),
+                    "mail.record/insert",
+                    new mailDataHelpers.Store(MailMessage.browse(message.id)).get_result()
+                );
+            }
+        }
     }
 }
