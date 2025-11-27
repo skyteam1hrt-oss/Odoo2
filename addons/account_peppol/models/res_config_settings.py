@@ -79,6 +79,28 @@ class ResConfigSettings(models.TransientModel):
             }
         return True
 
+    def button_peppol_reception_transfer(self):
+        """Transfer reception to Another DB"""
+        self.ensure_one()
+        if self.account_peppol_edi_user:
+            self.account_peppol_edi_user._peppol_transfer_reception()
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _("Reception Transfer Email Sent"),
+                    'type': 'success',
+                    'message': _("Once the owner accept the transfer you will be granted invoice reception capabilities on this database"),
+                    'next': {'type': 'ir.actions.act_window_close'},
+                }
+            }
+
+    def button_peppol_unregister(self):
+        """Unregister the user from Peppol network."""
+        self.ensure_one()
+        if self.account_peppol_edi_user:
+            self.account_peppol_edi_user._peppol_deregister_participant()
+
     def button_reconnect_this_database(self):
         """Re-establish an out-of-sync connection"""
         self.ensure_one()
