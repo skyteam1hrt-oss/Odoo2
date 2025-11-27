@@ -1,24 +1,28 @@
 .o-mail-LinkPreviewCard {
     max-width: $o-mail-LinkPreview-width;
-
-    .row {
-        min-height: $o-mail-LinkPreviewCard-height;
-    }
+    height: auto;
 }
 
-.o-mail-LinkPreviewCard-description {
+.o-mail-LinkPreviewCard-title {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
 }
 
-.o-mail-LinkPreviewCard-imageLinkWrap {
-    border-right: 1px solid $card-border-color;
+.o-mail-LinkPreviewCard-description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
 }
 
 .o-mail-LinkPreviewImage img {
-    max-height: $o-mail-LinkPreview-height;
+    max-height: $o-mail-LinkPreviewImage-height;
     max-width: $o-mail-LinkPreview-width;
+}
+
+.o-mail-LinkPreviewCard-noImage {
+    max-width: $o-mail-LinkPreview-width;
+    width: fit-content;
 }
 
 .o-mail-ChatWindow .o-mail-LinkPreviewImage img {
@@ -107,5 +111,11 @@ $o-mail-LinkPreviewVideo-providerBorderWidth: 4px;
         .o-mail-LinkPreview-aside {
             display: block;
         }
+    }
+}
+
+@media (min-width: 576px) {
+    .o-mail-LinkPreview-dialog {
+        max-width: $o-mail-LinkPreview-dialogWidth;
     }
 }

@@ -12,7 +12,7 @@ import { useService } from "@web/core/utils/hooks";
  */
 export class LinkPreview extends Component {
     static template = "mail.LinkPreview";
-    static props = ["messageLinkPreview"];
+    static props = ["messageLinkPreview", "compactMode?"];
     static components = { Gif };
 
     setup() {
