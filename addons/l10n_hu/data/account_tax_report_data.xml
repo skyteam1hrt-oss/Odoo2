@@ -44,10 +44,40 @@
                                 <field name="name@hu">Közösségen belüli</field>
                                 <field name="code">BASE_PAY_INTRA</field>
                                 <field name="expression_ids">
-                                    <record id="tax_report_alap_fiz_eu_tag" model="account.report.expression">
+                                    <record id="a60_balance" model="account.report.expression">
                                         <field name="label">balance</field>
+                                        <field name="engine">aggregation</field>
+                                        <field name="formula">BASE_PAY_INTRA.a60g</field>
+                                    </record>
+                                    <record id="a60g_balance" model="account.report.expression">
+                                        <field name="label">a60g</field>
                                         <field name="engine">tax_tags</field>
                                         <field name="formula">-base_pay_intra</field>
+                                    </record>
+                                    <record id="a60b_balance" model="account.report.expression">
+                                        <field name="label">a60b</field>
+                                        <field name="engine">tax_tags</field>
+                                        <field name="formula">A60B</field>
+                                    </record>
+                                    <record id="a60k_balance" model="account.report.expression">
+                                        <field name="label">a60k</field>
+                                        <field name="engine">tax_tags</field>
+                                        <field name="formula">A60K</field>
+                                    </record>
+                                    <record id="a60r_balance" model="account.report.expression">
+                                        <field name="label">a60r</field>
+                                        <field name="engine">tax_tags</field>
+                                        <field name="formula">A60R</field>
+                                    </record>
+                                    <record id="a60c_balance" model="account.report.expression">
+                                        <field name="label">a60c</field>
+                                        <field name="engine">tax_tags</field>
+                                        <field name="formula">A60C</field>
+                                    </record>
+                                    <record id="a60v_balance" model="account.report.expression">
+                                        <field name="label">a60v</field>
+                                        <field name="engine">tax_tags</field>
+                                        <field name="formula">A60V</field>
                                     </record>
                                 </field>
                             </record>
