@@ -51,6 +51,7 @@
                         class="btn-check"
                         t-att-id="id+'-'+doc.id"
                         t-att-checked="doc.is_selected"
+                        t-att-disabled="props.record.data.locked"
                         t-on-click="() => {
                             doc.is_selected = !doc.is_selected;
                             save(id, doc.id, doc.is_selected);
@@ -81,6 +82,7 @@
                         <CustomFieldCard
                             name="formField.name"
                             value="formField.value"
+                            disabled="props.record.data.locked"
                             onChange="(value) => { formField.value = value; this.updateJson(); }"
                         />
                     </t>
