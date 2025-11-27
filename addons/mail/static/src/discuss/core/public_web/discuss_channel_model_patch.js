@@ -15,6 +15,9 @@ const discussChannelPatch = {
         this.store.env.services.bus_service.deleteChannel(this.busChannel);
         super.delete(...arguments);
     },
+    get canLeave() {
+        return !this.parent_channel_id && super.canLeave;
+    },
     /**
      * Handle the notification of a new message based on the notification setting of the user.
      * Thread on mute:
