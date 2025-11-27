@@ -428,6 +428,16 @@ class StockMove(models.Model):
                 mo_to_cancel._action_cancel()
         return res
 
+    @api.ondelete(at_uninstall=False)
+    def _unlink_if_draft_or_cancel(self):
+        for move in self:
+            if move.production_group_id.child_ids:
+                child_mos_to_remove = move.move_orig_ids.production_id
+                child_mos_to_remove._log_unlinked_mo_exception(move.raw_material_production_id)
+                move.production_group_id.child_ids = [Command.unlink(mo_id) for mo_id in child_mos_to_remove.ids]
+                continue
+            return super()._unlink_if_draft_or_cancel()
+
     def _prepare_move_split_vals(self, qty):
         defaults = super()._prepare_move_split_vals(qty)
         defaults['workorder_id'] = False

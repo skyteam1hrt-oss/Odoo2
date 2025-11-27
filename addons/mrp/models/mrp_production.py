@@ -2438,6 +2438,18 @@ class MrpProduction(models.Model):
 
         self.env['stock.picking']._log_activity(_render_note_exception_quantity_mo, documents)
 
+    def _log_unlinked_mo_exception(self, source_mo):
+
+        def _render_note_exception_unlinked_mo(rendering_context):
+            values = {
+                'production_order': self,
+                'source_mo': source_mo,
+                'unlinked_mo': True,
+            }
+            return self.env['ir.qweb']._render('mrp.exception_on_mo', values)
+
+        self.env['stock.picking']._log_activity(_render_note_exception_unlinked_mo, {(self, self.user_id): []})
+
     def button_unbuild(self):
         self.ensure_one()
         return {
