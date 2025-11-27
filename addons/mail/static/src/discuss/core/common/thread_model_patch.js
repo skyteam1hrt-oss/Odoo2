@@ -354,9 +354,6 @@ const threadPatch = {
             !this.correspondent?.persona.eq(this.store.odoobot)
         );
     },
-    get allowDescription() {
-        return ["channel", "group"].includes(this.channel?.channel_type);
-    },
     get invitationLink() {
         if (!this.uuid || this.channel?.channel_type === "chat") {
             return undefined;
