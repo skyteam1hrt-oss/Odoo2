@@ -136,9 +136,19 @@ export class CallPreview extends Component {
         };
         const muteActionUpdated = {
             ...muteAction,
-            isActive: () => !this.state.audioStream,
-            name: ({ action }) => (action.isActive ? _t("Unmute") : _t("Mute")),
+            name: () => (!this.state.audioStream ? _t("Unmute") : _t("Mute")),
+            icon: () => (this.state.audioStream ? "fa fa-microphone" : "fa fa-microphone-slash"),
+            isActive: () => false,
             onSelected: () => this.toggleMic(),
+            tags: () => {
+                const tags = [];
+                if (this.rtc.microphonePermission !== "granted") {
+                    tags.push(ACTION_TAGS.WARNING_BADGE, ACTION_TAGS.DANGER);
+                } else if (!this.state.audioStream) {
+                    tags.push(ACTION_TAGS.DANGER);
+                }
+                return tags;
+            },
         };
         return [
             [
