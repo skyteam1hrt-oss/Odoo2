@@ -1,7 +1,7 @@
 /**
  * Small tool that returns common colors for survey session interactions.
  */
-export default [
+const COLORS = [
     // the same colors as those used in odoo reporting
     "31,119,180",
     "255,127,14",
@@ -24,3 +24,10 @@ export default [
     "23,190,207",
     "158,218,229",
 ];
+
+export default COLORS;
+
+export function getStringColor(str, paletteSize=COLORS.length) {
+    const charsSum = Array.from(str).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    return COLORS[charsSum % paletteSize];
+}
