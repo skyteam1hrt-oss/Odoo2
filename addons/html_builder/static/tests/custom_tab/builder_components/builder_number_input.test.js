@@ -13,6 +13,7 @@ import {
     fill,
     freezeTime,
     queryFirst,
+    press,
 } from "@odoo/hoot-dom";
 import { Deferred } from "@odoo/hoot-mock";
 import { xml } from "@odoo/owl";
@@ -195,6 +196,44 @@ test("input should remove invalid char", async () => {
     await contains(".options-container:last input").edit("  6bc7 6//7 6$a7 6d7  ");
     await animationFrame();
     expect(".options-container:last input").toHaveValue("67 67 67 67");
+});
+
+test("should select input value on focus only if selectTextOnFocus prop is set", async () => {
+    addBuilderAction({
+        customAction: class extends BuilderAction {
+            static id = "customAction";
+            getValue({ editingElement }) {
+                return editingElement.innerHTML;
+            }
+        },
+    });
+    addBuilderOption(
+        class extends BaseOptionComponent {
+            static selector = ".test-options-target-1";
+            static template = xml`<BuilderNumberInput action="'customAction'" selectTextOnFocus="true"/>`;
+        }
+    );
+    addBuilderOption(
+        class extends BaseOptionComponent {
+            static selector = ".test-options-target-2";
+            static template = xml`<BuilderNumberInput action="'customAction'"/>`;
+        }
+    );
+    await setupHTMLBuilder(`
+                <div class="test-options-target-1">10</div>
+                <div class="test-options-target-2">10</div>
+            `);
+    await contains(":iframe .test-options-target-1").click();
+    await contains(".options-container input").click();
+    await press("1");
+    let input = queryFirst(".options-container input");
+    expect(input).toHaveValue("1");
+
+    await contains(":iframe .test-options-target-2").click();
+    await contains(".options-container input").click();
+    await press("1");
+    input = queryFirst(".options-container input");
+    expect(input).toHaveValue("101");
 });
 
 describe("default value", () => {

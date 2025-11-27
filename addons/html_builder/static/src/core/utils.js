@@ -92,6 +92,7 @@ export function useBuilderComponent() {
     const newEnv = {};
     const oldEnv = useEnv();
     let editingElements;
+    const unregisterSyncedComponent = oldEnv.registerSyncedBuilderComponent?.(comp);
     let applyTo = comp.props.applyTo;
     const updateEditingElements = () => {
         editingElements = applyTo
@@ -109,6 +110,7 @@ export function useBuilderComponent() {
     });
     onWillDestroy(() => {
         oldEnv.editorBus.removeEventListener("UPDATE_EDITING_ELEMENT", updateEditingElements);
+        unregisterSyncedComponent?.();
     });
     newEnv.getEditingElements = () => editingElements;
     newEnv.getEditingElement = () => editingElements[0];
@@ -700,6 +702,11 @@ export function useInputBuilderComponent({
         if (rawValue === null || (rawValue === defaultValue && rawValue === state.value)) {
             state.value = rawValue;
         }
+        comp.env.onBuilderComponentStateChange?.({
+            component: comp,
+            reason: "commit",
+            value: rawValue,
+        });
         // If the parsed value is not equivalent to the user input, we want to
         // normalize the displayed value. It is useful in cases of invalid
         // input and allows to fall back to the output of parseDisplayValue.
@@ -710,13 +717,19 @@ export function useInputBuilderComponent({
     function preview(userInputValue) {
         if (shouldPreview) {
             userInputValue = getValueWithDefault(userInputValue, defaultValue, formatRawValue);
+            const parsedValue = parseDisplayValue(userInputValue);
             callOperation(applyOperation.preview, {
                 preview: true,
-                userInputValue: parseDisplayValue(userInputValue),
+                userInputValue: parsedValue,
                 operationParams: {
                     cancellable: true,
                     cancelPrevious: () => applyOperation.revert(),
                 },
+            });
+            comp.env.onBuilderComponentStateChange?.({
+                component: comp,
+                reason: "preview",
+                value: parsedValue,
             });
         }
     }
