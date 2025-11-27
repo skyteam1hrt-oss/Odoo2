@@ -541,7 +541,7 @@ class ResUsers(models.Model):
         return list(user_activities.values())
 
     def _get_store_avatar_card_fields(self, target):
-        return ["share", Store.One("partner_id", self.partner_id._get_store_avatar_card_fields(target))]
+        return ["active", "share", Store.One("partner_id", self.partner_id._get_store_avatar_card_fields(target))]
 
     # ------------------------------------------------------------
     # Mail Servers
