@@ -53,6 +53,7 @@
                         <t t-else="">
                             <AttachmentList
                                 attachments="props.message.attachment_ids.map((a) => a)"
+                                unlinkAttachment="() => {}"
                             />
                         </t>
                     </t>

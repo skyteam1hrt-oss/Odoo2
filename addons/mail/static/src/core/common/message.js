@@ -500,10 +500,6 @@ export class Message extends Component {
             thread: this.props.thread,
         });
     }
-
-    get shouldHideFromMessageListOnDelete() {
-        return false;
-    }
 }
 
 discussComponentRegistry.add("Message", Message);
