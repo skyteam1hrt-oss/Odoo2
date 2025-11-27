@@ -114,6 +114,8 @@ export class PosStore extends WithLazyGetterTrap {
         this.kitchenPrinters = [];
         this.pushOrderMutex = new Mutex();
         this.router.popStateCallback = this.handleUrlParams.bind(this);
+        this.previousSearchWord = "";
+        this.currentOffset = 0;
 
         // Object mapping the order's name (which contains the uuid) to it's server_id after
         // validation (order paid then sent to the backend).
@@ -175,6 +177,64 @@ export class PosStore extends WithLazyGetterTrap {
             // Sync should be done before websocket connection when going online
             this.syncAllOrdersDebounced();
         });
+    }
+
+    async onPressEnterKey() {
+        const { searchProductWord } = this;
+
+        if (!searchProductWord) {
+            return;
+        }
+        if (this.previousSearchWord !== searchProductWord) {
+            this.currentOffset = 0;
+        }
+        const result = await this.loadProductFromDB();
+        if (result.length === 0) {
+            this.notification.add(_t('No other products found for "%s".', searchProductWord), 3000);
+        }
+        if (this.previousSearchWord === searchProductWord) {
+            this.currentOffset += result.length;
+        } else {
+            this.previousSearchWord = searchProductWord;
+            this.currentOffset = result.length;
+        }
+    }
+
+    loadProductFromDBDomain(searchProductWord) {
+        return [
+            "|",
+            "|",
+            "|",
+            ["name", "ilike", searchProductWord],
+            ["product_variant_ids.name", "ilike", searchProductWord],
+            "|",
+            ["default_code", "ilike", searchProductWord],
+            ["product_variant_ids.default_code", "ilike", searchProductWord],
+            "|",
+            ["barcode", "ilike", searchProductWord],
+            ["product_variant_ids.barcode", "ilike", searchProductWord],
+            ["available_in_pos", "=", true],
+            ["sale_ok", "=", true],
+        ];
+    }
+
+    async loadProductFromDB() {
+        const { searchProductWord } = this;
+        if (!searchProductWord) {
+            return;
+        }
+
+        this.setSelectedCategory(0);
+        const domain = this.loadProductFromDBDomain(searchProductWord);
+
+        const { limit_categories, iface_available_categ_ids } = this.config;
+        if (limit_categories && iface_available_categ_ids.length > 0) {
+            const categIds = iface_available_categ_ids.map((categ) => categ.id);
+            domain.push(["pos_categ_ids", "in", categIds]);
+        }
+
+        const results = await this.loadNewProducts(domain, this.currentOffset, 30);
+        return results["product.product"];
     }
 
     navigate(routeName, routeParams = {}) {

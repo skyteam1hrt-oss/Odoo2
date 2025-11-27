@@ -56,13 +56,15 @@ export class Navbar extends Component {
     }
 
     handleKeydown(event) {
-        const isEndCharacter = event.key?.match(/(Enter|Tab)/);
+        const isEndCharacter = event.key?.match(/(Tab)/);
         const isSpecialKey =
             !["Control", "Alt"].includes(event.key) && (event.key?.length > 1 || event.metaKey);
 
         clearTimeout(this.timeout);
         if (isEndCharacter) {
             this.checkInput(event);
+        } else if (event.key === "Enter" && this.inputRef?.el?.value) {
+            this.pos.onPressEnterKey();
         } else {
             if (!isSpecialKey) {
                 this.bufferedInput += event.key;
