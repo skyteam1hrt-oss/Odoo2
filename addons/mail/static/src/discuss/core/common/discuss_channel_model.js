@@ -77,8 +77,26 @@ export class DiscussChannel extends Record {
             (this.channel_type === "channel" && !this.group_public_id)
         );
     }
+    get allowedToLeaveChannelTypes() {
+        return ["channel", "group"];
+    }
+    get allowedToUnpinChannelTypes() {
+        return ["chat"];
+    }
     get areAllMembersLoaded() {
         return this.member_count === this.channel_member_ids.length;
+    }
+    get canLeave() {
+        return (
+            this.allowedToLeaveChannelTypes.includes(this.channel_type) &&
+            this.group_ids.length === 0 &&
+            this.store.self_user
+        );
+    }
+    get canUnpin() {
+        return (
+            this.parent_channel_id || this.allowedToUnpinChannelTypes.includes(this.channel_type)
+        );
     }
     channel_member_ids = fields.Many("discuss.channel.member", {
         inverse: "channel_id",
