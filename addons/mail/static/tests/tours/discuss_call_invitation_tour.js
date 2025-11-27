@@ -44,11 +44,12 @@ registry.category("web_tour.tours").add("discuss_call_invitation.js", {
                 trigger: ".o-discuss-CallInvitation-cameraPreview button[title='Unmute']",
             },
             {
-                trigger: ".o-discuss-CallInvitation-cameraPreview button[title='Video Settings']",
-                run: "click",
+                trigger:
+                    ".o-discuss-CallInvitation-cameraPreview button[title='Advanced Settings']",
             },
             {
-                trigger: "label:contains('Blur background')",
+                trigger:
+                    ".o-discuss-CallInvitation-cameraPreview button[title='Enable background blur']",
             },
             {
                 trigger: ".o-discuss-CallInvitation button[title='Hide camera preview']",
