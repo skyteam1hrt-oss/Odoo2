@@ -5,6 +5,7 @@ from urllib.parse import quote, urlencode, urlparse
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.addons.l10n_tr_nilvera.lib.nilvera_client import _get_nilvera_client
+from odoo.addons.l10n_tr_nilvera.lib.nilvera_errors import format_nilvera_error_response
 
 MOVE_TYPE_CATEGORY_MAP = {
     "out_invoice": {
@@ -130,7 +131,7 @@ class AccountMove(models.Model):
             elif response.status_code in {401, 403}:
                 raise UserError(_("Oops, seems like you're unauthorised to do this. Try another API key with more rights or contact Nilvera."))
             elif 400 <= response.status_code < 500:
-                error_message, error_codes = self._l10n_tr_nilvera_einvoice_get_error_messages_from_response(response)
+                error_message, error_codes = format_nilvera_error_response(response)
 
                 # If the sequence/series is not found on Nilvera, add it then retry.
                 if 3009 in error_codes and post_series:

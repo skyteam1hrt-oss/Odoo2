@@ -5,6 +5,7 @@ from json import JSONDecodeError
 
 from odoo import _
 from odoo.exceptions import UserError
+from odoo.addons.l10n_tr_nilvera.lib.nilvera_errors import format_nilvera_error_response, NILVERA_HTTP_ERRORS
 
 _logger = logging.getLogger(__name__)
 
@@ -72,9 +73,18 @@ class NilveraClient:
     def handle_response(self, response):
         if response.status_code in {401, 403}:
             raise UserError(_("Oops, seems like you're unauthorised to do this. Try another API key with more rights or contact Nilvera."))
-        elif 403 < response.status_code < 600:
-            raise UserError(_("Odoo could not perform this action at the moment, try again later.\n%s - %s", response.reason, response.status_code))
 
+        elif response.status_code in {400, 404, 409, 422}:
+            error_message, _error_code = format_nilvera_error_response(response)
+            raise UserError(error_message)
+
+        elif 403 < response.status_code < 600:
+            # For other errors, try to provide helpful message
+            http_error = NILVERA_HTTP_ERRORS.get(response.status_code)
+            if http_error:
+                raise UserError(f"{http_error['title']}: {http_error['message']}")
+            else:
+                raise UserError(_("Odoo could not perform this action at the moment, try again later.\n%s - %s", response.reason, response.status_code))
         try:
             return response.json()
         except JSONDecodeError:
