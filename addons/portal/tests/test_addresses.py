@@ -16,6 +16,8 @@ class TestPortalAddresses(BaseCommon, HttpCase):
         super().setUpClass()
         cls.country_be = cls.quick_ref('base.be')
         cls.env.company.country_id = cls.country_be
+        if hasattr(cls.env.company.country_id, 'enforce_cities'):
+            cls.env.company.country_id.enforce_cities = False
         cls.portal_user = cls._create_new_portal_user()
         cls.internal_user = cls._create_new_internal_user()
         cls.default_address_values = {
