@@ -12,9 +12,8 @@ import { rpc } from "@web/core/network/rpc";
  */
 
 /**
+ * @typedef {((arg: { imageEl: HTMLImageElement }) => void)[]} on_image_saved_handlers
  * @typedef {((el: HTMLElement) => HTMLElement)[]} closest_savable_providers
- *
- * @typedef {((args: {imageEl: HTMLElement}) => void)[]} on_image_saved_handlers
  */
 
 export class ImageSavePlugin extends Plugin {
@@ -174,9 +173,7 @@ export class ImageSavePlugin extends Plugin {
                     "image/jpeg": canvas.toDataURL("image/jpeg").split(",")[1],
                 };
                 if (size !== originalSize) {
-                    altData[size]["image/webp"] = canvas
-                        .toDataURL("image/webp")
-                        .split(",")[1];
+                    altData[size]["image/webp"] = canvas.toDataURL("image/webp").split(",")[1];
                 }
             }
         }
