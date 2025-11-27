@@ -67,6 +67,20 @@ class ResConfigSettings(models.TransientModel):
     confirmation_email_template_id = fields.Many2one(
         related='website_id.confirmation_email_template_id', readonly=False
     )
+    send_rating_emails = fields.Boolean(
+        string="Request ratings",
+        config_parameter='website_sale.send_rating_emails',
+    )
+    rating_email_days = fields.Integer(
+        string="Days After Order to Send Rating Email",
+        default=3,
+        config_parameter='website_sale.rating_email_days',
+    )
+    rating_email_template_id = fields.Many2one(
+        'mail.template', string="Email",
+        config_parameter='website_sale.default_rating_request_template',
+        default=lambda self: self.env.ref('website_sale.mail_template_sale_order_rating', raise_if_not_found=False)
+    )
 
     # Additional settings
     account_on_checkout = fields.Selection(
@@ -120,6 +134,9 @@ class ResConfigSettings(models.TransientModel):
                 )
             ):
                 website._populate_product_feeds()
+        view = self.env['ir.ui.view'].search([('key', '=', 'website_sale.product_comment')], limit=1)
+        if view:
+            view.active = self.send_rating_emails
 
     # === ACTION METHODS === #
 
