@@ -220,8 +220,7 @@ class StockMove(models.Model):
 
     @api.depends('picking_id.location_dest_id')
     def _compute_location_dest_id(self):
-        customer_loc, __ = self.env['stock.warehouse']._get_partner_locations()
-        inter_comp_location = self.env.ref('stock.stock_location_inter_company', raise_if_not_found=False)
+        customer_loc, __, inter_comp_location = self.env['stock.warehouse']._get_partner_locations()
         for move in self:
             location_dest = False
             if move.picking_id:
@@ -1827,7 +1826,7 @@ Please change the quantity done or the rounding precision in your settings.""",
         return self.env['stock.quant']._get_available_quantity(self.product_id, location_id, lot_id=lot_id, package_id=package_id, owner_id=owner_id, strict=strict, allow_negative=allow_negative)
 
     def _get_available_move_lines_in(self):
-        move_lines_in = self.move_orig_ids.move_dest_ids.move_orig_ids.filtered(lambda m: m.state == 'done').mapped('move_line_ids')
+        move_lines_in = self.sudo().move_orig_ids.move_dest_ids.move_orig_ids.filtered(lambda m: m.state == 'done').mapped('move_line_ids')
 
         def _keys_in_groupby(ml):
             return (ml.location_dest_id, ml.lot_id, ml.result_package_id, ml.owner_id)
