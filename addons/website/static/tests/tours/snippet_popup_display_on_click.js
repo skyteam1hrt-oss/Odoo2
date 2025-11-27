@@ -7,6 +7,7 @@ import {
     openLinkPopup,
 } from "@website/js/tours/tour_utils";
 import { browser } from "@web/core/browser/browser";
+import { Deferred } from "@web/core/utils/concurrency";
 
 registerWebsitePreviewTour(
     "snippet_popup_display_on_click",
@@ -32,13 +33,16 @@ registerWebsitePreviewTour(
             content: "Click on the display 'On Click' option",
             trigger: ".o_popover [data-action-id='copyAnchor']",
             async run(helpers) {
+                const promise = new Deferred();
                 // Patch and ignore write on clipboard in tour as we don't have
                 // permissions.
                 const oldWriteText = browser.navigator.clipboard.writeText;
                 browser.navigator.clipboard.writeText = () => {
                     console.info("Copy in clipboard ignored!");
+                    promise.resolve();
                 };
                 await helpers.click();
+                await promise;
                 browser.navigator.clipboard.writeText = oldWriteText;
             },
         },
