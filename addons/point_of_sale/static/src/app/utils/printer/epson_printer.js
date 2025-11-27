@@ -41,7 +41,9 @@ const EPSON_ERRORS = {
 export class EpsonPrinter extends BasePrinter {
     setup({ ip }) {
         super.setup(...arguments);
-        this.url = window.location.protocol + "//" + ip;
+
+        const protocol = odoo.use_lna ? "http:" : window.location.protocol;
+        this.url = protocol + "//" + ip;
         this.address = this.url + "/cgi-bin/epos/service.cgi?devid=local_printer";
         this.layout_xml = "ePOSLayout";
     }
@@ -104,12 +106,18 @@ export class EpsonPrinter extends BasePrinter {
      * @returns {Object} - An object containing the result of the print job, error code (if any), and a flag indicating if retry is possible.
      */
     async sendPrintingJob(img) {
+        const params = {
+            method: "POST",
+            body: img,
+            signal: AbortSignal.timeout(15000),
+        };
+
+        if (odoo.use_lna) {
+            params.targetAddressSpace = "local";
+        }
+
         try {
-            const res = await fetch(this.address, {
-                method: "POST",
-                body: img,
-                signal: AbortSignal.timeout(15000),
-            });
+            const res = await fetch(this.address, params);
             const body = await res.text();
             const parser = new DOMParser();
             const parsedBody = parser.parseFromString(body, "application/xml");
