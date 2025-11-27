@@ -30,7 +30,7 @@ export class PresetInfoPopup extends Component {
     }
 
     async setInformations() {
-        if (this.preset.needsPartner) {
+        if (this.preset.needsPartner || this.state.phone) {
             const result = await rpc(`/pos-self-order/validate-partner`, {
                 access_token: this.selfOrder.access_token,
                 partner_id: this.state.selectedPartnerId,
