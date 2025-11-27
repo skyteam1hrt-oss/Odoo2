@@ -61,6 +61,7 @@ class SurveySurvey(models.Model):
         help="This message will be displayed when survey is completed")
     background_image = fields.Image("Background Image")
     background_image_url = fields.Char('Background Url', compute="_compute_background_image_url")
+    background_image_filename = fields.Char('Background Filename')
     active = fields.Boolean("Active", default=True)
     user_id = fields.Many2one(
         'res.users', string='Responsible',
