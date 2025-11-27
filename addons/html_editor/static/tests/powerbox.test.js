@@ -6,6 +6,7 @@ import {
     hover,
     manuallyDispatchProgrammaticEvent,
     press,
+    queryAll,
     queryAllTexts,
     scroll,
     waitFor,
@@ -541,6 +542,67 @@ test("should toggle list on empty paragraph", async () => {
     // need 1 animation frame to close
     await animationFrame();
     await expectElementCount(".o-we-powerbox", 0);
+});
+
+test("should display the correct shorthand label for the corresponding command", async () => {
+    class TestPlugin extends Plugin {
+        static id = "test";
+        resources = {
+            user_commands: { id: "testCommand", run: () => {} },
+            powerbox_categories: { id: "test", name: "Test" },
+            powerbox_items: [
+                {
+                    title: "Test1",
+                    description: "Test1",
+                    categoryId: "test",
+                    commandId: "testCommand",
+                },
+            ],
+            shorthands: [
+                {
+                    commandId: "testCommand",
+                    pattern: /^\$$/,
+                    shorthandLiteral: "$",
+                },
+            ],
+        };
+    }
+    const { editor, el } = await setupEditor(`<p>[]</p>`, {
+        config: { Plugins: [...MAIN_PLUGINS, TestPlugin] },
+    });
+    await expectElementCount(".o-we-powerbox", 0);
+    await insertText(editor, "/test1");
+    expect(getContent(el)).toBe("<p>/test1[]</p>");
+    await expectElementCount(".o-we-powerbox", 1);
+    expect(commandNames(el)).toEqual(["Test1"]);
+    expect(".active .o-we-command-name").toHaveText("Test1");
+    expect(".o-we-powerbox .o-we-command-shorthand").toHaveText("$");
+});
+
+test("should display shorthand label for each powerbox command having a shorthand", async () => {
+    const { editor } = await setupEditor(`<p>[]</p>`);
+    await expectElementCount(".o-we-powerbox", 0);
+    await insertText(editor, "/");
+    await expectElementCount(".o-we-powerbox", 1);
+
+    const shorthands = editor.getResource("shorthands");
+    const powerboxItems = editor.getResource("powerbox_items");
+    const commandEls = queryAll(".o-we-powerbox .o-we-command");
+
+    for (const { commandId } of powerboxItems) {
+        const matchedShorthand = shorthands.find((item) => item.commandId === commandId);
+        if (!matchedShorthand) {
+            continue;
+        }
+
+        const { title } = editor.shared.userCommand.getCommand(commandId);
+        const commandEl = commandEls.find(
+            (el) => el.querySelector(".o-we-command-name").textContent === title
+        );
+
+        const shorthandEl = commandEl.querySelector(".o-we-command-shorthand");
+        expect(shorthandEl).toHaveText(matchedShorthand.shorthandLiteral);
+    }
 });
 
 class NoOpPlugin extends Plugin {
