@@ -72,3 +72,11 @@ $o-chart-line-color: #ababb1;
         }
     }
 }
+
+.o_hierarchy_view.o_action {
+    overflow-y: auto !important;
+    > .o_content {
+        height: auto !important;
+        overflow: visible !important;
+    }
+}
