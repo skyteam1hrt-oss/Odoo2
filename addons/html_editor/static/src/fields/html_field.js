@@ -370,6 +370,9 @@ export const htmlField = {
             editorConfig.allowImage = Boolean(options.allowAttachmentCreation);
             editorConfig.allowFile = Boolean(options.allowAttachmentCreation);
         }
+        if ("allowSignature" in options) {
+            editorConfig.allowSignature = Boolean(options.allowSignature);
+        }
         if ("baseContainers" in options) {
             editorConfig.baseContainers = options.baseContainers;
         }
