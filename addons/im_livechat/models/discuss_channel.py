@@ -43,7 +43,7 @@ class DiscussChannel(models.Model):
         "discuss_channel_im_livechat_expertise_rel",
         "discuss_channel_id",
         "im_livechat_expertise_id",
-        related="livechat_agent_history_ids.agent_expertise_ids",
+        compute="_compute_livechat_expertise_ids",
         store=True,
     )
     livechat_agent_history_ids = fields.One2many(
@@ -227,6 +227,14 @@ class DiscussChannel(models.Model):
             end = record.livechat_end_dt or fields.Datetime.now()
             start = record.create_date or fields.Datetime.now()
             record.duration = (end - start).total_seconds() / 3600
+
+    @api.depends("livechat_agent_history_ids.agent_expertise_ids")
+    def _compute_livechat_expertise_ids(self):
+        for channel in self:
+            channel.livechat_expertise_ids = (
+                channel.livechat_agent_history_ids.agent_expertise_ids
+                | channel.livechat_expertise_ids
+            )
 
     @api.depends("livechat_end_dt")
     def _compute_livechat_status(self):
