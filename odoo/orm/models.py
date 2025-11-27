@@ -4289,7 +4289,7 @@ class BaseModel(metaclass=MetaModel):
         records = self.browse(ids)
         inverses_update = defaultdict(list)     # {(field, value): ids}
         common_set_vals = set(LOG_ACCESS_COLUMNS + ['id', 'parent_path'])
-        for data, record in zip(data_list, records.with_context(bin_size=False, check_monetary_currency=False)):
+        for data, record in zip(data_list, records.with_context(bin_size=False, check_monetary_non_computed_currency=False)):
             data['record'] = record
             # DLE P104: test_inherit.py, test_50_search_one2many
             vals = dict({k: v for d in data['inherited'].values() for k, v in d.items()}, **data['stored'])

@@ -217,7 +217,8 @@ class Monetary(Field[float]):
         assert self.get_currency_field(model) in model._fields, \
             "Field %s with unknown currency_field %r" % (self, self.get_currency_field(model))
 
-    def get_currency_direct_depends(self, record, field_name: str) -> OrderedSet[str]:
+    def get_currency_local_depends(self, record, field_name: str) -> OrderedSet[str]:
+        # get depends fields from current model
         # TODO: cache results
         direct_depends = OrderedSet[str]()
         todo = [field_name]
@@ -239,8 +240,8 @@ class Monetary(Field[float]):
             if currency_field_name in values:
                 dummy = record.new({currency_field_name: values[currency_field_name]})
             else:
-                direct_depends = self.get_currency_direct_depends(record, currency_field_name)
-                # a currency reference field shouldn't depends on a monetary field
+                # best effort to precompute the currency field if possible
+                direct_depends = self.get_currency_local_depends(record, currency_field_name)
                 dummy = record.new({k: v for k, v in values.items() if k in direct_depends})
             currency = dummy[currency_field_name]
         else:
@@ -260,8 +261,8 @@ class Monetary(Field[float]):
             #     or record._abstract or record._transient or not self.store \
                 return float(value)
             if (
-                not (currency_field.compute or currency_field.related) or  # computed and related are rerounded in _reround_monetary_fields in _create
-                record.env.context.get('check_monetary_currency', True)  # not called in _create to fill cache after INSERT
+                not currency_field.compute or  # computed and related are rerounded in _reround_monetary_fields in _create
+                record.env.context.get('check_monetary_non_computed_currency', True)  # not called in _create to fill cache after INSERT
             ):  # no way to detect inversed
                 _logger.warning("Currency field %s for monetary field %s is not set for record %r", currency_field_name, self, record, stack_info=True)
             return float(value)
