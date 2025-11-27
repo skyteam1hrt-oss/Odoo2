@@ -459,7 +459,7 @@ test("Dropzones below fullscreen meeting view are disabled", async () => {
     await contains(".o-mail-Discuss .o-mail-AttachmentContainer:not(.o-isUploading)", { count: 2 });
 });
 
-test("Systray icon shows latest action", async () => {
+test("Systray icon shows microphone and deafen accordingly", async () => {
     const pyEnv = await startServer();
     const channelId = pyEnv["discuss.channel"].create({ name: "General" });
     await start();
@@ -471,41 +471,6 @@ test("Systray icon shows latest action", async () => {
     await click("[title='Voice Settings']");
     await click(".dropdown-menu button:contains('Deafen')");
     await contains(".o-discuss-CallMenu-buttonContent .fa-deaf");
-    await click("[title='Turn camera on']");
-    await contains(".o-discuss-CallMenu-buttonContent .fa-video-camera");
-    await click("[title='More']");
-    await click("[title='Share Screen']");
-    await contains(".o-discuss-CallMenu-buttonContent .fa-desktop");
-    await triggerEvents(".o-discuss-Call-mainCards", ["mousemove"]); // show overlay
-    await click("[title='More']");
-    await click(".o-dropdown-item:contains('Raise Hand')");
-    await contains(".o-discuss-CallMenu-buttonContent .fa-hand-paper-o");
-});
-
-test("Systray icon keeps track of earlier actions", async () => {
-    const pyEnv = await startServer();
-    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
-    await start();
-    await openDiscuss(channelId);
-    await click("[title='Start Call']");
-    await contains(".o-discuss-CallMenu-buttonContent .fa-microphone");
-    await click("[title='More']");
-    await click("[title='Share Screen']");
-    // stack: ["share-screen"]
-    await contains(".o-discuss-CallMenu-buttonContent .fa-desktop");
-    await triggerEvents(".o-discuss-Call-mainCards", ["mousemove"]); // show overlay
-    await click("[title='Turn camera on']");
-    // stack: ["video", "share-screen"]
-    await contains(".o-discuss-CallMenu-buttonContent .fa-video-camera");
-    await click("[title='Mute']");
-    // stack: ["mute", "video", "share-screen"]
-    await contains(".o-discuss-CallMenu-buttonContent .fa-microphone-slash");
-    await click("[title='Unmute']");
-    // stack: ["video", "share-screen"]
-    await contains(".o-discuss-CallMenu-buttonContent .fa-video-camera");
-    await click("[title='Stop camera']");
-    // stack: ["share-screen"]
-    await contains(".o-discuss-CallMenu-buttonContent .fa-desktop");
 });
 
 test("show call participants in discuss sidebar", async () => {

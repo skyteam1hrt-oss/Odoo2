@@ -1,15 +1,19 @@
 .o-discuss-CallMenu-buttonContent {
     max-width: 150px;
-    @include o-mail-call-bordered(.7);
+    @include o-mail-call-bordered(.2);
 
     &.o-is-talking {
-        box-shadow: inset 0 0 0 2px var(--discuss-talkingColor, $o-discuss-talkingColor);
+        @include o-mail-call-bordered(.9);
     }
 
     &.o-isOdooCommunity {
         height: $o-navbar-height - 20px !important; // same button height as in enterprise.
         overflow: hidden;
         color: $o-action !important;
+    }
+
+    button:hover {
+        background-color: mix($o-gray-200, $o-gray-300);
     }
 }
 
