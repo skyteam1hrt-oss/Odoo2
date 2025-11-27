@@ -1713,7 +1713,7 @@ class TestMrpOrder(TestMrpCommon):
 
         _change_qty_producing_and_finish_wo(mo, 4, 0)
         self.assertRecordValues(mo.move_raw_ids + mo.move_byproduct_ids, [
-            {'picked': True, 'quantity': 4},
+            {'picked': True, 'quantity': 5},
             {'picked': False, 'quantity': 10},
             {'picked': False, 'quantity': 15},
             {'picked': True, 'quantity': 4},
@@ -1723,8 +1723,8 @@ class TestMrpOrder(TestMrpCommon):
 
         _change_qty_producing_and_finish_wo(mo, 3, 1)
         self.assertRecordValues(mo.move_raw_ids + mo.move_byproduct_ids, [
-            {'picked': True, 'quantity': 4},
-            {'picked': True, 'quantity': 6},
+            {'picked': True, 'quantity': 5},
+            {'picked': True, 'quantity': 10},
             {'picked': False, 'quantity': 15},
             {'picked': True, 'quantity': 4},
             {'picked': True, 'quantity': 6},
@@ -1733,9 +1733,9 @@ class TestMrpOrder(TestMrpCommon):
 
         _change_qty_producing_and_finish_wo(mo, 2, 2)
         self.assertRecordValues(mo.move_raw_ids + mo.move_byproduct_ids, [
-            {'picked': True, 'quantity': 4},
-            {'picked': True, 'quantity': 6},
-            {'picked': True, 'quantity': 6},
+            {'picked': True, 'quantity': 5},
+            {'picked': True, 'quantity': 10},
+            {'picked': True, 'quantity': 15},
             {'picked': True, 'quantity': 4},
             {'picked': True, 'quantity': 6},
             {'picked': True, 'quantity': 6},

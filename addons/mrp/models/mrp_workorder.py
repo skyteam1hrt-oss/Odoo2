@@ -690,8 +690,7 @@ class MrpWorkorder(models.Model):
         all_vals_dict = defaultdict(lambda: self.env['mrp.workorder'])
         workorders_to_end = self.filtered(lambda workorder: workorder.state not in ('done', 'cancel'))
         operations = workorders_to_end.operation_id
-        moves_to_pick = workorders_to_end.move_raw_ids.filtered(lambda move: not move.picked)
-        moves_to_pick += workorders_to_end.production_id.move_byproduct_ids.filtered(lambda move: not move.picked and move.operation_id in operations)
+        moves_to_pick = workorders_to_end.production_id.move_byproduct_ids.filtered(lambda move: not move.picked and move.operation_id in operations)
 
         for move in moves_to_pick:
             production_id = move.raw_material_production_id or move.production_id
@@ -702,6 +701,7 @@ class MrpWorkorder(models.Model):
             new_qty = move.product_uom.round(qty_available * move.unit_factor)
             move._set_quantity_done(new_qty)
 
+        moves_to_pick += workorders_to_end.move_raw_ids.filtered(lambda move: not move.picked)
         moves_to_pick.picked = True
         workorders_to_end.end_all()
         for workorder in workorders_to_end:
