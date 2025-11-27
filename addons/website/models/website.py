@@ -375,7 +375,8 @@ class Website(models.Model):
                         'website_id': self.id,
                         'view_id': specific_cook_view.id,
                     })
-
+        if 'robots_txt' in values:
+            self._update_robots_txt()
         return result
 
     @api.model
@@ -2333,3 +2334,34 @@ class Website(models.Model):
         """
         self.ensure_one()
         return not self.cookies_bar or self.env['ir.http']._is_allowed_cookie('optional')
+
+    def _update_robots_txt(self):
+        website = self.get_current_website()
+
+        ctx = {
+            "allowed_routes": request.env["ir.http"]._get_allowed_robots_routes(),
+            "url_root": request.httprequest.url_root,
+            "website": website,
+        }
+
+        robots_mu = self.env["ir.ui.view"]._render_template("website.robots", ctx)
+        robots_text = str(robots_mu)
+
+        Attachment = self.env["ir.attachment"].sudo()
+
+        existing = Attachment.search([
+            ("name", "=", "robots.txt"),
+            ("website_id", "=", website.id),
+        ], limit=1)
+
+        vals = {
+            "name": "robots.txt",
+            "website_id": website.id,
+            "index_content": robots_text,
+            "mimetype": "text/plain",
+        }
+
+        if existing:
+            existing.write(vals)
+            return existing
+        return Attachment.create(vals)

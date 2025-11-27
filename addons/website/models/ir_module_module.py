@@ -94,6 +94,9 @@ class IrModuleModule(models.Model):
 
                     for website in websites_to_update:
                         module._theme_load(website)
+            has_website = any("website" in dep.name for dep in module.dependencies_id)
+            if has_website and vals.get("state") == "installed":
+                self.env["website"]._update_robots_txt()
 
         return super(IrModuleModule, self).write(vals)
 
