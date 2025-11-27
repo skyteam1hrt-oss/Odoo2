@@ -85,7 +85,7 @@ class Version(enum.IntEnum):
 
 class InternalAttribute(enum.IntFlag, boundary=enum.FlagBoundary.KEEP):
     TEXT = 1 << 0
-    # control_field_records_precede_logical_records = 1 << 2
+    CONTROL_FIELD_RECORDS_PRECEDE_LOGICAL_RECORDS = 1 << 2
 
 
 class CompressionMethod(enum.IntEnum):
@@ -106,13 +106,13 @@ class CompressionMethod(enum.IntEnum):
     PPMD = 98
 
 
-_compression_backends = {CompressionMethod.NO_COMPRESSION: lambda data: data}
+_decompress = {CompressionMethod.NO_COMPRESSION: lambda data: data}
 if zlib:
-    _compression_backends[CompressionMethod.DEFLATED] = partial(zlib.decompress, wbits=-15)
+    _decompress[CompressionMethod.DEFLATED] = partial(zlib.decompress, wbits=-15)
 if bz2:
-    _compression_backends[CompressionMethod.BZIP2] = bz2.decompress
+    _decompress[CompressionMethod.BZIP2] = bz2.decompress
 if lzma:
-    _compression_backends[CompressionMethod.LZMA] = lzma.decompress
+    _decompress[CompressionMethod.LZMA] = lzma.decompress
 
 
 class Flags(enum.IntFlag, boundary=enum.FlagBoundary.KEEP):
@@ -123,7 +123,7 @@ class Flags(enum.IntFlag, boundary=enum.FlagBoundary.KEEP):
     ENHANCED_DEFLATION = 1 << 4
     COMPRESSED_PATCHED_DATA = 1 << 5
     STRONG_ENCRYPTION = 1 << 6
-    LANGUAGE_ENCODING = 1 << 11  # is filename and comment UTF-8?
+    LANGUAGE_ENCODING = 1 << 11  # filename and comment use UTF-8
     MASK_HEADER_VALUES = 1 << 13
 
 
@@ -194,7 +194,9 @@ def _parse_extra_fields(data: bytes) -> dict[ExtraFieldId | int, _ExtraField | b
     return extra_fields
 
 
-def _serialize_extra_fields(dico: dict[ExtraFieldId | int, _ExtraField | bytes]) -> bytes:
+def _serialize_extra_fields(
+    dico: dict[ExtraFieldId | int, _ExtraField | bytes],
+) -> bytes:
     out = []
     for id_, item in dico.items():
         match item:
@@ -555,7 +557,11 @@ class _Flat(Mapping):
         raise NotImplementedError
 
 
-def write(filestore: str, attachments: Iterable, folders: Mapping[int, str] = _Flat()) -> Generator[bytes]:
+def write(
+    filestore: str,
+    attachments: Iterable,
+    folders: Mapping[int, str] = _Flat(),
+) -> Generator[bytes]:
     directory: list[_DirectoryItem] = []
     offset = 0
 
@@ -656,7 +662,7 @@ def write(filestore: str, attachments: Iterable, folders: Mapping[int, str] = _F
             zip64.compressed_size = compressed_size
 
         yield send(CentralDirectoryFileHeader(
-            version_os=OS.UNIX,  # because we use unix permissions for external_attributes
+            version_os=OS.UNIX,
             version_zip=Version.UNICODE_FILENAME,
             version_needed=local_file_header.version,
             flags=local_file_header.flags,
@@ -666,7 +672,9 @@ def write(filestore: str, attachments: Iterable, folders: Mapping[int, str] = _F
             compressed_size=MAX_INT32 if zip64 else compressed_size,
             uncompressed_size=MAX_INT32 if zip64 else uncompressed_size,
             disk_no=0xFF_FF if zip64 else 0,
-            internal_attribute=InternalAttribute.TEXT if local_file_header.compression else 0,
+            internal_attribute=(
+                InternalAttribute.TEXT if local_file_header.compression else 0
+            ),
             external_attribute=0,
             local_header_offset=MAX_INT32 if need_zip64 else local_header_offset,
             filename=local_file_header.filename,
@@ -680,7 +688,7 @@ def write(filestore: str, attachments: Iterable, folders: Mapping[int, str] = _F
         for item in directory
     ):
         yield send(EndOfCentralDirectory64(
-            version_os=OS.UNIX,  # because we use unix permissions for external_attributes
+            version_os=OS.UNIX,
             version_zip=Version.UNICODE_FILENAME,
             version_needed=Version.UNICODE_FILENAME,
             disk_no=0,
@@ -746,7 +754,7 @@ def _find_data_descriptor(read_, local_file_header):
 
         cdata = memoryview(buffer)[:end_data_pos]  # don't copy the data
         try:
-            decompress = _compression_backends[local_file_header.compression]
+            decompress = _decompress[local_file_header.compression]
             try:
                 udata = decompress(cdata)
             except (zlib.error, lzma.LZMAError):
@@ -762,14 +770,13 @@ def _find_data_descriptor(read_, local_file_header):
         finally:
             cdata.release()
 
+        local_file_header.crc32 = crc32
+        local_file_header.compressed_size = csize
+        local_file_header.uncompressed_size = usize
         return udata, buffer[found:]
 
 
 def read(zipfile: io.FileIO) -> Generator[tuple[LocalFileHeader, bytes]]:
-    #if zipfile.seekable():
-    #    e = "file is seekable, use zipfile from the standard library"
-    #    raise ValueError(e)
-
     buffer = None
     fileno = 0
 
@@ -796,6 +803,7 @@ def read(zipfile: io.FileIO) -> Generator[tuple[LocalFileHeader, bytes]]:
         while True:
             fileno += 1
             header = b''
+            local_file_header = None
 
             header = read_(LocalFileHeader._length)
             *_, filename_len, extra_fields_len = struct.unpack(LocalFileHeader._struct, header)
@@ -813,24 +821,30 @@ def read(zipfile: io.FileIO) -> Generator[tuple[LocalFileHeader, bytes]]:
                     cdata = read_(zip64.compressed_size)
                 else:
                     cdata = read_(local_file_header.compressed_size)
-                udata = _compression_backends[local_file_header.compression][cdata]
+                udata = _decompress[local_file_header.compression](cdata)
 
                 if len(udata) != local_file_header.uncompressed_size:
-                    e = f"invalid size: {len(udata)=} != {local_file_header.uncompressed_size=}"
-                    raise ValueError(e)  # noqa: TRY301
+                    raise ValueError(  # noqa: TRY301
+                        f"invalid size: {len(udata)=} != {local_file_header.uncompressed_size=}")
 
                 if (crc32 := zlib.crc32(udata)) != local_file_header.crc32:
-                    e = f"invalid crc32: zlib.crc32(udata)={crc32} != {local_file_header.crc32=}"
-                    raise ValueError(e)  # noqa: TRY301
+                    raise ValueError(  # noqa: TRY301
+                        f"invalid crc32: zlib.crc32(udata)={crc32} != {local_file_header.crc32=}")
 
             yield (local_file_header, udata)
     except Exception as exc:
-        exc.add_note(f"while reading file #{fileno} close to offset {zipfile.tell()}")
+        e = f"while reading file #{fileno} close to offset {zipfile.tell()}, "
+        if local_file_header:
+            e += f"file header was: {local_file_header}"
+        else:
+            e += "couldn't read file header"
+        exc.add_note(e)
         raise
 
 
-if __name__ == '__main__':
-    import sys
+def main():
+    import sys  # noqa: PLC0415
+
     if len(sys.argv) != 3 or '-h' in sys.argv or '--help' in sys.argv:
         sys.exit(f"usage: {sys.argv[0]} <Compress|eXtract> <file>")
 
@@ -841,7 +855,10 @@ if __name__ == '__main__':
         with open(filename, 'rb') as file:
             for local_file_header, data in read(file):
                 print(local_file_header)  # noqa: T201
-                print(data)  # noqa: T201
+                # print(data)  # noqa: T201
     else:
         sys.exit(f"usage: {sys.argv[0]} <Compress|eXtract> <file>")
 
+
+if __name__ == '__main__':
+    main()
