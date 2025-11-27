@@ -109,7 +109,7 @@ patch(PosStore.prototype, {
         }
         const result = await super.sendOrderInPreparation(order, opts);
 
-        if (this.config.module_pos_restaurant && categoryCount.length) {
+        if (opts?.showNotification && this.config.module_pos_restaurant && categoryCount.length) {
             const categorySummary = categoryCount
                 .map((cat) => `${cat.count} ${cat.name}`)
                 .join(_t(", "))
@@ -553,7 +553,9 @@ patch(PosStore.prototype, {
             }
             try {
                 this.env.services.ui.block();
-                await this.sendOrderInPreparationUpdateLastChange(order);
+                await this.sendOrderInPreparationUpdateLastChange(order, {
+                    showNotification: true,
+                });
             } finally {
                 this.env.services.ui.unblock();
             }
@@ -607,10 +609,19 @@ patch(PosStore.prototype, {
         }
     },
     async editFloatingOrderName(order) {
+        let deviceIdentifier, number;
+        if (!order.floating_order_name) {
+            deviceIdentifier = this.device.identifier;
+            number = `${this.device.data.next_number}`.padStart(6, "0");
+        }
         const payload = await makeAwaitable(this.dialog, EditOrderNamePopup, {
-            title: _t("Edit Order Name"),
+            title: _t("Set Order Name"),
             placeholder: _t("e.g. John"),
-            startingValue: order.floating_order_name || "",
+            startingValue:
+                order.floating_order_name ||
+                deviceIdentifier + `${parseInt(number) % 1000}`.padStart(3, "0") ||
+                "",
+            size: "sm",
         });
         if (payload) {
             if (order.isSynced) {

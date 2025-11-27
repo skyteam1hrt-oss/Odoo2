@@ -55,7 +55,7 @@ export class PosStore extends WithLazyGetterTrap {
     loadingSkipButtonIsShown = false;
     mainScreen = { name: null, component: null };
     orderReceiptComponent = OrderReceipt;
-    feedbackScreenAutoSkipDelay = 5000;
+    feedbackScreenAutoSkipDelay = 1000;
 
     static serviceDependencies = [
         "bus_service",
@@ -2842,10 +2842,20 @@ export class PosStore extends WithLazyGetterTrap {
                             if (qtyNeeded === 0) {
                                 break;
                             }
+                            const line = this.selectedOrder.lines.filter(
+                                (l) => l.uuid === lUuid
+                            )[0];
                             const takeQty = Math.min(qty, qtyNeeded);
                             quantityTaken[comboId][lUuid] = {
                                 qty: takeQty,
                                 combo_item: item,
+                                product_extra_price: line.currency.round(
+                                    line.attribute_value_ids?.reduce(
+                                        (acc, val) => acc + val.price_extra,
+                                        0
+                                    ) || 0
+                                ),
+                                line_price: line.priceExcl,
                             };
                             availableQty[productId].lines[lUuid] -= takeQty;
                             qtyNeeded -= takeQty;
@@ -2853,15 +2863,68 @@ export class PosStore extends WithLazyGetterTrap {
                     }
                     if (combo.is_upsell) {
                         quantityTaken[comboId].upsell = true;
+                        quantityTaken[comboId].upsell_price = combo.base_price;
                     }
                 }
                 combinations.push(quantityTaken);
             }
+            let totalComboPrice = 0;
+            let totalSplitedComboLinePrice = 0;
+            let totalComboUpsellPrice = 0;
+            const parentProduct = comboProduct.product_variant_ids[0];
 
+            const sumComboLines = (combinations, lineMapper) =>
+                combinations.reduce(
+                    (total, items) =>
+                        total +
+                        Object.values(items).reduce((sub, item) => {
+                            const lines = Object.values(item).filter(
+                                (val) => val && typeof val === "object"
+                            );
+                            return sub + lines.reduce((acc, line) => acc + lineMapper(line), 0);
+                        }, 0),
+                    0
+                );
+
+            totalComboPrice = parentProduct.getPrice(
+                this.selectedOrder.pricelist_id,
+                1,
+                0,
+                false,
+                parentProduct
+            );
+            totalComboPrice += this.currency.round(
+                sumComboLines(
+                    combinations,
+                    (line) =>
+                        line.product_extra_price + line.qty * (line.combo_item?.extra_price || 0)
+                )
+            );
+
+            if (!hasUpsell) {
+                totalSplitedComboLinePrice = this.currency.round(
+                    sumComboLines(combinations, (line) => line.line_price)
+                );
+            } else {
+                totalComboUpsellPrice = this.currency.round(
+                    combinations.reduce(
+                        (total, items) =>
+                            total +
+                            Object.values(items).reduce(
+                                (sub, item) => sub + (item.upsell ? item.upsell_price : 0),
+                                0
+                            ),
+                        0
+                    )
+                );
+            }
             matchingCombos.push({
                 productTmpl: comboProduct,
                 combinations,
                 combinationsQty: comboQty,
+                totalComboPrice,
+                totalSplitedComboLinePrice,
+                totalComboUpsellPrice,
             });
         }
         return matchingCombos;
