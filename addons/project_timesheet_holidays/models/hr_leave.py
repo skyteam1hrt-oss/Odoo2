@@ -40,11 +40,11 @@ class HrLeave(models.Model):
 
             calendar_timezone = pytz.timezone(calendar.tz)
 
-            if calendar.flexible_hours and (leave.request_unit_hours or leave.request_unit_half or leave.date_from.date() == leave.date_to.date()):
+            if calendar.flexible_hours and (leave.leave_type_request_unit != 'day' or leave.date_from.date() == leave.date_to.date()):
                 leave_date = leave.date_from.astimezone(calendar_timezone).date()
-                if leave.request_unit_hours:
+                if leave.leave_type_request_unit == 'hour':
                     hours = leave.request_hour_to - leave.request_hour_from
-                elif leave.request_unit_half:
+                elif leave.leave_type_request_unit == 'half_day':
                     hours = calendar.hours_per_day / 2
                 else:  # Single-day leave
                     hours = calendar.hours_per_day
