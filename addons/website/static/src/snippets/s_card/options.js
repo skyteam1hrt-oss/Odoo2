@@ -124,7 +124,10 @@ options.registry.CardImageOptions = options.Class.extend({
      * @override
      */
     _computeWidgetVisibility(widgetName, params) {
-        const hasCoverImage = !!this.$target[0].querySelector(".o_card_img_wrapper");
+        const coverImageWrapper = [...this.$target[0].querySelectorAll(".o_card_img_wrapper"),].filter(
+            (node) => node.closest(".s_card") === this.$target[0]
+        )[0];
+        const hasCoverImage = !!coverImageWrapper;
         const useRatio = !!this.$target[0].querySelector(".o_card_img_wrapper.ratio");
         const hasNonSquareRatio = this._getImageToWrapperRatio() !== 1;
         const hasShape = !!this.$target[0].querySelector(".o_card_img[data-shape]");
