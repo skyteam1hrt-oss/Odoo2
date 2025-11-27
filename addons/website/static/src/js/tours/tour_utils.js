@@ -167,7 +167,12 @@ export function changeOption(
  *      ...changeOptionInPopover("Text - Image", "Visibility", "Conditionally")
  */
 export function changeOptionInPopover(blockName, optionName, elementName, searchNeeded = false) {
-    const steps = [changeOption(blockName, `[data-label='${optionName}'] .dropdown-toggle`)];
+    const steps = [
+        changeOption(
+            blockName,
+            `[data-label='${optionName}'] .dropdown-toggle, [data-label='${optionName}'].dropdown-toggle`
+        ),
+    ];
 
     if (searchNeeded) {
         steps.push({
