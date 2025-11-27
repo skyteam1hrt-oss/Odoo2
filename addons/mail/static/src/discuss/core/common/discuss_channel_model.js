@@ -135,6 +135,7 @@ export class DiscussChannel extends Record {
             }
         },
     });
+    invited_member_ids = fields.Many("discuss.channel.member");
     /**
      * To be overridden.
      * The purpose is to exclude technical channel_member_ids like bots and avoid
