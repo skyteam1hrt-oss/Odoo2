@@ -1546,6 +1546,7 @@ class TestTaxCommon(AccountTestInvoicingHttpCommon):
                     'total_included': base_line['tax_details']['total_included'],
                     'delta_total_excluded_currency': base_line['tax_details']['delta_total_excluded_currency'],
                     'delta_total_excluded': base_line['tax_details']['delta_total_excluded'],
+                    'manual_tax_amounts': base_line['manual_tax_amounts'],
                     'taxes_data': [
                         {
                             'tax_id': tax_data['tax'].id,
@@ -1673,14 +1674,7 @@ class TestTaxCommon(AccountTestInvoicingHttpCommon):
     # down_payment
     # -------------------------------------------------------------------------
 
-    def _assert_sub_test_down_payment(self, results, expected_results):
-        self._assert_tax_totals_summary(
-            results['tax_totals'],
-            expected_results,
-            soft_checking=results['soft_checking'],
-        )
-
-    def _create_py_sub_test_down_payment(self, document, amount_type, amount, soft_checking):
+    def _prepare_down_payment_base_lines(self, document, amount_type, amount):
         AccountTax = self.env['account.tax']
         base_lines = AccountTax._prepare_down_payment_lines(
             base_lines=document['lines'],
@@ -1693,7 +1687,40 @@ class TestTaxCommon(AccountTestInvoicingHttpCommon):
         new_document['lines'] = base_lines
         AccountTax._add_tax_details_in_base_lines(new_document['lines'], self.env.company)
         AccountTax._round_base_lines_tax_details(new_document['lines'], self.env.company)
-        tax_totals = AccountTax._get_tax_totals_summary(
+        return new_document
+
+    def assert_down_payment_base_lines_tax_details(self, document, amount_type, amount, expected_values):
+        self._create_assert_test(
+            expected_values,
+            self._create_py_sub_test_down_payment_base_lines_tax_details,
+            self._create_js_sub_test_down_payment_base_lines_tax_details,
+            self._assert_sub_test_base_lines_tax_details,
+            document,
+            amount_type,
+            amount,
+        )
+
+    def _create_py_sub_test_down_payment_base_lines_tax_details(self, document, amount_type, amount):
+        new_document = self._prepare_down_payment_base_lines(document, amount_type, amount)
+        return self._create_py_sub_test_base_lines_tax_details(new_document)
+
+    def _create_js_sub_test_down_payment_base_lines_tax_details(self, document, amount_type, amount):
+        return {
+            **self._create_js_sub_test_base_lines_tax_details(document),
+            'amount_type': amount_type,
+            'amount': amount,
+        }
+
+    def _assert_sub_test_down_payment(self, results, expected_results):
+        self._assert_tax_totals_summary(
+            results['tax_totals'],
+            expected_results,
+            soft_checking=results['soft_checking'],
+        )
+
+    def _create_py_sub_test_down_payment(self, document, amount_type, amount, soft_checking):
+        new_document = self._prepare_down_payment_base_lines(document, amount_type, amount)
+        tax_totals = self.env['account.tax']._get_tax_totals_summary(
             base_lines=new_document['lines'],
             currency=new_document['currency'],
             company=self.env.company,
