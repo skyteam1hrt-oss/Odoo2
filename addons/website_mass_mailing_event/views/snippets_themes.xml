@@ -1,0 +1,9 @@
+<odoo>
+    <data>
+        <template id="email_designer_snippets" inherit_id="mass_mailing.email_designer_snippets">
+            <xpath expr="//t[@t-snippet='mass_mailing.s_features_grid']" position="after">
+                <t t-snippet="website_mass_mailing_event.s_events" group="columns" label="Dynamic Content" string="Events List"/>
+            </xpath>
+        </template>
+    </data>
+</odoo>

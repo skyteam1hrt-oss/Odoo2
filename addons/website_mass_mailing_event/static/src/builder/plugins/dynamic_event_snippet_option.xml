@@ -1,0 +1,21 @@
+<templates>
+    <t t-inherit="mass_mailing.dynamicRecordOption" t-inherit-mode="extension">
+        <xpath expr="." position="inside">
+            <BuilderRow label.translate="Select Event" t-if="getElementDataModel() == 'event.event'">
+                <BuilderMany2One
+                    id="'select_event_opt'"
+                    fields="[]"
+                    action="'selectRecordAction'"
+                    model="'event.event'"
+                    domain="[]"
+                    preview="false"
+                    allowUnselect="false"
+                    actionParam="{
+                        model: 'event.event',
+                        fragmentTemplate: 'website_mass_mailing_event.s_dynamic_events_fragment',
+                    }"
+                />
+            </BuilderRow>
+        </xpath>
+    </t>
+</templates>
