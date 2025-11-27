@@ -46,7 +46,9 @@ registry.category("web_tour.tours").add("snippets_all_drag_and_drop", {
                 "s_popup",
                 "s_newsletter_subscribe_popup",
                 "s_newsletter_benefits_popup",
+                "s_age_verification_popup",
             ].includes(snippet.name);
+            const isCloseRestrictedModal = ["s_age_verification_popup"].includes(snippet.name);
             const isDropInOnlySnippet = Object.keys(DROP_IN_ONLY_SNIPPETS).includes(snippet.name);
             const snippetKey = SUB_SNIPPET_TEMPLATES[snippet.name] || snippet.name;
 
@@ -103,19 +105,19 @@ registry.category("web_tour.tours").add("snippets_all_drag_and_drop", {
                     run: "click",
                 });
             } else if (isModal) {
-                snippetSteps.splice(
-                    5,
-                    2,
-                    {
-                        content: `Make sure ${snippet.name} is shown`,
-                        trigger: ":iframe body.modal-open",
-                    },
-                    {
+                const modalSteps = [];
+                modalSteps.push({
+                    content: `Make sure ${snippet.name} is shown`,
+                    trigger: ":iframe body.modal-open",
+                });
+                if (!isCloseRestrictedModal) {
+                    modalSteps.push({
                         content: `Hide the ${snippet.name} popup`,
                         trigger: `:iframe [data-snippet='${snippet.name}'] .s_popup_close`,
                         run: "click",
-                    }
-                );
+                    });
+                }
+                snippetSteps.splice(5, 2, ...modalSteps);
             } else if (isDropInOnlySnippet) {
                 // The 'drop in only' snippets have their 'data-snippet' attribute
                 // removed once they are dropped, so we need to use a different

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="website.age_confirmation.yes_or_no">
+        <div class="d-flex justify-content-center gap-2">
+            <a class="o_age_verification_yes_btn btn btn-primary flex-fill oe_unremovable">Yes</a>
+            <a class="o_age_verification_no_btn btn btn-secondary flex-fill oe_unremovable">No</a>
+        </div>
+    </t>
+
+    <t t-name="website.age_confirmation.birth_year">
+        <div class="d-flex justify-content-center gap-2">
+            <input
+                type="number"
+                class="form-control flex-grow-1 w-auto o_age_verification_birth_year"
+                step="1"
+                min="1900"
+                placeholder="Enter year"
+            />
+            <a class="o_age_verify_btn btn btn-primary oe_unremovable flex-grow-1">Verify</a>
+        </div>
+    </t>
+
+    <t t-name="website.age_confirmation.birth_date">
+        <div>
+            <div class="s_website_form_date input-group date">
+                <input
+                    type="text"
+                    class="form-control datetimepicker-input o_age_verification_birth_date"
+                    name="birth_date"
+                    required="true"
+                    placeholder="Entet your birth date"
+                />
+                <div class="input-group-text o_input_group_date_icon"><i class="fa fa-calendar"></i></div>
+            </div>
+            <a class="o_age_verify_btn btn btn-primary oe_unremovable my-2">Verify</a>
+        </div>
+    </t>
+</templates>
