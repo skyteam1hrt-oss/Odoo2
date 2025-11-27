@@ -145,12 +145,13 @@
                                 <div class="mb-3 col-6">
                                     <label class="mb-1 text-primary"><span class="fw-bold">Country</span></label>
                                     <div>
-                                        <select class="form-select" name="country">
+                                        <select class="form-select" name="country" t-att-disabled="not country_editable">
                                             <option value="">Country...</option>
                                             <t t-foreach="countries or []" t-as="country">
                                                 <option t-att-value="country.id" t-att-selected="country.id == user.partner_id.country_id.id"><t t-esc="country.name"/></option>
                                             </t>
                                          </select>
+                                        <p t-if="not country_editable" class="form-text text-muted">Changing the country is not allowed once document(s) have been issued for your account. Please contact us directly for this operation.</p>
                                     </div>
                                 </div>
                                 <div class="mb-3 col-12">
