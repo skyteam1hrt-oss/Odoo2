@@ -92,7 +92,7 @@ class SaleOrderTemplate(models.Model):
             companies = template.mapped('sale_order_template_line_ids.product_id.company_id') | template.mapped('sale_order_template_option_ids.product_id.company_id')
             if len(companies) > 1:
                 raise ValidationError(_("Your template cannot contain products from multiple companies."))
-            elif companies and companies != template.company_id:
+            elif companies and companies.id not in template.company_id.parent_ids.ids:
                 raise ValidationError(_(
                     "Your template contains products from company %(product_company)s whereas your template belongs to company %(template_company)s. \n Please change the company of your template or remove the products from other companies.",
                     product_company=', '.join(companies.mapped('display_name')),
