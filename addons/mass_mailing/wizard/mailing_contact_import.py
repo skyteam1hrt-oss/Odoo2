@@ -119,7 +119,6 @@ class MailingContactImport(models.TransientModel):
 
     def action_open_base_import(self):
         """Open the base import wizard to import mailing list contacts with a xlsx file."""
-        self.ensure_one()
 
         return {
             'type': 'ir.actions.client',

@@ -121,6 +121,7 @@ export class MassMailingIframe extends Component {
                 return;
             }
             iframe.style.width = "";
+            // iframe.style.height = "100%";
             if (this.state.showFullscreen) {
                 iframe.style.height = "100%";
             } else {
@@ -134,7 +135,6 @@ export class MassMailingIframe extends Component {
         };
         const sidebarResize = () => {
             const sidebar = this.sidebarRef.el;
-            const iframe = this.iframeRef.el;
             if (!sidebar) {
                 return;
             }
@@ -168,9 +168,7 @@ export class MassMailingIframe extends Component {
                           stickyHeight
                       }px`
                     : `${stickyHeight}px`;
-                const maxHeight = this.state.isMobile
-                    ? 1000
-                    : iframe.getBoundingClientRect().height;
+                const maxHeight = this.state.isMobile ? 1000 : sidebar.parentElement.clientHeight;
                 const offsetHeight =
                     window.innerHeight -
                     stickyHeight -

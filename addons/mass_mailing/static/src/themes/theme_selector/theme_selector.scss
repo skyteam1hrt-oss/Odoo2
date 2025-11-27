@@ -59,7 +59,6 @@
         float: left;
         clear: none;
         width: 100%;
-        max-width: 20%;
         transition: all 0.3s ease 0s;
 
         &:first-child {
@@ -117,17 +116,22 @@
             }
         }
     }
+    .o_mail_templates_grid {
+        display: grid;
+        grid-template-columns: repeat(5, 20%);
+        grid-auto-rows: 1fr;
+    }
 
     .o_mail_template_preview {
         color: #ffffff;
         cursor: pointer;
         padding: 10px 1.5rem;
-        width: 20%;
         div i.o_mail_template_remove_favorite {
-            display: none;
+            visibility: hidden;
+            display: inline-block;
         }
         div:hover i.o_mail_template_remove_favorite {
-            display: inline-block;
+            visibility: visible;
             &:hover {
                 color: red;
             }
@@ -140,6 +144,32 @@
             color: $o-main-favorite-color;
         }
     }
+
+    .o_mail_favorite_preview_wrapper {
+        display: inline-block;
+        width: 100%;
+        position: relative;
+        flex-grow: 1;
+        background-color: #e8ebee;
+        overflow: hidden;
+
+        .o_mail_favorite_preview {
+            position: absolute;
+            transform-origin: top left;
+            overflow: hidden;
+            white-space: wrap;
+            background-color: white;
+            color: black;
+            .container.o_mail_wrapper {
+                padding: 0;
+                // override bootstrap row padding to avoid strips around the preview
+                > .row > * {
+                    padding-left: 0;
+                    padding-right: 0;
+                }
+            }
+        }
+    }
 }
 
 @media (max-width: 768px) {
@@ -147,8 +177,8 @@
     // can not be done with "o_xxs_form_view" because those
     // elements are inside an iframe (HTML field).
     .o_mail_theme_selector {
-        .dropdown-item {
-            max-width: 50%!important;
+        .o_mail_templates_grid {
+            grid-template-columns: repeat(2, 50%) !important;
         }
     }
 }

@@ -1,4 +1,4 @@
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, markup, onMounted, onWillStart, onWillUnmount, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 
 export class ThemeSelector extends Component {
@@ -13,6 +13,7 @@ export class ThemeSelector extends Component {
         this.themeService = useService("mass_mailing.themes");
         this.config = this.props.config;
         this.themes = this.themeService.getThemes();
+        this.simpleThemes = this.themeService.getSimpleThemes();
         this.favoriteTemplates = useState([]);
         onWillStart(async () => {
             const themeServicePromise = this.themeService.load();
@@ -34,6 +35,32 @@ export class ThemeSelector extends Component {
                     userName: favorite.user_id[1],
                 }))
             );
+        });
+
+        this.resizeObserver = new ResizeObserver(() => this.resizeFavoritePreviews());
+        onMounted(() => {
+            this.resizeFavoritePreviews();
+            this.resizeObserver.observe(
+                document.querySelector(".o_mailing_template_preview_wrapper")
+            );
+        });
+        onWillUnmount(() => {
+            this.resizeObserver.disconnect();
+        });
+    }
+
+    resizeFavoritePreviews() {
+        const gridWrapper = document.querySelector(".o_mailing_template_preview_wrapper");
+        document.querySelectorAll(".o_mail_favorite_preview_wrapper").forEach((wrapper) => {
+            if (wrapper.clientWidth && gridWrapper.offsetWidth) {
+                const targetWidth = gridWrapper.offsetWidth;
+                const theme = wrapper.querySelector(".o_mail_favorite_preview");
+                // Count the wrapper's client width as being one pixel higher than it actually is to hide
+                // <1px side strip that could otherwise occur (clientWidth is always an integer, but the actual
+                // rendered width could be slightly higher due to display method)
+                const targetScale = (wrapper.clientWidth + 1) / targetWidth;
+                theme.style = `transform: scale(${targetScale}); width: ${targetWidth}px;`;
+            }
         });
     }
 
@@ -63,5 +90,9 @@ export class ThemeSelector extends Component {
 
     onSelectTheme(themeOptions) {
         this.props.config.setThemeHTML(themeOptions.html);
+    }
+
+    getContent(template) {
+        return markup(template.html);
     }
 }
