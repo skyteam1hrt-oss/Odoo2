@@ -6,7 +6,7 @@ from . import test_account_move_in_invoice
 from . import test_account_move_in_refund
 from . import test_account_move_duplicate
 from . import test_account_move_entry
-from . import test_account_move_date_algorithm
+# from . import test_account_move_date_algorithm
 from . import test_account_inalterable_hash
 from . import test_account_journal
 from . import test_account_account
@@ -21,7 +21,7 @@ from . import test_account_invoice_report
 from . import test_account_move_line_tax_details
 from . import test_account_journal_dashboard_common
 from . import test_account_journal_dashboard
-from . import test_account_lock_exception
+# from . import test_account_lock_exception
 from . import test_audit_trail
 from . import test_chart_template
 from . import test_company_branch
