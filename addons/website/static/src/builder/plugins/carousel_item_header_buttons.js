@@ -14,8 +14,10 @@ export class CarouselItemHeaderMiddleButtons extends Component {
         this.callOperation = useOperation();
         this.state = useDomState((editingElement) => {
             const carouselItemsNumber = editingElement.parentElement.children.length;
+            const carouselInnerEl = editingElement.closest(".carousel-inner");
             return {
                 disableRemove: carouselItemsNumber === 1,
+                slideCount: carouselInnerEl.querySelectorAll(".carousel-item").length,
             };
         });
     }

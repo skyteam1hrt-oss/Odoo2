@@ -459,6 +459,15 @@ export class DragAndDropPlugin extends Plugin {
 
                 dragAndDropResolve();
                 this.dependencies.builderOptions.updateContainers(this.overlayTarget);
+                // Update index of each carousel slide after reordering.
+                const carouselInnerEl = this.overlayTarget.closest(".carousel-inner");
+                if (carouselInnerEl) {
+                    carouselInnerEl
+                        .querySelectorAll(".carousel-slide")
+                        .forEach((carouselSlideEl, index) => {
+                            carouselSlideEl.dataset.index = index;
+                        });
+                }
             },
         };
 
