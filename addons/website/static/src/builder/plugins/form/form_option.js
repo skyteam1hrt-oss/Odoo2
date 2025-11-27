@@ -3,12 +3,12 @@ import { getModelName, getParsedDataFor } from "./utils";
 import { FormActionFieldsOption } from "./form_action_fields_option";
 import { session } from "@web/session";
 import { selectElements } from "@html_editor/utils/dom_traversal";
+import { registry } from "@web/core/registry";
 
 export class FormOption extends BaseOptionComponent {
+    static id = "form_option";
     static template = "website.s_website_form_form_option";
     static dependencies = ["websiteFormOption"];
-    static selector = ".s_website_form";
-    static applyTo = "form";
     static components = { FormActionFieldsOption };
     static cleanForSave(el, { services }) {
         for (const sigEl of el.querySelectorAll("input[name=website_form_signature]")) {
@@ -73,3 +73,5 @@ export class FormOption extends BaseOptionComponent {
         });
     }
 }
+
+registry.category("builder-options").add(FormOption.id, FormOption);
