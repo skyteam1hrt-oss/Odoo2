@@ -748,6 +748,7 @@ class TestUi(odoo.tests.HttpCase):
     def test_media_iframe_video(self):
         self.start_tour("/", "website_media_iframe_video", login="admin")
 
+<<<<<<< 51e53c1e25216988421ec9a7c5c3b2f30160fefd
     def test_snippet_visibility_option(self):
         self.start_tour("/", "snippet_visibility_option", login="admin")
 
@@ -757,6 +758,12 @@ class TestUi(odoo.tests.HttpCase):
     def test_website_seo_notification(self):
         self.start_tour(self.env['website'].get_client_action_url("/"), "website_seo_notification", login="admin")
 
+||||||| 13864716b8ca11b234147104eeb0a85fd537683a
+=======
+    def test_media_iframe_video_options(self):
+        self.start_tour("/", "website_media_iframe_video_options", login="admin")
+
+>>>>>>> 79eb56310b77833ffced340e63bd726c1fdd7396
     def test_popup_visibility_option(self):
         self.start_tour("/", "website_popup_visibility_option", login="admin")
 
