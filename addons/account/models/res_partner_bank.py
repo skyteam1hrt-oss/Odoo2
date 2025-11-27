@@ -18,28 +18,20 @@ class ResPartnerBank(models.Model):
         'account.journal', 'bank_account_id', domain=[('type', '=', 'bank')], string='Account Journal', readonly=True,
         check_company=True,
         help="The accounting journal corresponding to this bank account.")
-    has_iban_warning = fields.Boolean(
-        compute='_compute_display_account_warning',
-        help='Technical field used to display a warning if the IBAN country is different than the holder country.',
-        store=True,
+    has_phishing_warnings = fields.Boolean(compute='_compute_has_phishing_warnings', store=True)
+    phishing_warnings = fields.Json(
+        compute='_compute_phishing_warnings',
+        help="Technical field used to display warnings if there's a potential phishing risk",
     )
-    partner_country_name = fields.Char(related='partner_id.country_id.name')
-    has_money_transfer_warning = fields.Boolean(
-        compute='_compute_display_account_warning',
-        help='Technical field used to display a warning if the account is a transfer service account.',
-        store=True,
-    )
-    money_transfer_service = fields.Char(compute='_compute_money_transfer_service_name')
     partner_supplier_rank = fields.Integer(related='partner_id.supplier_rank')
     partner_customer_rank = fields.Integer(related='partner_id.customer_rank')
     related_moves = fields.One2many('account.move', inverse_name='partner_bank_id')
 
     # Add tracking to the base fields
-    bank_id = fields.Many2one(tracking=True)
+    bank_bic = fields.Char(tracking=True)
     active = fields.Boolean(tracking=True)
     acc_number = fields.Char(tracking=True)
     acc_holder_name = fields.Char(tracking=True)
-    clearing_number = fields.Char(tracking=True)
     partner_id = fields.Many2one(tracking=True)
     user_has_group_validate_bank_account = fields.Boolean(compute='_compute_user_has_group_validate_bank_account')
     allow_out_payment = fields.Boolean(
@@ -48,9 +40,13 @@ class ResPartnerBank(models.Model):
              'To protect yourself, always verify new bank account numbers, preferably by calling the vendor, as phishing '
              'usually happens when their emails are compromised. Once verified, you can activate the ability to send money.'
     )
-    currency_id = fields.Many2one(tracking=True)
     lock_trust_fields = fields.Boolean(compute='_compute_lock_trust_fields')
     duplicate_bank_partner_ids = fields.Many2many('res.partner', compute="_compute_duplicate_bank_partner_ids")
+
+    def _get_fiscal_country_codes(self):
+        return ','.join(self.env.companies.mapped('account_fiscal_country_id.code'))
+
+    fiscal_country_codes = fields.Char(store=False, default=_get_fiscal_country_codes)
 
     @api.constrains('journal_id')
     def _check_journal_id(self):
@@ -92,27 +88,57 @@ class ResPartnerBank(models.Model):
             duplicate_record = [x for x in duplicate_record if x]
             bank.duplicate_bank_partner_ids = self.env['res.partner'].browse(duplicate_record) if duplicate_record else False
 
-    @api.depends('partner_id.country_id', 'sanitized_acc_number', 'allow_out_payment', 'acc_type')
-    def _compute_display_account_warning(self):
+    @api.depends('allow_out_payment', 'acc_type', 'sanitized_acc_number', 'partner_id.country_id', 'bank_country_id')
+    def _compute_phishing_warnings(self):
+        warnings_common_data = {
+            'level': 'danger',
+            'action_text': self.env._("Learn more"),
+            'action': {
+                'type': 'ir.actions.act_url',
+                'url': 'https://www.odoo.com/documentation/latest/applications/finance/accounting/payables/pay/trusted_accounts.html',
+                'target': 'new',
+            },
+        }
         for bank in self:
-            if bank.allow_out_payment or not bank.sanitized_acc_number or bank.acc_type != 'iban':
-                bank.has_iban_warning = False
-                bank.has_money_transfer_warning = False
-                continue
-            bank_country = bank.sanitized_acc_number[:2]
-            bank.has_iban_warning = bank.partner_id.country_id and bank_country != bank.partner_id.country_id.code
+            warnings = {}
+            if not bank.allow_out_payment and bank.sanitized_acc_number:
+                if bank.acc_type == 'iban' and (bank_institution_code := bank.sanitized_acc_number[4:7]) and (money_transfer_service := bank._get_money_transfer_services().get(bank_institution_code)):
+                    warnings['service_not_bank'] = {
+                        'message': self.env._(
+                            "Phishing risk: %(money_transfer_service)s is a money transfer service and not a bank. Double check if the account can be trusted by calling the vendor.",
+                            money_transfer_service=money_transfer_service,
+                        ),
+                        **warnings_common_data,
+                    }
 
-            bank_institution_code = bank.sanitized_acc_number[4:7]
-            bank.has_money_transfer_warning = bank_institution_code in bank._get_money_transfer_services()
+                labels_and_countries = [
+                    (self.env._("IBAN"), bank.acc_type == 'iban' and self.env['res.country'].search([('code', '=', bank.sanitized_acc_number[:2])], limit=1)),
+                    (self.env._("Account Holder"), bank.partner_id.country_id),
+                    (self.env._("Bank Account"), bank.bank_country_id),
+                ]
+                for idx, (label1, country1) in enumerate(labels_and_countries, 1):
+                    if 'countries_mismatch' in warnings:
+                        break
+                    for label2, country2 in labels_and_countries[idx:]:
+                        if country1 and country2 and country1 != country2:
+                            warnings['countries_mismatch'] = {
+                                'message': self.env._(
+                                    "Phishing risk: %(label1)s is in %(country1)s but %(label2)s is in %(country2)s",
+                                    label1=label1,
+                                    country1=country1.name,
+                                    label2=label2,
+                                    country2=country2.name,
+                                ),
+                                **warnings_common_data,
+                            }
+                            break
 
-    @api.depends('sanitized_acc_number', 'allow_out_payment')
-    def _compute_money_transfer_service_name(self):
+            bank.phishing_warnings = warnings
+
+    @api.depends('allow_out_payment', 'acc_type', 'sanitized_acc_number', 'partner_id.country_id', 'bank_country_id')
+    def _compute_has_phishing_warnings(self):
         for bank in self:
-            if bank.sanitized_acc_number:
-                bank_institution_code = bank.sanitized_acc_number[4:7]
-                bank.money_transfer_service = bank._get_money_transfer_services().get(bank_institution_code, False)
-            else:
-                bank.money_transfer_service = False
+            bank.has_phishing_warnings = bool(bank.phishing_warnings)
 
     def _get_money_transfer_services(self):
         return {

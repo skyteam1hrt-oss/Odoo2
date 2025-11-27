@@ -22,7 +22,7 @@ This is the latest Indonesian Odoo localisation necessary to run Odoo accounting
         'security/ir.model.access.csv',
         'data/ir_cron.xml',
         'views/account_move_views.xml',
-        'views/res_bank.xml',
+        'views/res_partner_bank.xml',
     ],
     'demo': [
         'demo/demo_company.xml',

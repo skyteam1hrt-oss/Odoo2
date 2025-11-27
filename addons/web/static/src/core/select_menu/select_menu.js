@@ -45,6 +45,7 @@ export class SelectMenu extends Component {
         autoSort: true,
         searchPlaceholder: "",
         choices: [],
+        extraLabels: {},
         groups: [],
         sections: [],
         disabled: false,
@@ -63,6 +64,7 @@ export class SelectMenu extends Component {
                 },
             },
         },
+        extraLabels: { type: Object, optional: true },
         groups: {
             type: Array,
             optional: true,

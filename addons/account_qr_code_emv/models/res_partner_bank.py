@@ -18,7 +18,7 @@ class ResPartnerBank(models.Model):
 
     @api.model
     def _serialize(self, header, value):
-        if value is not None and value != '':
+        if value is not None and value != '':  # noqa: PLC1901
             return f'{header:02}{len(str(value)):02}{value}'
         else:
             return ''

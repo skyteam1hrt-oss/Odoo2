@@ -16,12 +16,11 @@ class BankAccountAllocationLineWizard(models.TransientModel):
     trusted = fields.Boolean(string="Trusted")
     sequence = fields.Integer(default=10)
 
-    @api.depends('amount_type', 'bank_account_id.symbol')
+    @api.depends('amount_type')
     def _compute_symbol(self):
         for line in self:
             if line.amount_type == 'fixed':
-                line.symbol = line.bank_account_id.currency_id.symbol \
-                    or line.wizard_id.employee_id.company_id.currency_id.symbol
+                line.symbol = line.bank_account_id.currency_symbol
             else:
                 line.symbol = '%'
 
