@@ -55,3 +55,26 @@ test("Remove slide", async () => {
     expect(":iframe .carousel-indicators > *").toHaveCount(2);
     expect(":iframe .carousel-indicators > .active").toHaveCount(1);
 });
+
+async function removeSlide(slideNumber) {
+    await contains("button[title='Remove Slide']").click();
+    await waitFor(`[data-container-title='Slide (${slideNumber}/${slideNumber})']`);
+}
+
+function checkButtonDisable(selector) {
+    expect(`button${selector}`).toHaveClass("disabled");
+}
+
+test("Check reordering and slide navigation buttons are disabled when there is only one slide", async () => {
+    await setupWebsiteBuilderWithSnippet("s_carousel");
+    expect(":iframe .carousel-item").toHaveCount(3);
+    await contains(":iframe .carousel-item").click();
+    await removeSlide(2);
+    await removeSlide(1);
+    const reorderingButtons = ["first", "prev", "next", "last"];
+    for (const button of reorderingButtons) {
+        checkButtonDisable(`[data-action-value=${button}]`);
+    }
+    checkButtonDisable("[title='Move Backward']");
+    checkButtonDisable("[title='Move Forward']");
+});
