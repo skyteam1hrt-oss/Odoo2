@@ -10,6 +10,9 @@ class PurchaseOrder(models.Model):
 
     dropship_picking_count = fields.Integer("Dropship Count", compute='_compute_incoming_picking_count')
 
+    def _is_dropshipped(self):
+        return self.picking_type_id and self.picking_type_id.code == 'dropship'
+
     @api.depends('picking_ids.is_dropship')
     def _compute_incoming_picking_count(self):
         super()._compute_incoming_picking_count()
@@ -30,3 +33,10 @@ class PurchaseOrder(models.Model):
         if len(sale_orders) == 1:
             res['sale_ids'] = [Command.link(sale_orders.id)]
         return res
+
+
+class PurchaseOrderLine(models.Model):
+    _inherit = 'purchase.order.line'
+
+    def _is_dropshipped(self):
+        return self.order_id._is_dropshipped()
