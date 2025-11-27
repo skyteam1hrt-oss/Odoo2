@@ -153,11 +153,18 @@ class ProductProduct(models.Model):
         compute method is not subject to this restriction.  It therefore
         works as intended :-)
         """
+        now = self.env.cr.now()
         for record in self:
+<<<<<<< c3d3f4f003172ecc8be7515c80496550e000f08b
             if not record.id:
                 record.write_date = record._origin.write_date
                 continue
             record.write_date = max(record.write_date or self.env.cr.now(), record.product_tmpl_id.write_date)
+||||||| 5e65eea9d77abcecd1962dc1020651a9872c35c0
+            record.write_date = max(record.write_date or self.env.cr.now(), record.product_tmpl_id.write_date)
+=======
+            record.write_date = max(record.write_date or now, record.product_tmpl_id.write_date or now)
+>>>>>>> 2083904ec8297038c9cdad4d5285271c484ba091
 
     def _compute_image_1920(self):
         """Get the image from the template if no image is set on the variant."""
