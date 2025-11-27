@@ -16,6 +16,7 @@ from odoo.tools.misc import unquote
 from odoo.tools.translate import _
 from .project_update import STATUS_COLOR
 from .project_task import CLOSED_STATES
+from markupsafe import Markup
 
 _lt = LazyTranslate(__name__)
 
@@ -183,7 +184,12 @@ class ProjectProject(models.Model):
     next_milestone_id = fields.Many2one('project.milestone', compute='_compute_next_milestone_id', groups="project.group_project_milestone", export_string_translation=False)
     can_mark_milestone_as_done = fields.Boolean(compute='_compute_next_milestone_id', groups="project.group_project_milestone", export_string_translation=False)
     is_milestone_deadline_exceeded = fields.Boolean(compute='_compute_next_milestone_id', groups="project.group_project_milestone", export_string_translation=False)
+    next_milestone_status = fields.Char(compute='_compute_next_milestone_info', groups="project.group_project_milestone", export_string_translation=False)
+    next_milestone_name = fields.Char(compute='_compute_next_milestone_info', groups="project.group_project_milestone", export_string_translation=False)
+    next_milestone_date = fields.Date(compute='_compute_next_milestone_info', groups="project.group_project_milestone", export_string_translation=False)
     is_template = fields.Boolean(copy=False, export_string_translation=False)
+    google_map_iframe = fields.Html(compute='_compute_google_map_iframe', export_string_translation=False)
+    update_progress_percentage = fields.Float(related='last_update_id.progress_percentage', export_string_translation=False)
 
     _project_date_greater = models.Constraint(
         'check(date >= date_start)',
@@ -199,6 +205,40 @@ class ProjectProject(models.Model):
                 order=f"sequence asc, {self.env['project.project.stage']._order}",
                 limit=1,
             ).id
+
+    @api.depends('next_milestone_id')
+    def _compute_next_milestone_info(self):
+        for project in self:
+            milestone = project.next_milestone_id
+            if milestone:
+                project.next_milestone_status = 'off_track' if milestone.is_deadline_exceeded else 'on_track'
+                project.next_milestone_date = milestone.deadline
+                project.next_milestone_name = milestone.name
+            else:
+                project.next_milestone_status = False
+                project.next_milestone_name = False
+                project.next_milestone_date = False
+
+    @api.depends('partner_id')
+    def _compute_google_map_iframe(self):
+        for project in self:
+            if not project.partner_id or not project.partner_id.contact_address_complete:
+                project.google_map_iframe = False
+                continue
+            address = project.partner_id.contact_address_complete.replace('\n', ', ')
+            iframe_html = f"""
+                <iframe
+                    width="100%"
+                    height="100%"
+                    frameborder="0"
+                    style="border:0"
+                    loading="lazy"
+                    allowfullscreen
+                    src="https://www.google.com/maps?q={address}&output=embed">
+                </iframe>
+            """
+
+            project.google_map_iframe = Markup(iframe_html)
 
     @api.depends('milestone_ids', 'milestone_ids.is_reached', 'milestone_ids.deadline')
     def _compute_next_milestone_id(self):
@@ -1428,3 +1468,14 @@ class ProjectProject(models.Model):
 
         project.task_ids.role_ids = False
         return project
+
+    def action_view_milestones(self):
+        action = self.env['ir.actions.act_window']._for_xml_id('project.project_milestone_action')
+        action['display_name'] = _("%(name)s's Milestones", name=self.name)
+        return action
+
+    def action_view_progress(self):
+        action = self.env['ir.actions.act_window']._for_xml_id('project.project_update_all_action')
+        action['display_name'] = _("%(name)s's Updates", name=self.name)
+        action['views'] = [(self.env.ref('project.project_update_view_tree').id, 'list')]
+        return action
