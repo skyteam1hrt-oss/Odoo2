@@ -33,6 +33,7 @@ export class AddSnippetDialog extends Component {
             groupSelected: this.props.selectedSnippet.groupName,
             showIframe: false,
             hasNoSearchResults: false,
+            isMobilePreviewSnippet: false,
         });
         this.snippetViewerProps = {
             state: this.state,
@@ -121,6 +122,19 @@ export class AddSnippetDialog extends Component {
         return this.props.snippetModel.snippetGroups.filter(
             (snippetGroup) => !snippetGroup.moduleId
         );
+    }
+
+    toggleMobilePreviewSnippet() {
+        this.state.isMobilePreviewSnippet = !this.state.isMobilePreviewSnippet;
+        const dialogContent = this.modalRef.el.querySelector("iframe");
+        const Htmlcontent = dialogContent.contentDocument.querySelector("html");
+        if (this.state.isMobilePreviewSnippet) {
+            dialogContent.classList.toggle("o_is_mobile_snippet");
+            Htmlcontent.classList.toggle("o_is_mobile_preview");
+        } else {
+            dialogContent.classList.toggle("o_is_mobile_snippet");
+            Htmlcontent.classList.toggle("o_is_mobile_preview");
+        }
     }
 
     selectGroup(snippetGroup) {
