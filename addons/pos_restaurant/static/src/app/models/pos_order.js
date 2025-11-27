@@ -158,4 +158,9 @@ patch(PosOrder.prototype, {
             ) + 1
         );
     },
+    getDiscountLine() {
+        return this.lines?.find(
+            (line) => line.product_id.id === this.config.discount_product_id?.id
+        );
+    },
 });
