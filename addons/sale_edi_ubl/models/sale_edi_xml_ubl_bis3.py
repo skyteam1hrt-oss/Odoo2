@@ -277,9 +277,10 @@ class SaleEdiXmlUbl_Bis3(models.AbstractModel):
             line.pop('deferred_end_date', False)
             if not line.get('product_id'):
                 line_logs.append(_("Could not retrieve the product named: %(name)s", name=line['name']))
+            if line.get('discount'):  # Exclude discounts extracted from the Purchase order's XML
+                line.pop('discount')
         lines_vals += allowance_charges_line_vals
 
-        # Update order with lines excluding discounts
         order_vals['order_line'] = [Command.create(line_vals) for line_vals in lines_vals]
         logs += partner_logs + delivery_logs + line_logs + allowance_charges_logs
 
