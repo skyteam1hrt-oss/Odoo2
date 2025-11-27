@@ -6,7 +6,10 @@ import { useDropdownState } from "@web/core/dropdown/dropdown_hooks";
 import { useDebounced } from "@web/core/utils/timing";
 import { cookie } from "@web/core/browser/cookie";
 import { getCSSVariableValue, getHtmlStyle } from "@html_editor/utils/formatting";
-import { useDropdownAutoVisibility } from "@html_editor/dropdown_autovisibility_hook";
+import {
+    useDropdownAutoVisibility,
+    useToolbarDropdownFocus,
+} from "@html_editor/toolbar_dropdown_hook";
 import { useChildRef } from "@web/core/utils/hooks";
 
 const MAX_FONT_SIZE = 144;
@@ -32,6 +35,14 @@ export class FontSizeSelector extends Component {
         useDropdownAutoVisibility(this.env.overlayState, this.menuRef);
         this.iframeContentRef = useRef("iframeContent");
         this.debouncedCustomFontSizeInput = useDebounced(this.onCustomFontSizeInput, 200);
+        this.fontSizeSelector = useRef("fontSizeSelector");
+        this.closedByEscape = useState({ value: true });
+        useToolbarDropdownFocus(
+            this.dropdown,
+            this.fontSizeSelector,
+            this.closedByEscape,
+            this.props.focusEditable
+        );
 
         onMounted(() => {
             const iframeEl = this.iframeContentRef.el;
@@ -45,6 +56,18 @@ export class FontSizeSelector extends Component {
                 }
 
                 this.fontSizeInput = iframeDoc.createElement("input");
+                const style = iframeDoc.createElement("style");
+                style.innerText = `
+                    input::-webkit-outer-spin-button,
+                    input::-webkit-inner-spin-button {
+                        -webkit-appearance: none;
+                        margin: 0;
+                    }
+                    input[type=number] {
+                        -moz-appearance: textfield;
+                    }
+                `;
+                iframeDoc.head.appendChild(style);
                 const isDarkMode = cookie.get("color_scheme") === "dark";
                 const htmlStyle = getHtmlStyle(document);
                 const backgroundColor = getCSSVariableValue(
@@ -65,7 +88,8 @@ export class FontSizeSelector extends Component {
                     backgroundColor: backgroundColor,
                     color: color,
                 });
-                this.fontSizeInput.type = "text";
+                this.fontSizeInput.type = "number";
+                this.fontSizeInput.min = 0;
                 this.fontSizeInput.name = "font-size-input";
                 this.fontSizeInput.autocomplete = "off";
                 this.fontSizeInput.value = this.state.displayName;
@@ -73,6 +97,7 @@ export class FontSizeSelector extends Component {
                 this.fontSizeInput.addEventListener("click", () => {
                     if (!this.dropdown.isOpen) {
                         this.dropdown.open();
+                        this.fontSizeSelector.el?.focus();
                     }
                 });
                 this.fontSizeInput.addEventListener("input", this.debouncedCustomFontSizeInput);
@@ -137,9 +162,10 @@ export class FontSizeSelector extends Component {
     }
 
     onKeyDownFontSizeInput(ev) {
-        if (["Enter", "Tab"].includes(ev.key) && this.dropdown.isOpen) {
+        if (["Enter", "Escape"].includes(ev.key) && this.dropdown.isOpen) {
             this.dropdown.close();
-        } else if (["ArrowUp", "ArrowDown"].includes(ev.key)) {
+        } else if (["ArrowUp", "ArrowDown", "Tab"].includes(ev.key)) {
+            ev.preventDefault();
             const fontSizeSelectorMenu = document.querySelector(".o_font_size_selector_menu div");
             if (!fontSizeSelectorMenu) {
                 return;
@@ -157,5 +183,6 @@ export class FontSizeSelector extends Component {
 
     onSelected(item) {
         this.props.onSelected(item);
+        this.closedByEscape.value = false;
     }
 }

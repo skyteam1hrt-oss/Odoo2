@@ -37,3 +37,9 @@
         opacity: 0.7;
     }
 }
+
+input[name="angle"], input[name="positionX"], input[name="positionY"] {
+    &:focus-visible {
+        box-shadow: 0 0 0 1px var(--bg, $white), 0 0 0 3px var(--o-color-picker-active-color, $o-enterprise-action-color);
+    }
+}
