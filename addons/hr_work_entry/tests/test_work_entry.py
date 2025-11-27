@@ -78,16 +78,16 @@ class TestWorkEntry(TestWorkEntryBase):
             'tz': 'Asia/Hong_Kong',
             'hours_per_day': 8,
             'attendance_ids': [(5, 0, 0),
-                (0, 0, {'name': 'Monday Morning', 'dayofweek': '0', 'hour_from': 7, 'hour_to': 11, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Monday Afternoon', 'dayofweek': '0', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Tuesday Morning', 'dayofweek': '1', 'hour_from': 7, 'hour_to': 11, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Tuesday Afternoon', 'dayofweek': '1', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Wednesday Morning', 'dayofweek': '2', 'hour_from': 7, 'hour_to': 11, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Wednesday Afternoon', 'dayofweek': '2', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Thursday Morning', 'dayofweek': '3', 'hour_from': 7, 'hour_to': 11, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Thursday Afternoon', 'dayofweek': '3', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Friday Morning', 'dayofweek': '4', 'hour_from': 7, 'hour_to': 11, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Friday Afternoon', 'dayofweek': '4', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'})
+                (0, 0, {'dayofweek': '0', 'hour_from': 7, 'hour_to': 11}),
+                (0, 0, {'dayofweek': '0', 'hour_from': 13, 'hour_to': 17}),
+                (0, 0, {'dayofweek': '1', 'hour_from': 7, 'hour_to': 11}),
+                (0, 0, {'dayofweek': '1', 'hour_from': 13, 'hour_to': 17}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 7, 'hour_to': 11}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 13, 'hour_to': 17}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 7, 'hour_to': 11}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 13, 'hour_to': 17}),
+                (0, 0, {'dayofweek': '4', 'hour_from': 7, 'hour_to': 11}),
+                (0, 0, {'dayofweek': '4', 'hour_from': 13, 'hour_to': 17})
             ]
         })
         hk_employee = self.env['hr.employee'].create({
@@ -134,37 +134,29 @@ class TestWorkEntry(TestWorkEntryBase):
             {
                 'calendar_id': calendar.id,
                 'dayofweek': '0',
-                'name': 'Same type 1',
                 'hour_from': 8,
                 'hour_to': 11,
-                'day_period': 'morning',
                 'work_entry_type_id': entry_type_1.id,
             },
             {
                 'calendar_id': calendar.id,
                 'dayofweek': '0',
-                'name': 'Same type 2',
                 'hour_from': 11,
                 'hour_to': 12,
-                'day_period': 'morning',
                 'work_entry_type_id': entry_type_1.id,
             },
             {
                 'calendar_id': calendar.id,
                 'dayofweek': '0',
-                'name': 'Different types 1',
                 'hour_from': 13,
                 'hour_to': 16,
-                'day_period': 'afternoon',
                 'work_entry_type_id': entry_type_1.id,
             },
             {
                 'calendar_id': calendar.id,
                 'dayofweek': '0',
-                'name': 'Different types 2',
                 'hour_from': 16,
                 'hour_to': 17,
-                'day_period': 'afternoon',
                 'work_entry_type_id': entry_type_2.id,
             },
         ])
@@ -191,12 +183,6 @@ class TestWorkEntry(TestWorkEntryBase):
 
     def test_work_entry_different_calendars(self):
         """ Test work entries are correctly created for employees with versions that have different calendar types. """
-        flexible_calendar = self.env['resource.calendar'].create({
-            'name': 'flexible calendar',
-            'flexible_hours': True,
-            'full_time_required_hours': 21,
-            'hours_per_day': 3,
-        })
         # create 4 employees that have versions corresponding to these 4 cases:
         # flexible calendar then standard calendar
         # standard calendar then flexible calendar
@@ -212,7 +198,9 @@ class TestWorkEntry(TestWorkEntryBase):
         ])
         self.env['hr.version'].create([{
             'employee_id': emp_flex_std.id,
-            'resource_calendar_id': flexible_calendar.id,
+            'resource_calendar_id': False,
+            'hours_per_week': 21,
+            'hours_per_day': 3,
             'date_version': datetime(2025, 9, 1),
             'contract_date_start': datetime(2025, 9, 1),
             'contract_date_end': datetime(2025, 9, 15),
@@ -242,7 +230,9 @@ class TestWorkEntry(TestWorkEntryBase):
         },
         {
             'employee_id': emp_std_flex.id,
-            'resource_calendar_id': flexible_calendar.id,
+            'resource_calendar_id': False,
+            'hours_per_week': 21,
+            'hours_per_day': 3,
             'date_version': datetime(2025, 9, 16),
             'contract_date_start': datetime(2025, 9, 16),
             'contract_date_end': datetime(2025, 9, 30),
@@ -253,6 +243,8 @@ class TestWorkEntry(TestWorkEntryBase):
         {
             'employee_id': emp_fullyflex_std.id,
             'resource_calendar_id': False,
+            'hours_per_week': 0,
+            'hours_per_day': 0,
             'date_version': datetime(2025, 9, 1),
             'contract_date_start': datetime(2025, 9, 1),
             'contract_date_end': datetime(2025, 9, 15),
@@ -283,6 +275,8 @@ class TestWorkEntry(TestWorkEntryBase):
         {
             'employee_id': emp_std_fullyflex.id,
             'resource_calendar_id': False,
+            'hours_per_week': 0,
+            'hours_per_day': 0,
             'date_version': datetime(2025, 9, 16),
             'contract_date_start': datetime(2025, 9, 16),
             'contract_date_end': datetime(2025, 9, 30),

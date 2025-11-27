@@ -144,7 +144,7 @@ class TestResMixin(TestResourceCommon):
             self.datetime_tz(2018, 4, 6, 16, 0, 0, tzinfo=self.john.tz),
         )[self.jean.id]
         # still showing as 5 days because of rounding, but we see only 39 hours
-        self.assertEqual(data, {'days': 4.875, 'hours': 39})
+        self.assertEqual(data, {'days': 5, 'hours': 39})
 
         # Looking at John's calendar
 
@@ -154,7 +154,7 @@ class TestResMixin(TestResourceCommon):
             self.datetime_tz(2018, 4, 2, 0, 0, 0, tzinfo=self.jean.tz),
             self.datetime_tz(2018, 4, 6, 23, 0, 0, tzinfo=self.jean.tz),
         )[self.john.id]
-        self.assertEqual(data, {'days': 1.417, 'hours': 13})
+        self.assertEqual(data, {'days': 1.5, 'hours': 13})
 
         # Viewing it as Patel
         # Views from 2018/04/01 11:00:00 to 2018/04/06 10:00:00
@@ -162,7 +162,7 @@ class TestResMixin(TestResourceCommon):
             self.datetime_tz(2018, 4, 2, 0, 0, 0, tzinfo=self.patel.tz),
             self.datetime_tz(2018, 4, 6, 23, 0, 0, tzinfo=self.patel.tz),
         )[self.john.id]
-        self.assertEqual(data, {'days': 1.167, 'hours': 10})
+        self.assertEqual(data, {'days': 1.5, 'hours': 10})
 
         # Viewing it as John
         data = self.john._get_work_days_data_batch(
@@ -308,7 +308,7 @@ class TestResMixin(TestResourceCommon):
             self.datetime_tz(2018, 4, 9, 0, 0, 0, tzinfo=self.john.tz),
             self.datetime_tz(2018, 4, 13, 23, 59, 59, tzinfo=self.john.tz),
         )[self.john.id]
-        self.assertEqual(data, {'days': 0.958, 'hours': 10})
+        self.assertEqual(data, {'days': 1, 'hours': 10})
 
         # half days
         leave = self.env['resource.calendar.leaves'].create({
@@ -357,7 +357,7 @@ class TestResMixin(TestResourceCommon):
             self.datetime_tz(2018, 4, 2, 0, 0, 0, tzinfo=self.jean.tz),
             self.datetime_tz(2018, 4, 6, 23, 0, 0, tzinfo=self.jean.tz),
         )[self.jean.id]
-        self.assertEqual(data['days'], 0)
+        self.assertEqual(data['days'], 0.5)
         self.assertAlmostEqual(data['hours'], 0, 2)
 
         leave.unlink()

@@ -111,19 +111,13 @@ class TestHrAttendanceOvertime(HttpCase):
             'contract_date_start': date(2030, 1, 1),
         })
 
-        cls.calendar_flex_40h = cls.env['resource.calendar'].create({
-            'name': 'Flexible 40 hours/week',
-            'company_id': cls.company.id,
-            'hours_per_day': 8,
-            'flexible_hours': True,
-            'full_time_required_hours': 40,
-        })
-
         cls.flexible_employee = cls.env['hr.employee'].create({
             'name': 'Flexi',
             'company_id': cls.company.id,
             'tz': 'UTC',
-            'resource_calendar_id': cls.calendar_flex_40h.id,
+            'resource_calendar_id': False,
+            'hours_per_week': 40,
+            'hours_per_day': 8,
             'date_version': date(2020, 1, 1),
             'contract_date_start': date(2020, 1, 1),
             'ruleset_id': cls.ruleset.id
@@ -583,7 +577,7 @@ class TestHrAttendanceOvertime(HttpCase):
             'auto_check_out_tolerance': 1
         })
         self.jpn_employee.resource_calendar_id.tz = 'Asia/Tokyo'  # UTC+9
-        self.jpn_employee.resource_calendar_id.attendance_ids.filtered(lambda a: a.dayofweek == "4" and a.day_period in ["lunch", "afternoon"]).unlink()
+        self.jpn_employee.resource_calendar_id.attendance_ids.filtered(lambda a: a.dayofweek == "4" and a.day_period == "afternoon").unlink()
 
         attendances_jpn = self.env['hr.attendance'].create([
             {
@@ -625,35 +619,6 @@ class TestHrAttendanceOvertime(HttpCase):
             Attendance._cron_auto_check_out()
             self.assertEqual(morning.worked_hours + afternoon.worked_hours, 9)  # 8 hours from calendar's attendances + 1 hour of tolerance
             self.assertEqual(afternoon.check_out, datetime(2024, 1, 1, 18, 0))
-
-    def test_auto_check_out_two_weeks_calendar(self):
-        """Test case: two weeks calendar with different attendances depending on the week. No morning attendance on
-        wednesday of the first week."""
-        Attendance = self.env['hr.attendance']
-        self.company.write({
-            'auto_check_out': True,
-            'auto_check_out_tolerance': 0
-        })
-        self.employee.resource_calendar_id.switch_calendar_type()
-        self.employee.resource_calendar_id.attendance_ids.search([("dayofweek", "=", "2"), ("week_type", '=', '0'), ("day_period", "in", ["morning", "lunch"])]).unlink()
-
-        with freeze_time("2025-03-05 22:00:00"):
-            att = Attendance.create({
-                'employee_id': self.employee.id,
-                'check_in': datetime(2025, 3, 5, 8, 0)
-            })
-            Attendance._cron_auto_check_out()
-            self.assertEqual(att.worked_hours, 4)
-            self.assertEqual(att.check_out, datetime(2025, 3, 5, 12, 0))
-
-        with freeze_time("2025-03-12 22:00:00"):
-            att = Attendance.create({
-                'employee_id': self.employee.id,
-                'check_in': datetime(2025, 3, 12, 8, 0),
-            })
-            Attendance._cron_auto_check_out()
-            self.assertEqual(att.worked_hours, 8)
-            self.assertEqual(att.check_out, datetime(2025, 3, 12, 17, 0))
 
     # @freeze_time("2024-02-01 14:00:00")
     # def test_absence_management(self):
@@ -817,7 +782,11 @@ class TestHrAttendanceOvertime(HttpCase):
         Fully flexible resources should not have any overtime. """
 
         # take the flexible resource and set the resource calendar to a fully flexible one
-        self.flexible_employee.resource_calendar_id = False
+        self.flexible_employee.write({
+            'resource_calendar_id': False,
+            'hours_per_week': 0,
+            'hours_per_day': 0,
+        })
 
         # 1) 8:00 - 16:00 should contain 0 hours of overtime
         attendance = self.env['hr.attendance'].create({

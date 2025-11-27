@@ -87,21 +87,18 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'company_id': False,
             'attendance_ids': [(5, 0, 0),
                 ## Hours Per Week: 33, Avg hours_per_day = 6.6, 75% = 4.95
-                (0, 0, {'name': 'Monday Morning', 'dayofweek': '0', 'hour_from': 8, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Monday Lunch', 'dayofweek': '0', 'hour_from': 12, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Monday Afternoon', 'dayofweek': '0', 'hour_from': 13, 'hour_to': 17.6, 'day_period': 'afternoon'}),
+                (0, 0, {'dayofweek': '0', 'hour_from': 8, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '0', 'hour_from': 13, 'hour_to': 17.6}),
                 ## For a single period day, an attendance is considered a full day if hours are more than 75% of avg hours per day
-                (0, 0, {'name': 'Tuesday Afternoon', 'dayofweek': '1', 'hour_from': 14, 'hour_to': 19.6, 'day_period': 'afternoon'}),
+                (0, 0, {'dayofweek': '1', 'hour_from': 14, 'hour_to': 19.6}),
 
-                (0, 0, {'name': 'Wednesday Morning', 'dayofweek': '2', 'hour_from': 6, 'hour_to': 10, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Wednesday Lunch', 'dayofweek': '2', 'hour_from': 10, 'hour_to': 11, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Wednesday Afternoon', 'dayofweek': '2', 'hour_from': 11, 'hour_to': 15.6, 'day_period': 'afternoon'}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 6, 'hour_to': 10}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 11, 'hour_to': 15.6}),
 
-                (0, 0, {'name': 'Thursday Morning', 'dayofweek': '3', 'hour_from': 7, 'hour_to': 10, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Thursday Lunch', 'dayofweek': '3', 'hour_from': 10, 'hour_to': 11, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Thursday Afternoon', 'dayofweek': '3', 'hour_from': 11, 'hour_to': 14.6, 'day_period': 'afternoon'}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 7, 'hour_to': 10}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 11, 'hour_to': 14.6}),
                 ## Normal Half-Day since it doesn't exceed 75% of average hours per day
-                (0, 0, {'name': 'Friday Morning', 'dayofweek': '4', 'hour_from': 8, 'hour_to': 11.6, 'day_period': 'morning'}),
+                (0, 0, {'dayofweek': '4', 'hour_from': 8, 'hour_to': 11.6}),
             ],
         })
 
@@ -379,19 +376,15 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'name': 'Monday Morning Else Full Time 38h/week',
             'hours_per_day': 7.6,
             'attendance_ids': [
-                (0, 0, {'name': 'Monday Morning', 'dayofweek': '0', 'hour_from': 8.5, 'hour_to': 12.5, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Tuesday Morning', 'dayofweek': '1', 'hour_from': 8.5, 'hour_to': 12.5, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Tuesday Lunch', 'dayofweek': '1', 'hour_from': 12.5, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Tuesday Afternoon', 'dayofweek': '1', 'hour_from': 13, 'hour_to': 17.5, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Wednesday Morning', 'dayofweek': '2', 'hour_from': 8.5, 'hour_to': 12.5, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Wednesday Lunch', 'dayofweek': '2', 'hour_from': 12.5, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Wednesday Afternoon', 'dayofweek': '2', 'hour_from': 13, 'hour_to': 17.5, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Thursday Morning', 'dayofweek': '3', 'hour_from': 8.5, 'hour_to': 12.5, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Thursday Lunch', 'dayofweek': '3', 'hour_from': 12.5, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Thursday Afternoon', 'dayofweek': '3', 'hour_from': 13, 'hour_to': 17.5, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Friday Morning', 'dayofweek': '4', 'hour_from': 8.5, 'hour_to': 12.5, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Friday Lunch', 'dayofweek': '4', 'hour_from': 12.5, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Friday Afternoon', 'dayofweek': '4', 'hour_from': 13, 'hour_to': 17.5, 'day_period': 'afternoon'})
+                (0, 0, {'dayofweek': '0', 'hour_from': 8.5, 'hour_to': 12.5}),
+                (0, 0, {'dayofweek': '1', 'hour_from': 8.5, 'hour_to': 12.5}),
+                (0, 0, {'dayofweek': '1', 'hour_from': 13, 'hour_to': 17.5}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 8.5, 'hour_to': 12.5}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 13, 'hour_to': 17.5}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 8.5, 'hour_to': 12.5}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 13, 'hour_to': 17.5}),
+                (0, 0, {'dayofweek': '4', 'hour_from': 8.5, 'hour_to': 12.5}),
+                (0, 0, {'dayofweek': '4', 'hour_from': 13, 'hour_to': 17.5})
             ],
         })
         employee = self.employee_emp
@@ -446,16 +439,16 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'name': 'Full Time 24h/8day',
             'hours_per_day': 24,
             'attendance_ids': [
-                (0, 0, {'name': 'Monday Morning', 'dayofweek': '0', 'hour_from': 0, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Monday Afternoon', 'dayofweek': '0', 'hour_from': 12, 'hour_to': 24, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Tuesday Morning', 'dayofweek': '1', 'hour_from': 0, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Tuesday Afternoon', 'dayofweek': '1', 'hour_from': 12, 'hour_to': 24, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Wednesday Morning', 'dayofweek': '2', 'hour_from': 0, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Wednesday Afternoon', 'dayofweek': '2', 'hour_from': 12, 'hour_to': 24, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Thursday Morning', 'dayofweek': '3', 'hour_from': 0, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Thursday Afternoon', 'dayofweek': '3', 'hour_from': 12, 'hour_to': 24, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Friday Morning', 'dayofweek': '4', 'hour_from': 0, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Friday Afternoon', 'dayofweek': '4', 'hour_from': 12, 'hour_to': 24, 'day_period': 'afternoon'})
+                (0, 0, {'dayofweek': '0', 'hour_from': 0, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '0', 'hour_from': 12, 'hour_to': 24}),
+                (0, 0, {'dayofweek': '1', 'hour_from': 0, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '1', 'hour_from': 12, 'hour_to': 24}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 0, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 12, 'hour_to': 24}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 0, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 12, 'hour_to': 24}),
+                (0, 0, {'dayofweek': '4', 'hour_from': 0, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '4', 'hour_from': 12, 'hour_to': 24})
             ],
         })
         employee = self.employee_emp
@@ -486,10 +479,10 @@ class TestLeaveRequests(TestHrHolidaysCommon):
 
         self.assertAlmostEqual(leave0.number_of_hours, 24, 2)
 
-        calendar.write({
-            'flexible_hours': True,
+        employee.write({
+            'resource_calendar_id': False,
+            'hours_per_week': 40,
             'hours_per_day': 8.0,
-            'full_time_required_hours': 40
         })
 
         leave1 = self.env['hr.leave'].create({
@@ -558,21 +551,16 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'name': 'Classic 40h/week',
             'hours_per_day': 8.0,
             'attendance_ids': [
-                (0, 0, {'name': 'Monday Morning', 'dayofweek': '0', 'hour_from': 8, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Monday Lunch', 'dayofweek': '0', 'hour_from': 12, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Monday Afternoon', 'dayofweek': '0', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Tuesday Morning', 'dayofweek': '1', 'hour_from': 8, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Tuesday Lunch', 'dayofweek': '1', 'hour_from': 12, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Tuesday Afternoon', 'dayofweek': '1', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Wednesday Morning', 'dayofweek': '2', 'hour_from': 8, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Wednesday Lunch', 'dayofweek': '2', 'hour_from': 12, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Wednesday Afternoon', 'dayofweek': '2', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Thursday Morning', 'dayofweek': '3', 'hour_from': 8, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Thursday Lunch', 'dayofweek': '3', 'hour_from': 12, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Thursday Afternoon', 'dayofweek': '3', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'}),
-                (0, 0, {'name': 'Friday Morning', 'dayofweek': '4', 'hour_from': 8, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Friday Lunch', 'dayofweek': '4', 'hour_from': 12, 'hour_to': 13, 'day_period': 'lunch'}),
-                (0, 0, {'name': 'Friday Afternoon', 'dayofweek': '4', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'})
+                (0, 0, {'dayofweek': '0', 'hour_from': 8, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '0', 'hour_from': 13, 'hour_to': 17}),
+                (0, 0, {'dayofweek': '1', 'hour_from': 8, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '1', 'hour_from': 13, 'hour_to': 17}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 8, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 13, 'hour_to': 17}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 8, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '3', 'hour_from': 13, 'hour_to': 17}),
+                (0, 0, {'dayofweek': '4', 'hour_from': 8, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '4', 'hour_from': 13, 'hour_to': 17})
             ],
             'global_leave_ids': [(0, 0, {
                 'name': 'Christmas Time Off',
@@ -933,8 +921,8 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         calendar = self.env['resource.calendar'].create({
             'name': 'Irregular Working Schedule (monday morning - wednesday afternoon)',
             'attendance_ids': [
-                (0, 0, {'name': 'Monday Morning', 'dayofweek': '0', 'hour_from': 8, 'hour_to': 12, 'day_period': 'morning'}),
-                (0, 0, {'name': 'Wednesday Afternoon', 'dayofweek': '2', 'hour_from': 13, 'hour_to': 17, 'day_period': 'afternoon'}),
+                (0, 0, {'dayofweek': '0', 'hour_from': 8, 'hour_to': 12}),
+                (0, 0, {'dayofweek': '2', 'hour_from': 13, 'hour_to': 17}),
             ],
         })
         self.employee_emp.resource_calendar_id = calendar
@@ -1277,13 +1265,11 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         employee = self.employee_emp
 
         # set a flexible working schedule
-        calendar = self.env['resource.calendar'].create({
-            'name': 'Flexible 40h/week',
-            'hours_per_day': 8.0,
-            'full_time_required_hours': 40,
-            'flexible_hours': True,
+        employee.write({
+            'resource_calendar_id': False,
+            'hours_per_week': 40,
+            'hours_per_day': 8
         })
-        employee.resource_calendar_id = calendar
         allocation = self.env['hr.leave.allocation'].create({
             'name': 'Annual Time Off',
             'employee_id': employee.id,
@@ -1549,18 +1535,15 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         self.assertEqual(modified_leave.request_date_to, two_days_after)
 
     def test_public_holiday_in_the_middle_of_flexible_request(self):
-        calendar = self.env['resource.calendar'].create({
-            'name': 'Test calendar',
-            'hours_per_day': 8,
-            'full_time_required_hours': 56,
-            'flexible_hours': True
+        self.employee_emp.write({
+            'resource_calendar_id': False,
+            'hours_per_week': 56,
+            'hours_per_day': 8
         })
-        self.employee_emp.resource_calendar_id = calendar
         # Create a public holiday for the flexible calendar
         self.env['resource.calendar.leaves'].create({
             'date_from': datetime(2022, 3, 11),
             'date_to': datetime(2022, 3, 11, 23, 59, 59),
-            'calendar_id': calendar.id,
         })
 
         leave = self.env['hr.leave'].with_user(self.user_employee_id).create({
@@ -1624,25 +1607,23 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             - Single-day leave that falls entirely on a public holiday: duration should be 0.
             - Leave starting before and ending during a public holiday: only non-overlapping portion counts.
         """
-        calendar = self.env['resource.calendar'].create({
-            'name': 'Test calendar',
+        self.employee_emp.write({
+            'resource_calendar_id': False,
+            'hours_per_week': 56,
             'hours_per_day': 8,
-            'full_time_required_hours': 56,
-            'flexible_hours': True
         })
-        self.employee_emp.resource_calendar_id = calendar
         self.env['resource.calendar.leaves'].create([
             {
                 'date_from': datetime(2022, 3, 8, 0, 0, 0),
                 'date_to': datetime(2022, 3, 10, 23, 59, 59),
-                'calendar_id': calendar.id,
+                'calendar_id': False,
                 'company_id': self.employee_emp.company_id.id,
                 'resource_id': False,
             },
             {
                 'date_from': datetime(2022, 3, 15, 0, 0, 0),
                 'date_to': datetime(2022, 3, 17, 23, 59, 59),
-                'calendar_id': calendar.id,
+                'calendar_id': False,
                 'company_id': self.employee_emp.company_id.id,
                 'resource_id': False,
             }
