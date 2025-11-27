@@ -101,10 +101,8 @@ class WebsiteVisitor(models.Model):
             })
         discuss_channels = self.env['discuss.channel'].create(discuss_channel_vals_list)
         # Open empty channel to allow the operator to start chatting with the visitor
-        Store(bus_channel=self.env.user).add(
-            discuss_channels,
-            extra_fields={"open_chat_window": True},
-        ).bus_send()
+        channel_fields = self.env["discuss.channel"]._store_open_chat_window_fields
+        Store(bus_channel=self.env.user).add(discuss_channels, channel_fields).bus_send()
 
     def _merge_visitor(self, target):
         """ Copy sessions of the secondary visitors to the main partner visitor. """
@@ -126,9 +124,9 @@ class WebsiteVisitor(models.Model):
                 guest_livechats.country_id = visitor_sudo.country_id
         return visitor_id, upsert
 
-    def _get_store_visitor_history_fields(self):
+    def _store_visitor_history_fields(self, res: Store.FieldList):
         if not self:
-            return []
+            return
         self.env.cr.execute(
             """
                 SELECT website_visitor.id AS visitor_id,
@@ -147,18 +145,20 @@ class WebsiteVisitor(models.Model):
                  WHERE website_visitor.id IN %s
               GROUP BY website_visitor.id;
             """,
-            [tuple(self.ids)],
+            [tuple(res.records.ids)],
         )
         results = dict(self.env.cr.fetchall())
         all_track_ids = [track_id for track_list in results.values() for track_id in track_list]
-        return [
-            # sudo: website.track - reading the history of accessible visitor is acceptable
-            Store.Many(
-                "last_track_ids",
-                [Store.One("page_id", ["name"]), "visit_datetime"],
-                value=lambda visitor: self.env["website.track"]
-                .browse(results.get(visitor.id))
-                .with_prefetch(all_track_ids),
-                sudo=True,
-            ),
-        ]
+        tracks_by_visitor = {
+            self.env["website.visitor"].browse(visitor_id): self.env["website.track"]
+            .browse(track_ids)
+            .with_prefetch(all_track_ids)
+            for visitor_id, track_ids in results.items()
+        }
+
+        def track_fields(res: Store.FieldList):
+            res.one("page_id", ["name"])
+            res.attr("visit_datetime")
+
+        # sudo: website.track - reading the history of accessible visitor is acceptable
+        res.many("last_track_ids", track_fields, value=tracks_by_visitor.get, sudo=True)

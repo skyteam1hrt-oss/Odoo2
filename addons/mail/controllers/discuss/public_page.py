@@ -115,7 +115,11 @@ class PublicPageController(http.Controller):
             companyName=request.env.company.name,
             inPublicPage=True,
         )
-        store.add_singleton_values("DiscussApp", {"thread": store.One(channel)})
+
+        def discuss_app_fields(res: Store.FieldList):
+            res.one("thread", request.env["discuss.channel"]._store_defaults, value=channel)
+
+        store.add_singleton_values("DiscussApp", discuss_app_fields)
         return request.render(
             "mail.discuss_public_channel_template",
             {

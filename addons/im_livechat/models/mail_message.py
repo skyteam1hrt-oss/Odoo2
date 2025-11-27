@@ -5,16 +5,19 @@ from odoo.addons.mail.tools.discuss import Store
 class MailMessage(models.Model):
     _inherit = 'mail.message'
 
-    def _to_store_defaults(self, target):
-        return super()._to_store_defaults(target) + ["chatbot_current_step"]
+    def _store_defaults(self, res: Store.FieldList, **kwargs):
+        super()._store_defaults(res, **kwargs)
+        res.attr("chatbot_current_step")
 
-    def _to_store(self, store: Store, fields, **kwargs):
+    def _to_store(self, store: Store, res: Store.FieldList):
         """If we are currently running a chatbot.script, we include the information about
         the chatbot.message related to this mail.message.
         This allows the frontend display to include the additional features
         (e.g: Show additional buttons with the available answers for this step)."""
-        super()._to_store(store, [f for f in fields if f != "chatbot_current_step"], **kwargs)
-        if "chatbot_current_step" not in fields:
+        if add_current_step := "chatbot_current_step" in res:
+            res.remove("chatbot_current_step")
+        super()._to_store(store, res)
+        if not add_current_step:
             return
         channel_messages = self.filtered(lambda message: message.channel_id)
         channel_by_message = channel_messages._record_by_message()
@@ -31,47 +34,49 @@ class MailMessage(models.Model):
                     .search([("mail_message_id", "=", message.id)], limit=1)
                 )
                 if step := chatbot_message.script_step_id:
-                    step_data = {
-                        "id": (step.id, message.id),
-                        "message": message.id,
-                        "scriptStep": Store.One(step, ["id", "message", "step_type"]),
-                        "operatorFound": step.is_forward_operator
-                        and channel.livechat_operator_id != chatbot,
-                    }
-                    if answer := chatbot_message.user_script_answer_id:
-                        step_data["selectedAnswer"] = {
-                            "id": answer.id,
-                            "label": answer.name,
-                        }
-                    if step.step_type in [
-                        "free_input_multi",
-                        "free_input_single",
-                        "question_email",
-                        "question_phone",
-                    ]:
-                        # sudo: chatbot.message - checking the user answer to the step is allowed
-                        user_answer_message = (
-                            self.env["chatbot.message"]
-                            .sudo()
-                            .search(
-                                [
-                                    ("script_step_id", "=", step.id),
-                                    ("id", "!=", chatbot_message.id),
-                                    ("discuss_channel_id", "=", channel.id),
-                                ],
-                                limit=1,
-                            )
-                        )
-                        step_data["rawAnswer"] = [
-                            "markup",
-                            user_answer_message.user_raw_answer,
-                        ]
-                    store.add_model_values("ChatbotStep", step_data)
-                    store.add(
-                        message, {"chatbotStep": {"scriptStep": step.id, "message": message.id}}
-                    )
 
-    def _get_store_partner_name_fields(self):
-        if self.channel_id.channel_type == "livechat":
-            return self.env["res.partner"]._get_store_livechat_username_fields()
-        return super()._get_store_partner_name_fields()
+                    def chatbot_step_fields(
+                        res: Store.FieldList,
+                        chatbot=chatbot,
+                        chatbot_message=chatbot_message,
+                        channel=channel,
+                        message=message,
+                        step=step,
+                    ):
+                        res.attr("id", (step.id, message.id))
+                        res.attr("message", message.id)
+                        res.one("scriptStep", ["message", "step_type"], value=step)
+                        res.attr(
+                            "operatorFound",
+                            step.is_forward_operator and channel.livechat_operator_id != chatbot,
+                        )
+                        if answer := chatbot_message.user_script_answer_id:
+                            res.attr("selectedAnswer", {"id": answer.id, "label": answer.name})
+                        if step.step_type in [
+                            "free_input_multi",
+                            "free_input_single",
+                            "question_email",
+                            "question_phone",
+                        ]:
+                            domain = [
+                                ("script_step_id", "=", step.id),
+                                ("id", "!=", chatbot_message.id),
+                                ("discuss_channel_id", "=", channel.id),
+                            ]
+                            # sudo: chatbot.message - checking the user answer to the step is allowed
+                            user_answer_message = (
+                                self.env["chatbot.message"].sudo().search_fetch(domain, limit=1)
+                            )
+                            res.attr("rawAnswer", user_answer_message.user_raw_answer)
+
+                    def message_fields(res: Store.FieldList, message=message, step=step):
+                        res.attr("chatbotStep", {"scriptStep": step.id, "message": message.id})
+
+                    store.add_model_values("ChatbotStep", chatbot_step_fields)
+                    store.add(message, message_fields)
+
+    def _store_author_dynamic_fields(self, res: Store.FieldList, message):
+        super()._store_author_dynamic_fields(res, message)
+        if message.channel_id.channel_type == "livechat":
+            res.remove("name")
+            self.env["res.partner"]._store_livechat_username_fields(res)

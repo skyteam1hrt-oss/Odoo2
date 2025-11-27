@@ -34,10 +34,7 @@ class ResPartner(models.Model):
     def _get_on_leave_ids(self):
         return self.env['res.users']._get_on_leave_ids(partner=True)
 
-    def _to_store_defaults(self, target):
-        defaults = super()._to_store_defaults(target)
-        if target.is_internal(self.env):
-            defaults.append(
-                Store.One("main_user_id", Store.Many("employee_ids", "leave_date_to"))
-            )
-        return defaults
+    def _store_main_user_fields(self, res: Store.FieldList):
+        super()._store_main_user_fields(res)
+        if res.target.is_internal(self.env):
+            res.many("employee_ids", ["leave_date_to"])

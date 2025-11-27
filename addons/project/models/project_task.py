@@ -2158,7 +2158,7 @@ class ProjectTask(models.Model):
 
     def get_mention_suggestions(self, search, limit=8):
         """Return the 'limit'-first followers of the given task or followers of its project matching
-        a 'search' string as a list of partner data (returned by `_to_store()`).
+        a 'search' string.
         See similar method for all partners `get_mention_suggestions()`.
         """
         self.ensure_one()
@@ -2176,16 +2176,13 @@ class ProjectTask(models.Model):
             & Domain("id", "in", followers.partner_id.ids)
         )
         partners = self.env["res.partner"].sudo()._search_mention_suggestions(domain, limit)
-        return (
-            Store()
-            .add(partners, [
-                "email",
-                "name",
-                *partners._get_store_im_status_fields(),
-                *partners._get_store_mention_fields()
-            ])
-            .get_result()
-        )
+
+        def partner_fields(res: Store.FieldList):
+            res.extend(["email", "name"])
+            self.env["res.partner"]._store_im_status_fields(res)
+            self.env["res.partner"]._store_mention_fields(res)
+
+        return Store().add(partners, partner_fields).get_result()
 
     @api.model
     def get_import_templates(self):

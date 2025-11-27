@@ -77,9 +77,9 @@ class MailCannedResponse(models.Model):
                 if delete:
                     store.delete(canned_response)
                 else:
-                    store.add(canned_response)
+                    store.add(canned_response, self.env["mail.canned.response"]._store_defaults)
             for store in stores:
                 store.bus_send()
 
-    def _to_store_defaults(self, target):
-        return ["source", "substitution"]
+    def _store_defaults(self, res: Store.FieldList):
+        res.extend(["source", "substitution"])

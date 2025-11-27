@@ -53,8 +53,11 @@ class WebclientController(ThreadController):
     def _process_request_for_all(self, store: Store, name, params):
         if name == "init_messaging":
             if not request.env.user._is_public():
-                user = request.env.user.sudo(False)
-                user._init_messaging(store)
+                # sudo: bus.bus: reading non-sensitive last id
+                bus_last_id = request.env["bus.bus"].sudo()._bus_last_id()
+                store.add_global_values(
+                    lambda res: self._store_init_messaging_global_fields(res, bus_last_id),
+                )
         if name == "mail.thread":
             thread = self._get_thread_with_access(
                 params["thread_model"],
@@ -62,12 +65,16 @@ class WebclientController(ThreadController):
                 mode="read",
                 **params.get("access_params", {}),
             )
+            thread_class = request.env[params["thread_model"]]
             if not thread:
-                thread = request.env[params["thread_model"]].browse(params["thread_id"])
-                fields = {"hasReadAccess": False, "hasWriteAccess": False}
+                thread = thread_class.browse(params["thread_id"])
+                thread_fields = {"hasReadAccess": False, "hasWriteAccess": False}
             else:
-                fields = thread._get_store_thread_fields(store.target, params["request_list"])
-            store.add(thread, fields, as_thread=True)
+
+                def thread_fields(res: Store.FieldList):
+                    thread_class._store_thread_fields(res, params["request_list"])
+
+            store.add(thread, thread_fields, as_thread=True)
 
     @classmethod
     def _process_request_for_logged_in_user(self, store: Store, name, params):
@@ -82,7 +89,10 @@ class WebclientController(ThreadController):
             # sudo as to not check ACL, which is far too costly
             # sudo: mail.notification - return only failures of current user as author
             notifications = request.env["mail.notification"].sudo().search(domain, limit=100)
-            notifications.mail_message_id._message_notifications_to_store(store)
+            store.add(
+                notifications.mail_message_id,
+                request.env["mail.message"]._store_notification_fields,
+            )
 
     @classmethod
     def _process_request_for_internal_user(self, store: Store, name, params):
@@ -101,7 +111,10 @@ class WebclientController(ThreadController):
                 ("create_uid", "=", request.env.user.id),
                 ("group_ids", "in", request.env.user.all_group_ids.ids),
             ]
-            store.add(request.env["mail.canned.response"].search(domain))
+            store.add(
+                request.env["mail.canned.response"].search(domain),
+                request.env["mail.canned.response"]._store_defaults,
+            )
         if name == "avatar_card":
             record_id, model = params.get("id"), params.get("model")
             if not record_id or model not in ("res.users", "res.partner"):
@@ -110,5 +123,30 @@ class WebclientController(ThreadController):
                 "active_test": False,
                 "allowed_company_ids": request.env.user._get_company_ids(),
             }
-            record = request.env[model].with_context(**context).search([("id", "=", record_id)])
-            store.add(record, record._get_store_avatar_card_fields(store.target))
+            model_class = request.env[model]
+            record = model_class.with_context(**context).search([("id", "=", record_id)])
+            store.add(record, model_class._store_avatar_card_fields)
+
+    @classmethod
+    def _store_init_messaging_global_fields(cls, res: Store.FieldList, bus_last_id):
+        user = request.env.user.sudo(False)
+        res.attr(
+            "inbox",
+            {
+                "counter": user.partner_id._get_needaction_count(),
+                "counter_bus_id": bus_last_id,
+                "id": "inbox",
+                "model": "mail.box",
+            },
+        )
+        res.attr(
+            "starred",
+            {
+                "counter": request.env["mail.message"].search_count(
+                    [("starred_partner_ids", "in", user.partner_id.ids)],
+                ),
+                "counter_bus_id": bus_last_id,
+                "id": "starred",
+                "model": "mail.box",
+            },
+        )
