@@ -2908,3 +2908,16 @@ class TestStockValuation(TestStockValuationCommon):
                 {'account_id': self.account_expense.id, 'credit': 0.0, 'debit': 600.0},
             ]
         )
+
+    def test_product_value_details_computation_with_move_zero_quantity(self):
+        """Test that the current value details are computed when the move quantity is zero."""
+        move = self._make_in_move(self.product_avco, 0.0)
+        self.assertEqual(move.quantity, 0.0)
+
+        product_value = self.env['product.value'].create({
+            'move_id': move.id,
+            'value': move.value_manual,
+        })
+        product_value_form = Form(product_value)
+
+        self.assertEqual(product_value_form.current_value_details, 'For 0.0 Units (0.0 per Units)')
