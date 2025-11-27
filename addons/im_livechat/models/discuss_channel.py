@@ -190,20 +190,21 @@ class DiscussChannel(models.Model):
     )
 
     def write(self, vals):
-        if "livechat_status" not in vals:
+        if "livechat_status" not in vals and "livechat_expertise_ids" not in vals:
             return super().write(vals)
-        needing_help_before = self.filtered(lambda c: c.livechat_status == "need_help")
+        need_help_before = self.filtered(lambda c: c.livechat_status == "need_help")
         result = super().write(vals)
-        needing_help_after = self.filtered(lambda c: c.livechat_status == "need_help")
-        if needing_help_before != needing_help_after:
-            self.env.ref("im_livechat.im_livechat_group_user")._bus_send(
-                "im_livechat.looking_for_help/update",
-                {
-                    "added_channel_ids": (needing_help_after - needing_help_before).ids,
-                    "removed_channel_ids": (needing_help_before - needing_help_after).ids,
-                },
-                subchannel="LOOKING_FOR_HELP",
-            )
+        need_help_after = self.filtered(lambda c: c.livechat_status == "need_help")
+        store = Store(
+            bus_channel=self.env.ref("im_livechat.im_livechat_group_user"),
+            bus_subchannel="LOOKING_FOR_HELP",
+        )
+        added_need_help = need_help_after - need_help_before
+        removed_need_help = need_help_before - need_help_after
+        store.add(added_need_help).add(removed_need_help, ["livechat_status"])
+        if "livechat_expertise_ids" in vals:
+            store.add(self, Store.Many("livechat_expertise_ids"))
+        store.bus_send()
         return result
 
     @api.depends("livechat_end_dt")

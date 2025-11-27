@@ -53,8 +53,13 @@ const discussChannelPatch = {
                     }
                 }
             }
-            this.store.env.services["mail.out_of_focus"].notify(message, this.thread);
+            if (this.callOutOfFocusNotify) {
+                this.store.env.services["mail.out_of_focus"].notify(message, this.thread);
+            }
         }
+    },
+    get callOutOfFocusNotify() {
+        return true;
     },
     /** @override */
     openChannel() {
