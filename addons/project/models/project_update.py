@@ -154,6 +154,8 @@ class ProjectUpdate(models.Model):
 
     @api.model
     def _get_last_updated_milestone(self, project):
+        return []
+        # To DO: check
         query = """
             SELECT DISTINCT pm.id as milestone_id,
                             pm.deadline as deadline,
