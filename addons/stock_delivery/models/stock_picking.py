@@ -31,6 +31,14 @@ class StockPicking(models.Model):
     destination_country_code = fields.Char(related='partner_id.country_id.code', string="Destination Country")
     integration_level = fields.Selection(related='carrier_id.integration_level')
 
+    display_collect_delivery_payment_action = fields.Boolean(
+        compute='_compute_display_collect_delivery_payment_action'
+    )
+    order_amount_at_delivery = fields.Monetary(
+        related='sale_id.amount_at_delivery', currency_field='order_currency_id'
+    )
+    order_currency_id = fields.Many2one(related='sale_id.currency_id')
+
     @api.depends('partner_id', 'carrier_id.max_weight', 'carrier_id.max_volume', 'carrier_id.must_have_tag_ids', 'carrier_id.excluded_tag_ids', 'move_ids.product_id.product_tag_ids', 'move_ids.product_id.weight', 'move_ids.product_id.volume')
     def _compute_allowed_carrier_ids(self):
         for picking in self:
@@ -56,6 +64,18 @@ class StockPicking(models.Model):
                 picking.return_label_ids = self.env['ir.attachment'].search([('res_model', '=', 'stock.picking'), ('res_id', '=', picking.id), ('name', '=like', '%s%%' % picking.carrier_id.get_return_label_prefix())])
             else:
                 picking.return_label_ids = False
+
+    def _compute_display_collect_delivery_payment_action(self):
+        for picking in self:
+            picking.display_collect_delivery_payment_action = (
+                self.sale_id.has_pending_delivery_payment
+                and self.location_dest_id.usage == 'customer'
+            )
+
+    def action_collect_delivery_payment(self):
+        action = self.sale_id.action_collect_delivery_payment()
+        self.message_post(body=self.env._("Payment collected on delivery."))
+        return action
 
     def get_multiple_carrier_tracking(self):
         self.ensure_one()

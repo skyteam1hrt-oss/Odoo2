@@ -4,6 +4,7 @@ import json
 
 from odoo import models
 from odoo.exceptions import ValidationError
+from odoo.fields import Domain
 from odoo.http import request
 
 
@@ -34,6 +35,11 @@ class SaleOrder(models.Model):
                 order.partner_id, delivery=order.warehouse_id.partner_id
             )
         super(SaleOrder, self - in_store_orders)._compute_fiscal_position_id()
+
+    def _get_payment_methods_at_delivery_domain(self):
+        return super()._get_payment_methods_at_delivery_domain() | Domain(
+            'code', '=', 'pay_on_site'
+        )
 
     def _set_delivery_method(self, delivery_method, rate=None):
         """Override of `website_sale` to recompute warehouse and fiscal position when a new
