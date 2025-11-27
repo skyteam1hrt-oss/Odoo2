@@ -2,8 +2,15 @@ import { Component, useEffect, useRef } from "@odoo/owl";
 import { CenteredIcon } from "@point_of_sale/app/components/centered_icon/centered_icon";
 import { Orderline } from "@point_of_sale/app/components/orderline/orderline";
 import { formatCurrency } from "@web/core/currency";
+<<<<<<< 2a4177b6d54cb3e2037cc8716604534e5af62a15
 import { _t } from "@web/core/l10n/translation";
 import { BadgeTag } from "@web/core/tags_list/badge_tag";
+||||||| 7f7ca3cf704329f30bf4bb0bffb1736e28921c21
+import { _t } from "@web/core/l10n/translation";
+import { TagsList } from "@web/core/tags_list/tags_list";
+=======
+import { TagsList } from "@web/core/tags_list/tags_list";
+>>>>>>> 0fca17f0a7d82a666ee58900a6ccfbcb9970386b
 
 // This methods is service-less, see PoS knowledges for more information
 export class OrderDisplay extends Component {
@@ -29,10 +36,6 @@ export class OrderDisplay extends Component {
 
     formatCurrency(amount) {
         return formatCurrency(amount, this.order.currency.id);
-    }
-
-    emptyCartText() {
-        return _t("Start adding products");
     }
 
     get comboSortedLines() {
