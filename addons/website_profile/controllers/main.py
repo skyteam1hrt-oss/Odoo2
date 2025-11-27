@@ -112,8 +112,13 @@ class WebsiteProfile(http.Controller):
             values = self._prepare_user_values(searches=kwargs, user=user, is_public_user=False)
         else:
             values = self._prepare_user_values(searches=kwargs)
+        if 'user' in locals() and user:
+            partner = user.partner_id
+        else:
+            partner = request.env.user.partner_id
         values.update({
             'email_required': kwargs.get('email_required'),
+            'country_editable': bool(partner.can_edit_vat()),
             'countries': countries,
             'url_param': kwargs.get('url_param'),
         })
