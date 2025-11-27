@@ -1,20 +1,15 @@
-import {
-    BaseOptionComponent,
-    useDomState,
-    SPECIAL_BLOCKQUOTE_SELECTOR,
-} from "@html_builder/core/utils";
-
+import { BaseOptionComponent, useDomState } from "@html_builder/core/utils";
 import { isImageSupportedForStyle } from "@html_builder/plugins/image/replace_media_option";
+import { registry } from "@web/core/registry";
 
 /**
  * @typedef {((el: HTMLElement) => Promise<boolean>)[]} hover_effect_allowed_predicates
  */
 
 export class AnimateOption extends BaseOptionComponent {
+    static id = "animate_option";
     static template = "website.AnimateOption";
     static dependencies = ["animateOption"];
-    static selector = ".o_animable, section .row > div, img, .fa, .btn";
-    static exclude = `[data-oe-xpath], .o_not-animable, .s_col_no_resize.row > div, .s_col_no_resize, .s_social_media i.fa, .s_share i.fa, ${SPECIAL_BLOCKQUOTE_SELECTOR}`;
     static props = {
         requireAnimation: { type: Boolean, optional: true },
         slots: { type: Object, optional: true },
@@ -87,3 +82,5 @@ export class AnimateOption extends BaseOptionComponent {
         return settledProms.length && settledProms.every(Boolean);
     }
 }
+
+registry.category("builder-options").add(AnimateOption.id, AnimateOption);

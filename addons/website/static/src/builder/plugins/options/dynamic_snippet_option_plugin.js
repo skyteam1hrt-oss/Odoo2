@@ -1,6 +1,4 @@
-import { SNIPPET_SPECIFIC_END } from "@html_builder/utils/option_sequence";
 import { Plugin } from "@html_editor/plugin";
-import { withSequence } from "@html_editor/utils/resource";
 import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
 import { Cache } from "@web/core/utils/cache";
@@ -48,8 +46,7 @@ import { BuilderAction } from "@html_builder/core/builder_action";
  * }) => void)[]} dynamic_snippet_template_updated
  */
 
-export const DYNAMIC_SNIPPET = SNIPPET_SPECIFIC_END;
-
+// TODO DUAU: also define constant for the DynamicSnippetOption
 export class DynamicSnippetOptionPlugin extends Plugin {
     static id = "dynamicSnippetOption";
     static shared = [
@@ -73,7 +70,6 @@ export class DynamicSnippetOptionPlugin extends Plugin {
     fetchedDynamicFilterTemplates = [];
     /** @type {import("plugins").WebsiteResources} */
     resources = {
-        builder_options: [withSequence(DYNAMIC_SNIPPET, DynamicSnippetOption)],
         builder_actions: {
             DynamicFilterAction,
             DynamicSnippetTemplateAction,

@@ -59,6 +59,11 @@
             <ecomm_categories_showcase_option
                 template="website.EcommCategoriesShowcaseOption"
                 selector=".s_ecomm_categories_showcase"/>
+            <!-- 31 -->
+            <base_website_background_option
+                t-att-selector="blockquoteParentHandlers"
+                t-att-applyTo="blockquoteDisableWidthApplyTo"
+                props='{"withColors": true,"withImages": true, "withShapes": true, "withColorCombinations": true}'/>
             <!-- 32 -->
             <website_background_carousel_option
                 selector="section"
@@ -113,9 +118,17 @@
                 selector=".s_image_gallery img, .s_carousel .carousel-item, .s_quotes_carousel .carousel-item, .s_carousel_intro .carousel-item, .s_carousel_cards .carousel-item"/>
             <!-- 53 -->
             <google_maps_option selector=".s_google_map"/>
+            <!-- 54 -->
             <image_gallery_images_option template="website.ImageGalleryImagesOption" selector=".s_image_gallery"/>
             <!-- 55 -->
             <map_option template="website.mapOption" selector=".s_map"/>
+            <!-- 56 -->
+            <base_blockquote_option selector=".s_blockquote" t-att-exclude="specialBlockquoteSelector"/>
+            <!-- 57 -->
+            <base_blockquote_option
+                t-att-selector="blockquoteParentHandlers"
+                t-att-applyTo="blockquoteDisableWidthApplyTo"
+                props='{"disableWidth": true}'/>
             <!-- 58 -->
             <website_background_process_step_option selector=".s_process_step .s_process_step_number"/>
             <!-- 59 -->
@@ -129,10 +142,17 @@
             <!-- 63 -->
             <table_of_content_navbar_option template="website.TableOfContentNavbarOption" selector=".s_table_of_content_navbar_wrap"/>
             <!-- 64 -->
-            <!-- TODO DUAU: check how we should implement it -->
-            <!-- <card_option template="website.CardOption" selector=".s_card"/> -->
+            <base_card_option selector=".s_card" t-attf-exclude="div:is({{cardParentHandlers}}) > .s_card"/>
             <!-- 65 -->
-            <!-- <card_without_width_option template="website.CardWithoutWidthOption" selector=".s_card"/> -->
+            <base_card_option
+                t-att-selector="cardParentHandlers"
+                t-att-applyTo="cardDisableWidthApplyTo"
+                props='{"disableWidth": true}'/>
+            <!-- 66 -->
+            <base_website_background_option
+                t-att-selector="cardParentHandlers"
+                t-att-applyTo="websiteBgApplyTo"
+                props='{"withColors": true, "withImages": true, "withShapes": true, "withColorCombinations": true}'/>
             <!-- 67 -->
             <carousel_cards_item_option selector=".s_carousel_cards_item" applyTo=":scope > .s_carousel_cards_card"/>
             <!-- 68 -->
@@ -145,9 +165,9 @@
             <popup_option template="website.PopupOption" selector=".s_popup"/>
             <!-- 70 -->
             <switchable_views
-            selector=".o_portal_wrap"
-            groups='["website.group_website_designer"]'
-            editableOnly="false"/>
+                selector=".o_portal_wrap"
+                groups='["website.group_website_designer"]'
+                editableOnly="false"/>
             <!-- 71 -->
             <dot_color_option template="website.DotColorOption" selector=".s_timeline_images .s_timeline_images_row"/>
         </xpath>
@@ -171,10 +191,6 @@
                 selector=".s_ecomm_categories_showcase_block"/>
             <!-- 112 -->
             <timeline_option template="website.TimelineOption" selector=".s_timeline"/>
-            <!-- 161 -->
-            <dot_lines_color_option
-                template="website.DotLinesColorOption"
-                selector=".s_timeline"/>
             <!-- 113 -->
             <website_background_bg_color_image_option
                 selector="section, .carousel-item, .s_masonry_block .row > div, .s_color_blocks_2 .row > div, .parallax, .s_text_cover .row > .o_not_editable, .s_website_form_cover .row > .o_not_editable, .s_split_intro .row > .o_not_editable, .s_bento_grid .row > div, .s_banner_categories .row > div, .s_ecomm_categories_showcase_block"
@@ -182,9 +198,9 @@
             <!-- 114 -->
             <website_background_bg_color_option
                 selector="section .row > div, .s_text_highlight, .s_mega_menu_thumbnails_footer, .s_hr, .s_cta_badge"
-                t-att-exclude="'.s_col_no_bgcolor, .s_col_no_bgcolor.row > div, .s_masonry_block .row > div, .s_color_blocks_2 .row > div, .s_image_gallery .row > div, .s_text_cover .row > .o_not_editable, [data-snippet] :not(.oe_structure) > .s_hr,' + cardParentHandlers + ', .s_website_form_cover .row > .o_not_editable, .s_bento_grid .row > div, .s_banner_categories .row > div, ' + blockquotesParentHandlers"/>
+                t-att-exclude="'.s_col_no_bgcolor, .s_col_no_bgcolor.row > div, .s_masonry_block .row > div, .s_color_blocks_2 .row > div, .s_image_gallery .row > div, .s_text_cover .row > .o_not_editable, [data-snippet] :not(.oe_structure) > .s_hr,' + cardParentHandlers + ', .s_website_form_cover .row > .o_not_editable, .s_bento_grid .row > div, .s_banner_categories .row > div, ' + blockquoteParentHandlers"/>
             <!-- 115 -->
-            <website_background_only_bg_image_option t-att-selector="'baseOnlyBgImageSelector'"/>
+            <website_background_only_bg_image_option t-att-selector="baseOnlyBgImageSelector"/>
             <!-- 116 -->
             <bento_border_option template="html_builder.BentoBorderOption" selector=".s_bento_banner section[data-name='Card'], .s_bento_block_card"/>
             <!-- 117 -->
@@ -202,7 +218,7 @@
             <border_option
                 template="website.BorderOption"
                 selector="section .row > div, section:has(.s_carousel_cards)"
-                t-att-exclude="'.s_col_no_bgcolor, .s_col_no_bgcolor.row > div, .s_image_gallery .row > div, .s_masonry_block .s_col_no_resize, .s_text_cover .row > .o_not_editable, ' + cardParentHandlers + ', ' + blockquotesParentHandlers"/>
+                t-att-exclude="'.s_col_no_bgcolor, .s_col_no_bgcolor.row > div, .s_image_gallery .row > div, .s_masonry_block .s_col_no_resize, .s_text_cover .row > .o_not_editable, ' + cardParentHandlers + ', ' + blockquoteParentHandlers"/>
             <!-- 121 -->
             <website_vertical_alignment_option
                 template="html_builder.VerticalAlignmentOption"
@@ -325,10 +341,24 @@
                 template="website.CarouselSlidesOption"
                 selector=".carousel .carousel-item"
                 exclude=".s_image_gallery .carousel-item"/>
+            <!-- 149 -->
+            <dynamic_snippet_option selector=".s_dynamic_snippet"/>
+            <!-- 150 -->
+            <dynamic_snippet_carousel_option selector=".s_dynamic_snippet_carousel"/>
             <!-- 151 -->
             <image_gallery_option selector=".s_image_gallery"/>
             <!-- 152 -->
             <instagram_option template="website.InstagramOption" selector = ".s_instagram_page"/>
+            <!-- 153 -->
+            <nav_tabs_style_option
+                template="website.NavTabsStyleOption"
+                selector=".s_tabs"
+                applyTo=".s_tabs_main"/>
+            <!-- 154 -->
+            <nav_tabs_images_style_option
+                template="website.NavTabsImagesStyleOption"
+                selector=".s_tabs_images"
+                applyTo=".s_tabs_main"/>
             <!-- 155 -->
             <price_list_boxed_description_option template="website.PriceListBoxedDescriptionOption" selector=".s_pricelist_boxed"/>
             <!-- 156 -->
@@ -348,6 +378,10 @@
                 template="website.PopupCookiesOption"
                 selector=".s_popup#website_cookies_bar"
                 applyTo=".modal"/>
+            <!-- 161 -->
+            <dot_lines_color_option
+                template="website.DotLinesColorOption"
+                selector=".s_timeline"/>
         </xpath>
         <!-- 166 -->
         <xpath expr="//badge_option" position="before">
@@ -358,6 +392,17 @@
             <grid_image_option selector="img"/>
         </xpath>
         <xpath expr="//vertical_justify_option" position="after">
+            <!-- 171 -->
+            <animate_option
+                selector=".o_animable, section .row > div, img, .fa, .btn"
+                t-att-exclude="'[data-oe-xpath], .o_not-animable, .s_col_no_resize.row > div, .s_col_no_resize, .s_social_media i.fa, .s_share i.fa, ' + specialBlockquoteSelector"/>
+            <!-- 173 -->
+            <visibility_option selector="section, .s_hr"/>
+            <!-- 174 -->
+            <device_visibility_option
+                template="website.DeviceVisibilityOption"
+                t-att-selector="deviceVisibilityOptionSelector"
+                exclude=".s_col_no_resize.row > div, .s_masonry_block .s_col_no_resize"/>
             <!-- 176 -->
             <floating_blocks_option
                 template="website.FloatingBlocksOption"

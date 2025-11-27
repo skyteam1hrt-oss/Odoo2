@@ -620,7 +620,7 @@ export class BuilderOptionsPlugin extends Plugin {
             applyTo,
             editableOnly,
             groups,
-            props,
+            props: { ...(OptionClass.props || {}), ...props },
         });
     }
 

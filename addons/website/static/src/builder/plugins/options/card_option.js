@@ -1,13 +1,10 @@
-import {
-    BaseOptionComponent,
-    useGetItemValue,
-    CARD_PARENT_HANDLERS,
-} from "@html_builder/core/utils";
+import { BaseOptionComponent, useGetItemValue } from "@html_builder/core/utils";
 import { BaseWebsiteBackgroundOption } from "@website/builder/plugins/options/background_option";
 import { CardImageOption } from "./card_image_option";
-import { CARD_DISABLE_WIDTH_APPLY_TO } from "./utils";
+import { registry } from "@web/core/registry";
 
 export class BaseCardOption extends BaseOptionComponent {
+    static id = "base_card_option";
     static template = "website.CardOption";
     static components = {
         CardImageOption,
@@ -25,17 +22,4 @@ export class BaseCardOption extends BaseOptionComponent {
     }
 }
 
-// TODO DUAU: check that, we can probably call Base ?
-export class CardOption extends BaseCardOption {
-    static selector = ".s_card";
-    static exclude = `div:is(${CARD_PARENT_HANDLERS}) > .s_card`;
-}
-
-// TODO DUAU: same here probably ?
-export class CardWithoutWidthOption extends BaseCardOption {
-    static selector = CARD_PARENT_HANDLERS;
-    static applyTo = CARD_DISABLE_WIDTH_APPLY_TO;
-    static defaultProps = {
-        disableWidth: true,
-    };
-}
+registry.category("builder-options").add(BaseCardOption.id, BaseCardOption);
