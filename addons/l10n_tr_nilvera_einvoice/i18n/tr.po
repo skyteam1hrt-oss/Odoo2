@@ -6,10 +6,11 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-15 12:44+0000\n"
+"POT-Creation-Date: 2025-11-26 13:15+0000\n"
 "PO-Revision-Date: 2025-10-15 12:44+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
+"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -77,12 +78,6 @@ msgstr ""
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid "Check name on Invoice(s)"
 msgstr "Fatura(ları) ismi kontrol edin"
-
-#. module: l10n_tr_nilvera_einvoice
-#. odoo-python
-#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
-msgid "Check reference on Company(s)"
-msgstr "Şirket(ler) üzerindeki referansı kontrol edin"
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
@@ -242,8 +237,8 @@ msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #: model:ir.model,name:l10n_tr_nilvera_einvoice.model_res_partner_category
-msgid "Partner Tags"
-msgstr "Ortak Etiketleri"
+msgid "Partner Tag"
+msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
@@ -303,6 +298,12 @@ msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+msgid "TR Company(s)"
+msgstr ""
+
+#. module: l10n_tr_nilvera_einvoice
+#. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/res_partner_category.py:0
 msgid ""
 "The Contact Tag(s) cannot be deleted because it is used in Türkiye "
@@ -325,21 +326,19 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid ""
-"The following company(s) either do not have their country set as Türkiye or "
-"are missing at least one of these fields: Tax ID, Street, City, or State"
+"The following TR Company(s) must have the reference field set to the tax "
+"office name."
 msgstr ""
-"Aşağıdaki şirket(ler)in ya ülkesi Türkiye olarak ayarlanmamış ya da şu "
-"alanlardan en az biri eksik: Vergi Numarası, Adres, Şehir veya İl"
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid ""
-"The following company(s) must have the reference field set to the tax office"
-" name."
+"The following company(s) either do not have their country set as Türkiye or "
+"are missing at least one of these fields: Tax ID, Street, City, or State"
 msgstr ""
-"Aşağıdaki şirket(ler)in referans alanı vergi dairesi adı olarak "
-"ayarlanmalıdır."
+"Aşağıdaki şirket(ler)in ya ülkesi Türkiye olarak ayarlanmamış ya da şu "
+"alanlardan en az biri eksik: Vergi Numarası, Adres, Şehir veya İl"
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
@@ -394,18 +393,40 @@ msgstr "Fatura Nilvera'ya başarıyla gönderildi."
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid ""
 "The invoice name must follow the format when sending to Nilvera: 3 "
-"alphanumeric characters, followed by the year, and then a sequential number."
-" Example: INV/2025/000001"
+"alphanumeric characters, followed by the year, and then a sequential number. "
+"Example: INV/2025/000001"
 msgstr ""
 "Fatura isim Nilvera'ya gönderirken şu formatta olmalıdır: 3 alfanümerik "
-"karakter, ardından yıl, ve ardından sıralı bir numara. Örnek: "
-"INV/2025/000001"
+"karakter, ardından yıl, ve ardından sıralı bir numara. Örnek: INV/2025/000001"
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move.py:0
 msgid "The invoice status couldn't be retrieved from Nilvera."
 msgstr "Fatura durumu Nilvera'dan alınamadı."
+
+#. module: l10n_tr_nilvera_einvoice
+#: model:ir.model.fields,help:l10n_tr_nilvera_einvoice.field_account_bank_statement_line__l10n_tr_nilvera_uuid
+#: model:ir.model.fields,help:l10n_tr_nilvera_einvoice.field_account_move__l10n_tr_nilvera_uuid
+msgid ""
+"This is the unique identifier (UUID) used to link this Odoo document with "
+"the Nilvera system. \n"
+"This record ensures every new document has its own unique ID for tracking."
+msgstr ""
+
+#. module: l10n_tr_nilvera_einvoice
+#: model:ir.model.fields,help:l10n_tr_nilvera_einvoice.field_account_bank_statement_line__l10n_tr_nilvera_send_status
+#: model:ir.model.fields,help:l10n_tr_nilvera_einvoice.field_account_move__l10n_tr_nilvera_send_status
+msgid ""
+"Tracks the real-time submission status of this invoice to the Nilvera. It is "
+"updated automatically based onresponses from Nilvera and GİB. \n"
+"This field is read-only as it is updated automatically by the system based "
+"on responses from Nilvera and GİB. \n"
+"- Not sent: Default state before processing. \n"
+"- Sent and waiting response: Sent to Nilvera, awaiting GİB confirmation. \n"
+"- Successful: GİB has accepted the invoice. \n"
+"- Error: The submission failed (check chatter for details)."
+msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #: model:ir.model,name:l10n_tr_nilvera_einvoice.model_account_edi_xml_ubl_tr
@@ -416,12 +437,6 @@ msgstr ""
 #: model:res.partner.category,name:l10n_tr_nilvera_einvoice.res_partner_category_ureticino
 msgid "URETICINO"
 msgstr ""
-
-#. module: l10n_tr_nilvera_einvoice
-#: model:ir.model.fields,help:l10n_tr_nilvera_einvoice.field_account_bank_statement_line__l10n_tr_nilvera_uuid
-#: model:ir.model.fields,help:l10n_tr_nilvera_einvoice.field_account_move__l10n_tr_nilvera_uuid
-msgid "Universally unique identifier of the Invoice"
-msgstr "Faturanın evrensel Olarak benzersiz tanımlayıcısı"
 
 #. module: l10n_tr_nilvera_einvoice
 #: model:ir.model.fields.selection,name:l10n_tr_nilvera_einvoice.selection__account_move__l10n_tr_nilvera_send_status__unknown
@@ -470,3 +485,19 @@ msgstr "Nilvera'ya Gönder"
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid "by Nilvera (Demo)"
 msgstr "Nilvera'ya Gönder (Demo)"
+
+#~ msgid "Check reference on Company(s)"
+#~ msgstr "Şirket(ler) üzerindeki referansı kontrol edin"
+
+#~ msgid "Partner Tags"
+#~ msgstr "Ortak Etiketleri"
+
+#~ msgid ""
+#~ "The following company(s) must have the reference field set to the tax "
+#~ "office name."
+#~ msgstr ""
+#~ "Aşağıdaki şirket(ler)in referans alanı vergi dairesi adı olarak "
+#~ "ayarlanmalıdır."
+
+#~ msgid "Universally unique identifier of the Invoice"
+#~ msgstr "Faturanın evrensel Olarak benzersiz tanımlayıcısı"
