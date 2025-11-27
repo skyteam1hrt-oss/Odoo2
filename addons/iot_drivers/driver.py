@@ -65,8 +65,7 @@ class Driver(Thread):
 
         # Make response available to /event route or websocket
         # printers and payment terminals handle their own events (low on paper, waiting for card, etc.)
-        if self.device_type not in ["printer", "payment"]:
-            event_manager.device_changed(self, response)
+        return response
 
     def _check_if_action_is_duplicate(self, action_unique_id):
         if not action_unique_id:
