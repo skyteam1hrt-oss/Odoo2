@@ -15,6 +15,7 @@ import {
 } from "../utils";
 import { isCSSColor, isColorGradient } from "@web/core/utils/colors";
 import { getAllUsedColors } from "@html_builder/utils/utils_css";
+import { useTooltip } from "@web/core/tooltip/tooltip_hook";
 
 // TODO replace by useInputBuilderComponent after extract unit by AGAU
 export function useColorPickerBuilderComponent() {
@@ -117,6 +118,7 @@ export class BuilderColorPicker extends Component {
         grayscales: { type: Object, optional: true },
         unit: { type: String, optional: true },
         title: { type: String, optional: true },
+        tooltip: { type: String, optional: true },
         getUsedCustomColors: { type: Function, optional: true },
         selectedTab: { type: String, optional: true },
         defaultColor: { type: String, optional: true },
@@ -137,6 +139,7 @@ export class BuilderColorPicker extends Component {
         const { state, onApply, onPreview, onPreviewRevert } = useColorPickerBuilderComponent();
         this.colorButton = useRef("colorButton");
         this.state = state;
+        useTooltip("colorButton", { tooltip: this.props.tooltip || this.props.title });
         useColorPicker(
             "colorButton",
             {
