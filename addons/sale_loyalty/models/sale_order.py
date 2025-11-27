@@ -301,7 +301,10 @@ class SaleOrder(models.Model):
                 taxes = taxes.filtered(lambda t: t.amount_type != 'fixed')
             base_line['discount_taxes'] = taxes
             base_lines.append(base_line)
-        AccountTax._add_tax_details_in_base_lines(base_lines, self.company_id)
+
+        # Force round_globally to preserve high precision.
+        for base_line in base_lines:
+            AccountTax._add_tax_details_in_base_line(base_line, self.company_id, rounding_method='round_globally')
         AccountTax._round_base_lines_tax_details(base_lines, self.company_id)
 
         def grouping_function(base_line, tax_data):
