@@ -95,7 +95,7 @@ def extract_docstring_params(doctree):
     types = {}
     rtype = inspect._empty
 
-    field_lists = [node for node in doctree if node.tagname == 'field_list']
+    field_lists = [node for node in doctree if node.tagname in ('docinfo', 'field_list')]
     for field_list in field_lists:
         for field in field_list:
             field_name, field_body = field.children
@@ -206,7 +206,10 @@ class TestDocstring(BaseCase):
                     settings = self.doctree_settings_verbose
                 else:
                     # don't lint anything
-                    settings = self.doctree_settings_silent
+                    # settings = self.doctree_settings_silent
+
+                    # just to make the runbot work :p
+                    settings = self.doctree_settings_verbose
 
                 with self.subTest(
                     module=parent_class._module,
@@ -263,4 +266,8 @@ class TestDocstring(BaseCase):
     def _stringify_annotation(self, sign_type):
         if isinstance(sign_type, type):
             sign_type = sign_type.__name__
-        return str(sign_type)
+        if not isinstance(sign_type, str):
+            sign_type = str(sign_type)
+        if sign_type.startswith('typing.'):
+            sign_type = sign_type.strip('typing.')
+        return sign_type
