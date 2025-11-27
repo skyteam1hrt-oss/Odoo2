@@ -240,6 +240,7 @@
         <field name="model">hr.work.entry.type</field>
         <field name="arch" type="xml">
             <list>
+                <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="code" string="Code"/>
                 <field name="external_code" optional="hide"/>
@@ -269,7 +270,7 @@
                             <field name="code" placeholder="e.g. WORK100, LEAVE210, OUT, ..."/>
                         </group>
                         <group>
-                            <field name="country_id" options="{'no_create': True, 'no_open': True}" placeholder="Available Everywhere"/>
+                            <field name="country_id" options="{'no_create': True, 'no_open': True}" placeholder="All Countries"/>
                         </group>
                     </group>
 
