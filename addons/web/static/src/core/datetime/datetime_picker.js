@@ -143,7 +143,8 @@ const PRECISION_LEVELS = new Map()
         nextTitle: _t("Next month"),
         prevTitle: _t("Previous month"),
         step: { month: 1 },
-        getTitle: (date) => `${date.monthShort} ${date.year}`,
+        getTitle: (date, { monthFormat } = {}) =>
+            `${monthFormat == "long" ? date.monthLong : date.monthShort} ${date.year}`,
         getItems: (date, { maxDate, minDate, showWeekNumbers, isDateValid, dayCellClass }) => {
             const startDates = [date];
 
@@ -288,6 +289,7 @@ const WEEKS_PER_MONTH = 6;
 export class DateTimePicker extends Component {
     static props = {
         focusedDateIndex: { type: Number, optional: true },
+        monthFormat: { type: String, optional: true },
         showWeekNumbers: { type: Boolean, optional: true },
         daysOfWeekFormat: { type: String, optional: true },
         maxDate: { type: [NULLABLE_DATETIME_PROPERTY, { value: "today" }], optional: true },
@@ -322,6 +324,9 @@ export class DateTimePicker extends Component {
         isDateValid: { type: Function, optional: true },
         dayCellClass: { type: Function, optional: true },
         tz: { type: String, optional: true },
+        showApplyButton: { type: Boolean, optional: true },
+        showClearButton: { type: Boolean, optional: true },
+        timePickerClass: { type: String, optional: true },
     };
 
     static defaultProps = {
@@ -330,8 +335,11 @@ export class DateTimePicker extends Component {
         maxPrecision: "decades",
         minPrecision: "days",
         rounding: 5,
+        monthFormat: "short",
         showWeekNumbers: true,
         type: "datetime",
+        showApplyButton: true,
+        showClearButton: true,
     };
 
     static template = "web.DateTimePicker";
@@ -415,7 +423,8 @@ export class DateTimePicker extends Component {
     }
 
     onWillRender() {
-        const { dayCellClass, focusedDateIndex, isDateValid, range, showWeekNumbers } = this.props;
+        const { dayCellClass, focusedDateIndex, isDateValid, range, showWeekNumbers, monthFormat } =
+            this.props;
         const { focusDate, hoveredDate } = this.state;
         const precision = this.activePrecisionLevel;
         const getterParams = {
@@ -426,7 +435,7 @@ export class DateTimePicker extends Component {
             dayCellClass,
         };
 
-        this.title = precision.getTitle(focusDate);
+        this.title = precision.getTitle(focusDate, { monthFormat: monthFormat });
         this.items = precision.getItems(focusDate, getterParams);
 
         this.selectedRange = [...this.values];

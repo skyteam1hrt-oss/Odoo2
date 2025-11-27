@@ -19,6 +19,9 @@
 .o_datetime_picker .o_time_picker {
     @include media-breakpoint-up(sm) {
         width: 4rem;
+        &.o_time_picker_larger {
+            width: 6rem;
+        }
     }
     input {
         text-align: center;
