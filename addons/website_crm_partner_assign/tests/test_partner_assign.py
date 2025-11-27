@@ -262,6 +262,29 @@ class TestPartnerLeadPortal(TestCrmCommon):
         })
         self.assertEqual(test_partner.email, email_2, 'Adress email on the partner must be updated')
 
+    def test_lead_update_portal_revenue(self):
+        """ Test that the portal user can update the revenue/probability
+        via the specific portal method. """
+
+        data = self.env['crm.lead'].with_user(self.user_portal).create_opp_portal({
+                        'title': 'Test Revenue Update',
+                        'description': 'lead example',
+                        'contact_name': 'Test user',
+                    })
+        opportunity = self.env['crm.lead'].browse(data['id'])
+        update_values = {
+                                'expected_revenue': 9999.0,
+                                'probability': 50.0,
+                                'priority': '2',
+                                'date_deadline': False,
+                                'activity_date_deadline': False,
+                                'activity_type_id': False,
+                                'activity_summary': False,
+                            }
+
+        opportunity.with_user(self.user_portal).update_lead_portal(update_values)
+        self.assertEqual(opportunity.expected_revenue, 9999.0, "Portal user should be able to update revenue")
+
     def test_portal_mixin_url(self):
         record_action = self.lead_portal._get_access_action(access_uid=self.user_portal.id)
         self.assertEqual(record_action['url'], '/my/opportunity/%s' % self.lead_portal.id)
