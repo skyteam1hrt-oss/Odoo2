@@ -7,7 +7,7 @@ export class CapsLockWarning extends Interaction {
         ".o_caps_lock_warning_text": {
             "t-att-class": () => ({ "d-none": this.isWarningHidden }),
         },
-        ".o_caps_lock_warning input[type='password']": {
+        ".o_caps_lock_warning input#password": {
             "t-on-keydown": this._onInputKeyDown,
         },
     };
