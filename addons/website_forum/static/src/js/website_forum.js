@@ -150,7 +150,8 @@ publicWidget.registry.websiteForum = publicWidget.Widget.extend({
                     showHeading2: false,
                     showHeading3: false,
                     showLink: hasFullEdit,
-                    showImageEdit: hasFullEdit,
+                    showImageEdit: false,
+                    showImageWidth: false,
                 },
                 recordInfo: {
                     context: self._getContext(),
