@@ -10,8 +10,14 @@ class WebsiteSlidesLegacy(http.Controller):
         Retro compatibility layer for legacy endpoint
     """
 
+    def sitemap_slides_channel_all(env, rule, qs):
+        if not qs or qs.lower() in '/slides/all':
+            yield {'loc': '/slides/all'}
+        if not qs or qs.lower() in '/slides/all/tag':
+            yield {'loc': '/slides/all/tag'}
+
     @http.route(['/slides/all', '/slides/all/tag/<string:slug_tags>'], type='http', auth="public", website=True,
-                sitemap=True, readonly=True)
+                sitemap=sitemap_slides_channel_all, readonly=True)
     def slides_channel_all(self, slug_tags=None, **post):
         """ "All" in < 19 was different from "Home". Both have been merged, but we keep
         some backward compatibility for saved links, even if the display is going to

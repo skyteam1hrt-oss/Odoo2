@@ -1585,7 +1585,15 @@ class Website(models.Model):
         if query_string:
             domain += [('url', 'like', query_string)]
 
-        pages = self._get_website_pages(domain)
+        # ==== User Defined Redirections ====
+        redirects = self.env['website.rewrite'].sudo().search([('active', '=', True)])
+        redirects_map = {
+            r.url_from: r.url_to
+            for r in redirects
+            if r.url_to    # skips if False -> 404 redirections
+        }
+
+        pages = self._get_website_pages(domain, redirects_map=redirects_map)
 
         for page in pages:
             record = {'loc': page['url'], 'id': page['id'], 'name': page['name']}
@@ -1620,6 +1628,20 @@ class Website(models.Model):
             sitemap_func = rule.endpoint.routing.get('sitemap')
             if sitemap_func is False:
                 continue
+            if (
+                'sitemap' in rule.endpoint.routing
+                and rule.endpoint.routing['sitemap'] is True
+                and ('return request.redirect' in inspect.getsource(rule.endpoint.func) or
+                     'return redirect(' in inspect.getsource(rule.endpoint.func))
+            ):
+                logger.warning(
+                    "Sitemap for controller %s (%s) is set to True, but the endpoint performs a redirect. "
+                    "Even if the redirect occurs only under specific conditions, you must provide a sitemap "
+                    "function and replicate the redirect logic there (returning the final intended URL). "
+                    "This ensures the sitemap lists only reachable URLs and suppresses this warning.",
+                    rule.endpoint,
+                    rule.endpoint.func,
+                )
 
             if callable(sitemap_func):
                 func_key = _unwrap_callable(sitemap_func)
@@ -1630,6 +1652,8 @@ class Website(models.Model):
                     loc_norm = {**loc, 'loc': _norm(loc['loc'])}
                     url = loc_norm['loc']
                     if url not in url_set:
+                        if url in redirects_map:
+                            loc_norm['loc'] = redirects_map[url]
                         yield loc_norm
                         url_set.add(url)
                 continue
@@ -1720,12 +1744,14 @@ class Website(models.Model):
 
         return pages_by_website
 
-    def _get_website_pages(self, domain=None, order='name', limit=None):
+    def _get_website_pages(self, domain=None, order='name', limit=None, redirects_map={}):
         website = self.get_current_website()
         domain = Domain(domain or Domain.TRUE) & website.website_domain()
         pages = self.env['website.page'].sudo().search(domain, order=order, limit=limit)
-        pages = pages.with_context(website_id=website.id)._get_most_specific_pages()
-        return pages
+        for page in pages:
+            if page.url in redirects_map:
+                page.url = redirects_map[page.url]
+        return pages.with_context(website_id=website.id)._get_most_specific_pages()
 
     def search_pages(self, needle=None, limit=None):
         name = self.env['ir.http']._slugify(needle, max_length=50, path=True)
