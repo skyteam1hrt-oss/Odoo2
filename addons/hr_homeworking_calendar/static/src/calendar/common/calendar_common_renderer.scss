@@ -1,10 +1,9 @@
 .o_worklocation_btn {
     min-height: o-to-rem(20px);
-    margin-top: 1em;
+    margin-top: .5em;
+    margin-bottom: .5em;
     color: var(--body-color);
-    .o_worklocation_text, .o_worklocation_line {
-        box-shadow: 0 1px 0 rgba(0,0,0, 0.3)
-    }
+    opacity: .75;
 }
 
 .o_worklocation_line {
@@ -28,6 +27,20 @@
 .fc-timeGridDay-view {
     .o_worklocation_btn {
         margin-top: 0px;
+    }
+}
+
+.fc-day:hover {
+    .wl_action {
+        opacity: 1 !important;
+    }
+}
+
+.fc-col-header-cell:hover {
+    background-color: $o-gray-300;
+    cursor: pointer;
+    .wl_action {
+        opacity: 1 !important;
     }
 }
 
@@ -65,9 +78,16 @@
             border-color:  $-color-subtle !important;
         }
     }
+    .wl_action {
+        cursor: pointer;
+    }
     .o_homework_single {
         .wl_color_#{$-i - 1} {
             background-color: $-color-subtle;
         }
+    }
+    .wl_outline_#{$-i - 1}:hover {
+        outline: 2px solid lighten($-color-subtle, 10%);
+        border-radius: 4px;
     }
 }

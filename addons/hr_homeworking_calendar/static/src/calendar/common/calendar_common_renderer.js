@@ -15,6 +15,7 @@ patch(AttendeeCalendarCommonRenderer.prototype, {
             // Force to rerender the FC.
             // As it doesn't redraw the header when the event's data changes
             this.fc.api.render();
+            this.onDayCellForcedRerender();
         });
     },
     get options(){
@@ -48,9 +49,10 @@ patch(AttendeeCalendarCommonRenderer.prototype, {
             if (!worklocations.id) {
                 worklocations = worklocations[location] && worklocations[location].find(wl => wl.id == id);
             }
-            if (worklocations) {
+            if (worklocations && worklocations.userId !== user.userId) {
                 return this.openPopover(target, worklocations);
             }
+            return this.props.openWorkLocationWizard(date, worklocations.work_location_id);
         }
         return this.props.openWorkLocationWizard(date);
     },
@@ -58,9 +60,12 @@ patch(AttendeeCalendarCommonRenderer.prototype, {
         if (this.props.model.scale === 'week' || this.props.model.scale === 'day') {
             const date = DateTime.fromJSDate(info.date);
             const handler = (event) => {
-                if (event.target.closest(".o_worklocation_btn")) {
-                    this.handleWorkLocationClick(event.target, date);
-                }
+                this.onDateClick({
+                        date: info.date,
+                        dateStr: date.toISODate(),
+                        allDay: true,
+                        jsEvent: event,
+                    })
             };
             this.customListeners = {
                 ...this.customListeners,
@@ -88,6 +93,29 @@ patch(AttendeeCalendarCommonRenderer.prototype, {
             box.insertAdjacentHTML("beforeend", content);
         }
     },
+    onDayCellForcedRerender() {
+        if (this.props.model.scale === 'month') {
+            const dayCells = document.querySelectorAll('.fc-daygrid-day');
+            dayCells.forEach(dayCell => {
+                const existingBtn = dayCell.querySelector('.o_worklocation_btn');
+                if (existingBtn) {
+                    existingBtn.remove();
+
+                    const box = dayCell.querySelector('.fc-daygrid-day-top');
+                    if (!box)
+                        return;
+
+                    const dateStr = dayCell.getAttribute('data-date');
+                    if (!dateStr)
+                        return;
+
+                    const date = new Date(dateStr);
+                    const content = renderToString(this.constructor.ButtonWorklocationTemplate, this.headerTemplateProps(date));
+                    box.insertAdjacentHTML("beforeend", content);
+                }
+            });
+        }
+    },
     onDateClick(info){
         if (info.jsEvent && info.jsEvent.target.closest(".o_worklocation_btn")) {
             const date = DateTime.fromJSDate(info.date);
@@ -97,13 +125,13 @@ patch(AttendeeCalendarCommonRenderer.prototype, {
         }
     },
     headerTemplateProps(date) {
-        if (this.props.model.scale === "month") {
-            return super.headerTemplateProps(date);
-        }
         const parsedDate = DateTime.fromJSDate(date).toISODate();
         const multiCalendar = this.props.model.multiCalendar;
         const showLine = ["week", "month"].includes(this.props.model.scale);
         let worklocation = this.props.model.worklocations[parsedDate];
+        if (!worklocation) {
+            return {...super.headerTemplateProps(date), showLine};
+        }
         const workLocationSetForCurrentUser =
             multiCalendar && worklocation ?
             Object.keys(worklocation).some(key => worklocation[key].some(wlItem => wlItem.userId === user.userId)
@@ -142,6 +170,5 @@ AttendeeCalendarCommonRenderer.props = {
     openWorkLocationWizard: { type: Function, optional: true }
 };
 
-AttendeeCalendarCommonRenderer.WorklocationTemplate = "hr_homeworking_calendar.CalendarCommonRenderer.worklocation";
 AttendeeCalendarCommonRenderer.ButtonWorklocationTemplate = "hr_homeworking_calendar.CalendarCommonRenderer.buttonWorklocation";
 AttendeeCalendarCommonRenderer.headerTemplate = "hr_homeworking_calendar.CalendarCommonRendererHeader";

@@ -5,22 +5,39 @@
         <field name="model">homework.location.wizard</field>
         <field name="arch" type="xml">
             <form string="Location">
+                <group col="12" class="mb-2 d-flex">
+                    <i class="fa fa-clock-o ms-1" title="Date"/>
+                    <field name="date" nolabel="1" style="max-width: 5rem"/>
+                    <field name="weekly" class="oe_inline" nolabel="1" default_focus="1"/>
+                    <span class="w-100">
+                        Repeat every <field name="day_week_string" class="oe_inline"/>
+                    </span>
+                </group>
                 <group>
-                    <label for="date"/>
-                    <div class="o_row w-100">
-                        <field name="date"/>
+                    <i class="fa fa-map-marker ms-1 pt-2 d-none d-sm-inline-block" title="Location"/>
+                    <div class="o_row">
+                        <field name="work_location_id"
+                               class="m-0"
+                               widget="selection_badge_icons"
+                               iconField="location_type"
+                               nolabel="1"
+                               defaultIcon="fa-map-marker"
+                               options="{'icon_mapping': {'office': 'fa-building-o', 'home': 'fa-home'}}"/>
                     </div>
-                    <label for="weekly"/>
-                    <div class="o_row w-100">
-                        <field name="weekly" class="oe_inline"/>
-                        <span class="w-100">
-                            Repeat every <field name="day_week_string" class="oe_inline"/>
-                        </span>
-                    </div>
-                    <field name="work_location_id"/>
                 </group>
                 <footer>
-                    <button name="set_employee_location" type="object" class="btn-primary" string="Set Location" />
+                    <div class="d-flex justify-content-between w-100">
+                        <div class="d-flex gap-1">
+                            <button name="set_employee_location" type="object" class="btn-primary" string="Set Location" />
+                            <button name="discard" string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                        </div>
+                        <button title="Delete homeworking location"
+                            name="delete_employee_location"
+                            type="object"
+                            class="btn btn-secondary fa fa-trash"
+                            confirm="Are you sure you want to delete this location?"
+                            invisible="not edit_existing"/>
+                    </div>
                 </footer>
             </form>
         </field>
