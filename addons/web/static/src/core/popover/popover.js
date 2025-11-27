@@ -104,7 +104,7 @@ export class Popover extends Component {
             validate: (p) => {
                 const [d, v = "middle"] = p.split("-");
                 return (
-                    ["top", "bottom", "left", "right"].includes(d) &&
+                    ["top", "bottom", "left", "right", "center"].includes(d) &&
                     ["start", "middle", "end", "fit"].includes(v)
                 );
             },

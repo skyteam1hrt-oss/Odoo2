@@ -48,7 +48,13 @@ export function usePosition(refName, getTarget, options = {}) {
     const ref = useRef(refName);
     let lock = false;
     const update = () => {
-        const targetEl = getTarget();
+        let targetEl = getTarget();
+        if (targetEl.classList.contains("fc-event")) {
+            // Full calendar library re-renders events disconnecting target from dom.
+            targetEl = document.querySelector(
+                `.fc-event[data-event-id="${targetEl.dataset.eventId}"]`
+            );
+        }
         if (!ref.el || !targetEl?.isConnected || lock) {
             // No compute needed
             return;

@@ -70,7 +70,10 @@ export class CalendarCommonRenderer extends Component {
     setup() {
         this.fc = useFullCalendar("fullCalendar", this.props.isDisabled ? this.disabledOptions : this.interactiveOptions);
         this.clickTimeoutId = null;
-        this.popover = useCalendarPopover(this.constructor.components.Popover);
+        this.popover = useCalendarPopover(
+            this.constructor.components.Popover,
+            this.props.model.scale
+        );
         this.timeFormat = is24HourFormat() ? "HH:mm" : "hh:mm a";
         useBus(this.props.model.bus, "SCROLL_TO_CURRENT_HOUR", () =>
             this.fc.api.scrollToTime(`${luxon.DateTime.local().hour - 2}:00:00`)
