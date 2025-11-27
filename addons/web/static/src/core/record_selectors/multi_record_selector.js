@@ -17,6 +17,7 @@ export class MultiRecordSelector extends Component {
         context: { type: Object, optional: true },
         fieldString: { type: String, optional: true },
         placeholder: { type: String, optional: true },
+        buildQuickCreate: { type: Function, optional: true },
     };
     static components = { AvatarTag, BadgeTag, RecordAutocomplete };
     static template = "web.MultiRecordSelector";

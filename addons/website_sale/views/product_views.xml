@@ -204,15 +204,13 @@
                     />
                 </group>
             </xpath>
-            <xpath expr="//group[@name='extra_info']//field[@name='product_tag_ids']" position="before">
+            <group name="extra_info" position="inside">
                 <field
                     name="website_id"
                     options="{'no_create': True}"
                     groups="website.group_multi_website"
                     placeholder="All"
                 />
-            </xpath>
-            <group name="extra_info" position="inside">
                 <field name="publish_on" invisible="1"/> <!-- Needed for next fields and elements -->
                 <field string="Published" name="website_published" widget="boolean_toggle" readonly="publish_on"/>
                 <label invisible="website_published" for="publish_on" string="Publish on"/>
