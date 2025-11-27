@@ -11,9 +11,11 @@
                         </a>
                     </div>
                 </div>
-                <div class="col-md-8 o_mail_header_social" style="text-align: right;">
-                    <t t-call="mass_mailing.social_links"/>
-                </div>
+                <t t-call="mass_mailing.s_social_media">
+                    <t t-set="optionalTextPosition" t-value="'text-end'"/>
+                    <t t-set="optionalIconLayout" t-value="'fa-stack'"/>
+                    <t t-set="optionalSnippetClass" t-value="'col-md-8 o_mail_header_social'"/>
+                </t>
             </div>
         </div>
     </section>
