@@ -16,9 +16,10 @@ class ResCountry(models.Model):
     @api.depends('code')
     def _compute_provider_support(self):
         for country in self:
-            country.is_stripe_supported_country = stripe.const.COUNTRY_MAPPING.get(
-                country.code, country.code
-            ) in stripe.const.SUPPORTED_COUNTRIES
+            country.is_stripe_supported_country = (
+                stripe.const.COUNTRY_MAPPING.get(country.code, country.code)
+                in stripe.const.SUPPORTED_COUNTRIES
+            )
             country.is_mercado_pago_supported_country = (
                 country.code in mercado_pago.const.SUPPORTED_COUNTRIES
             )
