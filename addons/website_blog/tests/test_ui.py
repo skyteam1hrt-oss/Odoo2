@@ -139,3 +139,37 @@ class TestWebsiteBlogUi(odoo.tests.HttpCase, TestWebsiteBlogCommon):
             "group_ids": [(6, 0, [group_website_designer_id, group_employee_id])],
         })
         self.start_tour(self.env["website"].get_client_action_url("/blog"), "blog_no_manager", login="eve")
+
+    def test_next_article(self):
+        # Test next article is correctly displayed.
+        Blog = self.env['blog.blog'].create({
+            "name": 'Blog Test',
+            "subtitle": 'Blog Test Subtitle',
+            "cover_properties": """{"background-image": "url('/website_blog/static/src/img/blog_1.jpeg')", "resize_class": "o_record_has_cover o_half_screen_height", "opacity": "0.4"}""",
+        })
+
+        self.env['blog.post'].create({
+            "name": "Post Test 1",
+            "subtitle": "Subtitle Test",
+            "blog_id": Blog.id,
+            "author_id": self.env.user.id,
+            "is_published": True,
+            "cover_properties": """{"background-image": "url('/website_blog/static/src/img/cover_1.jpg')", "resize_class": "o_record_has_cover o_half_screen_height", "opacity": "0"}""",
+        })
+        self.env['blog.post'].create({
+            "name": "Post Test 2",
+            "subtitle": "Subtitle Test",
+            "blog_id": Blog.id,
+            "author_id": self.env.user.id,
+            "is_published": True,
+            "cover_properties": """{"background-image": "url('/website_blog/static/src/img/cover_2.jpg')", "resize_class": "o_record_has_cover o_half_screen_height", "opacity": "0"}""",
+        })
+        self.env['blog.post'].create({
+            "name": "Post Test 3",
+            "subtitle": "Subtitle Test",
+            "blog_id": Blog.id,
+            "author_id": self.env.user.id,
+            "is_published": True,
+            "cover_properties": """{"background-image": "url('/website_blog/static/src/img/cover_3.jpg')", "resize_class": "o_record_has_cover o_half_screen_height", "opacity": "0"}""",
+        })
+        self.start_tour("/blog", "blog_next_article", login="admin")
