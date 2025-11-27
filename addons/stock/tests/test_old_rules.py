@@ -391,6 +391,57 @@ class TestOldRules(TestStockCommon):
         report_values = report._get_report_values(docids=[receipt.id])
         self.assertEqual(len(report_values['sources_to_lines']), 1, "There should only be 1 line (pick move)")
 
+    def test_update_picking_origin(self):
+        """ Check that adding new moves to a picking should not duplicate nor disorder the origins
+        """
+
+        move1, move2, move3, move4 = self.env['stock.move'].create([{
+            'procure_method': 'make_to_order',
+            'location_id': self.warehouse_2_steps.lot_stock_id.id,
+            'location_dest_id': self.warehouse_2_steps.wh_output_stock_loc_id.id,
+            'product_id': self.productA.id,
+            'product_uom': self.uom_unit.id,
+            'product_uom_qty': 1.0,
+            'warehouse_id': self.warehouse_2_steps.id,
+            'origin': 'origin1',
+        },
+        {
+            'procure_method': 'make_to_order',
+            'location_id': self.warehouse_2_steps.lot_stock_id.id,
+            'location_dest_id': self.warehouse_2_steps.wh_output_stock_loc_id.id,
+            'product_id': self.productA.id,
+            'product_uom': self.uom_unit.id,
+            'product_uom_qty': 1.0,
+            'warehouse_id': self.warehouse_2_steps.id,
+            'origin': 'origin2',
+        },
+        {
+            'procure_method': 'make_to_order',
+            'location_id': self.warehouse_2_steps.lot_stock_id.id,
+            'location_dest_id': self.warehouse_2_steps.wh_output_stock_loc_id.id,
+            'product_id': self.productB.id,
+            'product_uom': self.uom_unit.id,
+            'product_uom_qty': 1.0,
+            'warehouse_id': self.warehouse_2_steps.id,
+            'origin': 'origin2',
+        },
+        {
+            'procure_method': 'make_to_order',
+            'location_id': self.warehouse_2_steps.lot_stock_id.id,
+            'location_dest_id': self.warehouse_2_steps.wh_output_stock_loc_id.id,
+            'product_id': self.productB.id,
+            'product_uom': self.uom_unit.id,
+            'product_uom_qty': 1.0,
+            'warehouse_id': self.warehouse_2_steps.id,
+            'origin': 'origin1',
+        }])
+
+        move1._action_confirm()
+        picking_pick = move1.move_orig_ids.picking_id
+        self.assertEqual(picking_pick.origin, move1.origin)
+        (move2 | move3 | move4)._action_confirm()
+        self.assertEqual(picking_pick.origin, f'{move1.origin},{move2.origin}')
+
     def test_propagate_cancel_in_pull_setup(self):
         """
         Check the cancellation propagation in pull set ups.
