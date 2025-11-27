@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="point_of_sale.SelectDefaultPrinterPopup" owl="1">
+        <Dialog size='xl' title.translate="Choose a default Receipt Printer">
+        
+            <div class="popup popup-large">
+                <div class="popup-title">
+                    <t t-esc="'Choose a default Receipt Printer'" />
+                </div>
+
+                <div class="popup-content">
+                    <t t-foreach="props.receipt_printers" t-as="p" t-key="p.id">
+                        <div class="my-2">
+                            <label class="d-flex align-items-center">
+                                <input type="radio"
+                                    t-model="state.selectedId"
+                                    t-att-value="p.id"
+                                    class="me-2"/>
+                                <span>
+                                    <t t-esc="p.name"/> —
+                                    <t t-esc="p.epson_printer_ip"/>
+                                </span>
+                            </label>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="popup-footer d-flex justify-content-end gap-2">
+                    <button class="btn btn-primary" t-on-click="confirmSelection">
+                        <t t-esc="'Confirm'"/>
+                    </button>
+                    <button class="btn btn-secondary" t-on-click="cancel">
+                        <t t-esc="'Cancel'"/>
+                    </button>
+                </div>
+            </div>
+        </Dialog>
+    </t>
+</templates>

@@ -239,6 +239,33 @@ class PrinterDriver(PrinterDriverBase):
 
         return title, body.encode()
 
+    def print_test(self, data=None):
+        """Prints the test ticket on the current printer.
+
+        :param data: If not None, it means that it has been called from the action route, meaning
+        that no matter the connection type, the printer should print the status ticket.
+        """
+        if not self.connected_by_usb and not data:
+            return
+        if self.device_subtype == "receipt_printer":
+            """Prints the test ticket on the current printer."""
+            body = b"Test print for printer " + data['printer_name'].encode()
+
+            commands = self.RECEIPT_PRINTER_COMMANDS[self.receipt_protocol]
+            if self.escpos_device:
+                if not self.check_printer_status():
+                    return
+                try:
+                    with EscposIO(self.escpos_device) as dev:
+                        dev.printer.set_with_default(align='center')
+                        dev.writelines(body.decode())
+                    self.send_status(status='success')
+                    return
+                except (escpos.exceptions.Error, OSError, AssertionError):
+                    _logger.warning("Failed to print the test receipt")
+
+            self.print_raw(commands['center'] + body + commands['cut'])
+
     def _action_default(self, data):
         _logger.debug("_action_default called for printer %s", self.device_name)
         self.print_raw(b64decode(data['document']))
@@ -270,7 +297,7 @@ class PrinterDriver(PrinterDriverBase):
         except IPPError:
             _logger.exception('IPP error occurred while fetching CUPS jobs')
             self.job_ids.remove(job_id)
-
+ 
 
 class PrinterController(http.Controller):
 

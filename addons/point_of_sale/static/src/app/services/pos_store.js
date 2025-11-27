@@ -41,10 +41,7 @@ import { ProductInfoPopup } from "@point_of_sale/app/components/popups/product_i
 import { RetryPrintPopup } from "@point_of_sale/app/components/popups/retry_print_popup/retry_print_popup";
 import { PresetSlotsPopup } from "@point_of_sale/app/components/popups/preset_slots_popup/preset_slots_popup";
 import { DebugWidget } from "../utils/debug/debug_widget";
-import {
-    EpsonPrinter,
-    EpsonServerDirectPrinter,
-} from "@point_of_sale/app/utils/printer/epson_printer";
+import { EpsonPrinter } from "@point_of_sale/app/utils/printer/epson_printer";
 import OrderPaymentValidation from "../utils/order_payment_validation";
 import { logPosMessage } from "../utils/pretty_console_log";
 
@@ -649,18 +646,6 @@ export class PosStore extends WithLazyGetterTrap {
 
         this.markReady();
         await this.deviceSync.readDataFromServer();
-
-        // Epson ePoS printer
-        if (this.config.other_devices && this.config.epson_printer_ip) {
-            this.hardwareProxy.printer = new EpsonPrinter({ ip: this.config.epson_printer_ip });
-        } else if (this.config.use_epson_server_direct_print) {
-            // Epson Server Direct Print printer
-            this.hardwareProxy.printer = new EpsonServerDirectPrinter({
-                posConfigId: this.config.id,
-                posData: this.data,
-                busService: this.env.services.bus_service,
-            });
-        }
     }
 
     get productViewMode() {
@@ -1141,12 +1126,6 @@ export class PosStore extends WithLazyGetterTrap {
         const printerType = printerConfig.printer_type;
         if (printerType === "epson_epos") {
             return new EpsonPrinter({ ip: printerConfig.epson_printer_ip });
-        } else if (printerType === "epson_server_direct_print") {
-            return new EpsonServerDirectPrinter({
-                posConfigId: this.config.id,
-                posData: this.data,
-                busService: this.env.services.bus_service,
-            });
         }
     }
 
@@ -1724,6 +1703,17 @@ export class PosStore extends WithLazyGetterTrap {
         order = this.getOrder(),
         printBillActionTriggered = false,
     } = {}) {
+        if (!this.printer.hardware_proxy.printer) {
+            let selectedPrinterId = null;
+
+            if (this.config.default_receipt_printer_id) {
+                selectedPrinterId = this.config.default_receipt_printer_id.id;
+            }
+            const relPrinter = this.models["pos.printer"].get(selectedPrinterId);
+            if (relPrinter) {
+                this.printer.hardware_proxy.printer = this.createPrinter(relPrinter);
+            }
+        }
         const result = await this.printer.print(
             OrderReceipt,
             {

@@ -1,5 +1,4 @@
 import { BasePrinter } from "@point_of_sale/app/utils/printer/base_printer";
-import { getOnNotified } from "@point_of_sale/utils";
 import { _t } from "@web/core/l10n/translation";
 import { getTemplate } from "@web/core/templates";
 import { createElement, append, createTextNode } from "@web/core/utils/xml";
@@ -264,84 +263,5 @@ export class EpsonPrinter extends BasePrinter {
             return "ROLL_PAPER_HAS_ALMOST_RUN_OUT";
         }
         return undefined;
-    }
-}
-
-export class EpsonServerDirectPrinter extends EpsonPrinter {
-    // Documentation: https://files.support.epson.com/pdf/pos/bulk/tm-int_sdp_um_e_reve.pdf
-    setup({ posConfigId, posData, busService }) {
-        super.setup(...arguments);
-        this.layout_xml = "ServerDirectPrintLayout";
-        this.posData = posData;
-        this.posConfigId = posConfigId;
-        const websocketChannel = "EPSON_SERVER_DIRECT_PRINT";
-        getOnNotified(busService, websocketChannel);
-        posData.connectWebSocket(
-            websocketChannel,
-            this.epsonServerDirectPrintNotification.bind(this)
-        );
-    }
-
-    /*
-     * This method is called when the Epson Server Direct Print printer
-     * polls the controller with a print job result, then sends a notification via WebSocket.
-     * It resolves the pending print job promise with the received data.
-     * If the printer firmware is old and doesn't support print job IDs,
-     * it sets an appropriate error code.
-     */
-    epsonServerDirectPrintNotification(printerResponse) {
-        let jobResult = printerResponse.find((result) => result.printJobId === this.printJobId);
-        if (jobResult) {
-            printerResponse.success = jobResult.success; // "true" or "false" as string
-            printerResponse.errorCode = jobResult.errorCode;
-        } else if (printerResponse.some((result) => !result.printJobId)) {
-            // Old firmware doesn't handle job id usage, notifications won't work until firmware is updated
-            jobResult = {
-                success: "false",
-                errorCode: "ERROR_CODE_PRINTER_OLD_FIRMWARE",
-            };
-        }
-        if (jobResult) {
-            this.pendingPrintJobResolver?.(jobResult); // Resolves the printerResponsePromise
-            this.pendingPrintJobResolver = null;
-        }
-    }
-
-    /*
-     * This method sends a print job to the Epson Server Direct Print printer via a backend controller
-     * and waits for a notification via WebSocket to confirm the print job status.
-     * It returns an object indicating the result of the print job.
-     * @param {String} img - The receipt image data to be printed.
-     * @returns {Object} - An object containing the result of the print job, error code (if any), and a flag indicating if retry is possible.
-     */
-    async sendPrintingJob(img) {
-        // This promise will be resolved when the controller sends a notification via WebSocket
-        const printerResponsePromise = new Promise((resolve) => {
-            this.pendingPrintJobResolver = resolve;
-            // Automatically resolve with an error if timeout
-            setTimeout(() => {
-                resolve({ result: false, errorCode: "ERROR_CODE_PRINTER_RESPONSE_TIMEOUT" });
-            }, 10000);
-        });
-        try {
-            await this.posData.orm.call("pos.config", "add_receipt_to_print_queue", [
-                this.posConfigId,
-                img,
-            ]);
-            const printerResponse = await printerResponsePromise;
-            return {
-                result: printerResponse.success === "true" && !printerResponse.errorCode,
-                errorCode: printerResponse.errorCode,
-                canRetry: true,
-            };
-        } catch {
-            // Failed to contact backend to add receipt to print queue
-            this.pendingPrintJobResolver = null;
-            return {
-                result: false,
-                errorCode: "ERROR_CODE_REQUEST_BACKEND",
-                canRetry: true,
-            };
-        }
     }
 }

@@ -411,24 +411,6 @@
                                         The Epson receipt printer will be used instead of the receipt printer connected to the IoT Box.
                                     </div>
                                 </setting>
-                                <!-- Use Epson server direct printer for receipts (the printer will poll a controller to retreive the receipt) -->
-                                <setting id="use_epson_server_direct_print" string="Epson Server Direct Printer" help="Use the url and id from the buttons below to setup your printer">
-                                    <field name="use_epson_server_direct_print"/>
-                                    <div class="content-group" invisible="not use_epson_server_direct_print">
-                                        <div>
-                                            <label string="Cashdrawer" for="pos_iface_cashdrawer" class="col-lg-3 o_light_label"/>
-                                            <field name="pos_iface_cashdrawer"/>
-                                        </div>
-                                        <div>
-                                            <label string="URL for printer setup" for="epson_server_direct_print_url" class="col-lg-3 o_light_label"/>
-                                            <field name="epson_server_direct_print_url" string="Copy URL" options="{'btn_class': 'secondary'}" widget="CopyClipboardButton"/>
-                                        </div>
-                                        <div>
-                                            <label string="ID for printer setup" help="Set this ID in printer settings to secure your printing" for="epson_server_direct_print_id" class="col-lg-3 o_light_label"/>
-                                            <field name="epson_server_direct_print_id" string="Copy ID" options="{'btn_class': 'secondary'}" widget="CopyClipboardButton"/>
-                                        </div>
-                                    </div>
-                                </setting>
                                 <setting id="customer_display" string="Customer Display" help="Set the background image of your customer display" documentation="/applications/sales/point_of_sale/shop/customer_display.html" >
                                     <label for="pos_customer_display_bg_img" />
                                     <field name="pos_customer_display_bg_img" class="w-100" filename="pos_customer_display_bg_img_name"/>
@@ -448,20 +430,12 @@
                                             <label string="Electronic Scale" for="pos_iface_electronic_scale" class="col-lg-4 o_light_label"/>
                                             <field name="pos_iface_electronic_scale"/>
                                         </div>
-                                        <div class="row">
-                                            <label string="Receipt Printer" for="pos_iface_print_via_proxy" class="col-lg-4 o_light_label"/>
-                                            <field name="pos_iface_print_via_proxy"/>
-                                        </div>
-                                        <div class="row" invisible="not pos_iface_print_via_proxy">
-                                            <label string="Cashdrawer" for="pos_iface_cashdrawer" class="col-lg-4 o_light_label"/>
-                                            <field name="pos_iface_cashdrawer"/>
-                                        </div>
                                     </div>
                                 </setting>
                             </block>
 
                             <block title="Preparation" id="pos_preparation_section">
-                                <setting string="Preparation Printers" help="Print orders at the kitchen, at the bar, etc." id="use_order_printer">
+                                <setting string="Printers" help="Print orders at the kitchen, at the bar, etc." id="use_order_printer">
                                     <field name="pos_use_order_printer"/>
                                     <div class="content-group" invisible="not pos_use_order_printer">
                                         <div class="mt16 mb-1">

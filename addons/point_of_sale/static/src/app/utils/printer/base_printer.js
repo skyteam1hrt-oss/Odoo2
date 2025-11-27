@@ -60,6 +60,10 @@ export class BasePrinter {
         throw new Error("Not implemented");
     }
 
+    async sendTestPrint() {
+        throw new Error("Not implemented");
+    }
+
     /**
      * Generate a jpeg image from a canvas
      * @param {DOMElement} canvas
