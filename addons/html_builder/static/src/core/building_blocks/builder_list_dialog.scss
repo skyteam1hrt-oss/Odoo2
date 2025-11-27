@@ -1,0 +1,16 @@
+.o_bl_dialog .modal-body {
+    display: flex;
+
+    .row {
+        flex: 1;
+    }
+
+    .o_list_panel {
+        user-select: none;
+
+        .o_list_item:hover {
+            background: rgba($o-brand-odoo, .7);
+            color: white;
+        }
+    }
+}
