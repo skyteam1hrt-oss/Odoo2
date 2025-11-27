@@ -498,6 +498,15 @@ class AccountBankStatementLine(models.Model):
         # of an extra res.partner.bank raising an error coming from this constraint.
         # However, at the end, we need to filter out the results to not trigger the check_company when trying to
         # assign a res.partner.bank owned by another company.
+        bank_account_on_other_partner = self.env['res.partner.bank'].sudo().search([
+            ('acc_number', '=', self.account_number),
+            ('partner_id', '!=', self.partner_id.id),
+            ('partner_id.active', '=', True),
+        ], limit=1)
+
+        if bank_account_on_other_partner:
+            return self.env['res.partner.bank']
+
         bank_account = self.env['res.partner.bank'].sudo().with_context(active_test=False).search([
             ('acc_number', '=', self.account_number),
             ('partner_id', '=', self.partner_id.id),
