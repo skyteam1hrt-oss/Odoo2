@@ -33,6 +33,7 @@ export class SelectCreateDialog extends Component {
         noCreate: { type: Boolean, optional: true },
         onUnselect: { type: Function, optional: true },
         noContentHelp: { type: String, optional: true }, // Markup
+        groupBy: { type: Array, optional: true },
     };
     static defaultProps = {
         dynamicFilters: [],
@@ -67,6 +68,7 @@ export class SelectCreateDialog extends Component {
             context: this.props.context,
             domain: this.props.domain,
             dynamicFilters: this.props.dynamicFilters,
+            groupBy: this.props.groupBy,
             readonly: true,
             resModel: this.props.resModel,
             searchViewId: this.props.searchViewId,
