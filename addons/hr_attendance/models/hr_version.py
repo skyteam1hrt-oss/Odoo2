@@ -48,3 +48,21 @@ class HrVersion(models.Model):
                     version_index += 1
                 version_by_employee_and_date[employee][date] = versions[version_index]
         return version_by_employee_and_date
+
+    def action_open_version_selector(self):
+        action = self.env['ir.actions.act_window']._for_xml_id('hr_attendance.hr_version_list_view_add')
+        action['domain'] = [
+            ("ruleset_id", "=", False),
+            "|",
+            ("contract_date_end", "=", False),
+            ("contract_date_end", ">=", fields.Date.today()),
+            ("employee_id", "!=", False),
+        ]
+        return action
+
+    def action_unassign_ruleset(self):
+        self.ruleset_id = False
+
+    def action_assign_ruleset(self):
+        if ruleset_id := self.env.context.get('ruleset_id', False):
+            self.ruleset_id = ruleset_id
