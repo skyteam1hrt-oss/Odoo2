@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List View -->
+    <record id="view_cloud_storage_migration_report_list" model="ir.ui.view">
+        <field name="name">cloud.storage.migration.report.list</field>
+        <field name="model">cloud.storage.migration.report</field>
+        <field name="arch" type="xml">
+            <list string="Cloud Storage Migration Report">
+                <header>
+                    <button name="action_migrate_to_cloud_storage" type="object" string="Migrate to Cloud Storage" class="btn-primary"/>
+                </header>
+                <field name="res_model" width="200px"/>
+                <field name="count"/>
+                <field name="total_size"/>
+                <field name="max_size"/>
+                <field name="has_attachment_rel"/>
+                <field name="to_migrate"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_cloud_storage_migration_report" model="ir.actions.act_window">
+        <field name="name">Cloud Storage Migration Report</field>
+        <field name="res_model">cloud.storage.migration.report</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No attachment data found
+            </p>
+            <p>
+                This report shows statistics about attachments that could be migrated to cloud storage.
+            </p>
+        </field>
+    </record>
+
+</odoo>
+

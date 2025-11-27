@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="cloud_storage_migration_config_settings_view_form" model="ir.ui.view">
+        <field name="name">cloud_storage_migration_config_settings_view_form</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="cloud_storage.cloud_storage_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='cloud_storage']/block" position="inside">
+                <setting invisible="not cloud_storage_provider">
+                    <button name="%(cloud_storage_migration.action_cloud_storage_migration_report)d" 
+                            string="Migrate"
+                            type="action" 
+                            class="btn-primary"/>
+                    <span class="ms-2">
+                        <field name="cloud_storage_migration_progress" widget="progressbar"/>
+                    </span>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
+
+
+
